@@ -49,34 +49,49 @@ export default function App() {
     const hero = document.querySelector<HTMLElement>(".hero");
     const header = document.querySelector<HTMLElement>(".site-header");
     if (!hero || !header) return;
-    const observer = new IntersectionObserver(([entry]) => {
-      header.classList.toggle("is-over-hero", entry.isIntersecting);
-    }, { threshold: 0.08 });
+    const observer = new IntersectionObserver(([entry]) => header.classList.toggle("is-over-hero", entry.isIntersecting), { threshold: 0.08 });
     observer.observe(hero);
     return () => observer.disconnect();
   }, []);
 
   useEffect(() => {
-    const hero = document.querySelector<HTMLElement>(".hero");
-    if (!hero) return;
+    const track = document.querySelector<HTMLElement>(".hero-scroll-track");
+    const hero = track?.querySelector<HTMLElement>(".hero");
+    if (!track || !hero) return;
     gsap.registerPlugin(ScrollTrigger);
     let motion: ReturnType<typeof gsap.matchMedia> | undefined;
     const context = gsap.context(() => {
       motion = gsap.matchMedia();
       motion.add("(prefers-reduced-motion: no-preference)", () => {
-        gsap.fromTo(".hero-product-cola", { autoAlpha: 0, x: 90, y: 65, rotate: 13, scale: .82 }, {
-          autoAlpha: 1, x: 0, y: 0, rotate: -8, scale: 1, duration: 1.35, delay: .2, ease: "power3.out"
-        });
-        gsap.fromTo(".hero-product-bread", { autoAlpha: 0, x: -95, y: 70, rotate: -9, scale: .86 }, {
-          autoAlpha: 1, x: 0, y: 0, rotate: 3, scale: 1, duration: 1.45, delay: .38, ease: "power3.out"
-        });
-        gsap.to(".hero-product-cola", { y: -72, rotate: -2, ease: "none",
-          scrollTrigger: { trigger: hero, start: "top top", end: "bottom top", scrub: .8 } });
-        gsap.to(".hero-product-bread", { y: -34, rotate: -2, ease: "none",
-          scrollTrigger: { trigger: hero, start: "top top", end: "bottom top", scrub: .8 } });
+        const opening = hero.querySelector("[data-hero-opening]");
+        const lines = gsap.utils.toArray<HTMLElement>("[data-story-line]");
+        const cola = hero.querySelector(".hero-product-cola"), bread = hero.querySelector(".hero-product-bread");
+        const chips = hero.querySelector(".hero-product-chips"), price = hero.querySelector("[data-hero-price]");
+        gsap.set([cola,bread,chips,price,...lines], {autoAlpha:0});
+        gsap.set(cola,{x:90,y:45,scale:.82,rotate:12});
+        gsap.set(bread,{x:520,y:80,rotate:24,scale:.78});
+        gsap.set(chips,{x:-120,y:100,rotate:-18,scale:.7});
+        gsap.set(lines,{y:24});
+        const story=gsap.timeline({defaults:{ease:"power3.out"},scrollTrigger:{trigger:track,start:"top top",end:"bottom bottom",scrub:1,invalidateOnRefresh:true}});
+        story.to(opening,{autoAlpha:0,y:-38,duration:.9},.35)
+          .to(lines[0],{autoAlpha:1,y:0,duration:.55},.9)
+          .to(lines[0],{autoAlpha:0,y:-24,duration:.4},1.65)
+          .to(cola,{autoAlpha:1,x:0,y:0,scale:1,rotate:-8,duration:1.05},1.75)
+          .to(lines[1],{autoAlpha:1,y:0,duration:.5},2.05)
+          .to(bread,{autoAlpha:1,x:0,y:0,rotate:3,scale:1,duration:1.2,ease:"power4.out"},2.35)
+          .to(lines[1],{autoAlpha:0,y:-22,duration:.35},3.05)
+          .to(lines[2],{autoAlpha:1,y:0,duration:.5},3.1)
+          .to(chips,{autoAlpha:1,x:0,y:0,rotate:4,scale:1,duration:.9},3.35)
+          .to(lines[2],{autoAlpha:0,y:-20,duration:.35},4.15)
+          .to(price,{autoAlpha:1,y:0,duration:.8},4.25);
       });
-    }, hero);
-    return () => { motion?.revert(); context.revert(); };
+      motion.add("(prefers-reduced-motion: reduce)", () => {
+        gsap.set([hero.querySelector(".hero-product-cola"),hero.querySelector(".hero-product-bread"),hero.querySelector(".hero-product-chips"),hero.querySelector("[data-hero-price]")],{autoAlpha:1,clearProps:"transform"});
+        gsap.set(hero.querySelector("[data-hero-opening]"),{autoAlpha:0});
+        gsap.set(hero.querySelectorAll("[data-story-line]"),{autoAlpha:0});
+      });
+    },hero);
+    return () => {motion?.revert();context.revert();};
   }, []);
 
   useEffect(() => {
@@ -185,22 +200,14 @@ export default function App() {
         </div>
       </header>
 
-      <section className="hero">
-        <div className="hero-image" /><div className="hero-shade" />
-        <div className="hero-content">
-          <div className="eyebrow light"><span /> A PLACE FOR EVERY APPETITE</div>
-          <h1>Good food.<br/><em>Good company.</em><br/>Good times.</h1>
-          <p>From the first bite at the bakery to the last story around the fire. There's more to TEM than meets the eye.</p>
-          <div className="hero-actions"><a className="button button-copper" href="#experience">Explore the stores <ArrowUpRight size={16}/></a><a className="text-link light-link" href="#experience">Discover TEM <ArrowDown size={15}/></a></div>
-        </div>
-        <div className="hero-products" aria-label="TEM food and drink">
-          <img className="hero-product hero-product-cola" src="/assets/coca-cola-can.webp" alt="Chilled Coca-Cola can" fetchPriority="high"/>
-          <img className="hero-product hero-product-bread" src="/assets/bread-loaf.webp" alt="Fresh loaf of bread" fetchPriority="high"/>
-          <span className="hero-product-caption">A TASTE OF TEM <i>·</i> MORE TO COME</span>
-        </div>
-        <div className="hero-side-note">A LOCAL FAVOURITE IN THE MAKING <span>—</span> DETAILS TO BE CONFIRMED</div>
-        <div className="hero-bottom"><span>01 / 04</span><span>BAKERY · KITCHEN · BRAAI · TAVERN</span><span>SCROLL TO EXPLORE ↓</span></div>
-      </section>
+      <div className="hero-scroll-track"><section className="hero" aria-label="TEM Pub and Grill featured combination">
+<div className="hero-image"/><div className="hero-shade"/>
+<div className="hero-opening" data-hero-opening><span className="hero-opening-kicker">A LOCAL PLACE. A GOOD FEELING.</span><h1>TEM <em>Pub &amp; Grill</em></h1><span className="hero-opening-line">GOOD FOOD. GOOD COMPANY.</span><span className="hero-scroll-cue">SCROLL TO DISCOVER <i>↓</i></span></div>
+<div className="hero-story-copy"><p data-story-line="one">A familiar favourite.<br/><em>Made for the moment.</em></p><p data-story-line="two">Something cold.<br/><em>Something freshly baked.</em></p><p data-story-line="three">Add a little crunch.<br/><em>Make it a TEM moment.</em></p></div>
+<div className="hero-products" aria-label="Coca-Cola, bread and chips"><img className="hero-product hero-product-cola" src="/assets/coca-cola-can.webp" alt="Chilled Coca-Cola can"/><img className="hero-product hero-product-bread" src="/assets/bread-loaf.webp" alt="Fresh loaf of bread"/><div className="hero-product-chips" aria-hidden="true"><i/><i/><i/><i/><i/><i/><i/></div></div>
+<div className="hero-price-reveal" data-hero-price><span className="hero-price-kicker">THE TEM COMBINATION</span><div className="hero-price-items"><span><b>Coca-Cola</b><small>R14</small></span><span><b>Chips</b><small>R25</small></span><span><b>Bread</b><small>R10</small></span></div><div className="hero-price-total"><span>ALL TOGETHER</span><strong>R49</strong></div><span className="hero-price-note">A simple combination. A proper good time.</span></div>
+<div className="hero-side-note">A LOCAL FAVOURITE IN THE MAKING <span>—</span> TEM PUB &amp; GRILL</div><div className="hero-bottom"><span>01 / TEM</span><span>GOOD FOOD · GOOD COMPANY</span><span>KEEP SCROLLING ↓</span></div>
+</section></div>
 
       <section className="intro-section" id="experience">
         <div className="section-kicker experience-kicker" data-experience-kicker>01 — THE TEM EXPERIENCE</div>
