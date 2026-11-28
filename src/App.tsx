@@ -46,6 +46,40 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    const hero = document.querySelector<HTMLElement>(".hero");
+    const header = document.querySelector<HTMLElement>(".site-header");
+    if (!hero || !header) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      header.classList.toggle("is-over-hero", entry.isIntersecting);
+    }, { threshold: 0.08 });
+    observer.observe(hero);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const hero = document.querySelector<HTMLElement>(".hero");
+    if (!hero) return;
+    gsap.registerPlugin(ScrollTrigger);
+    let motion: ReturnType<typeof gsap.matchMedia> | undefined;
+    const context = gsap.context(() => {
+      motion = gsap.matchMedia();
+      motion.add("(prefers-reduced-motion: no-preference)", () => {
+        gsap.fromTo(".hero-product-cola", { autoAlpha: 0, x: 90, y: 65, rotate: 13, scale: .82 }, {
+          autoAlpha: 1, x: 0, y: 0, rotate: -8, scale: 1, duration: 1.35, delay: .2, ease: "power3.out"
+        });
+        gsap.fromTo(".hero-product-bread", { autoAlpha: 0, x: -95, y: 70, rotate: -9, scale: .86 }, {
+          autoAlpha: 1, x: 0, y: 0, rotate: 3, scale: 1, duration: 1.45, delay: .38, ease: "power3.out"
+        });
+        gsap.to(".hero-product-cola", { y: -72, rotate: -2, ease: "none",
+          scrollTrigger: { trigger: hero, start: "top top", end: "bottom top", scrub: .8 } });
+        gsap.to(".hero-product-bread", { y: -34, rotate: -2, ease: "none",
+          scrollTrigger: { trigger: hero, start: "top top", end: "bottom top", scrub: .8 } });
+      });
+    }, hero);
+    return () => { motion?.revert(); context.revert(); };
+  }, []);
+
+  useEffect(() => {
     const section = document.querySelector<HTMLElement>("#experience");
     if (!section) return;
     gsap.registerPlugin(ScrollTrigger);
@@ -158,6 +192,11 @@ export default function App() {
           <h1>Good food.<br/><em>Good company.</em><br/>Good times.</h1>
           <p>From the first bite at the bakery to the last story around the fire. There's more to TEM than meets the eye.</p>
           <div className="hero-actions"><a className="button button-copper" href="#experience">Explore the stores <ArrowUpRight size={16}/></a><a className="text-link light-link" href="#experience">Discover TEM <ArrowDown size={15}/></a></div>
+        </div>
+        <div className="hero-products" aria-label="TEM food and drink">
+          <img className="hero-product hero-product-cola" src="/assets/coca-cola-can.webp" alt="Chilled Coca-Cola can" fetchPriority="high"/>
+          <img className="hero-product hero-product-bread" src="/assets/bread-loaf.webp" alt="Fresh loaf of bread" fetchPriority="high"/>
+          <span className="hero-product-caption">A TASTE OF TEM <i>·</i> MORE TO COME</span>
         </div>
         <div className="hero-side-note">A LOCAL FAVOURITE IN THE MAKING <span>—</span> DETAILS TO BE CONFIRMED</div>
         <div className="hero-bottom"><span>01 / 04</span><span>BAKERY · KITCHEN · BRAAI · TAVERN</span><span>SCROLL TO EXPLORE ↓</span></div>
