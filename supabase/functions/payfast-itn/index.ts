@@ -14,7 +14,7 @@ Deno.serve(async(req:Request)=>{
  const ip=(req.headers.get("cf-connecting-ip")||req.headers.get("x-real-ip")||req.headers.get("x-forwarded-for")||"").split(",")[0].trim();
  if(mode==="live"&&!allowedIp(ip))return new Response("Untrusted source",{status:403});
  const unsigned=Object.entries(data).filter(([k,v])=>k!=="signature"&&v!=="").map(([k,v])=>k+"="+enc(v)).join("&");
- const expected=await md5(unsigned+(passphrase?"&passphrase="+enc(passphrase):""));
+ const expected=md5(unsigned+(passphrase?"&passphrase="+enc(passphrase):""));
  if(expected!==data.signature)return new Response("Signature mismatch",{status:400});
  const validateHost=mode==="live"?"www.payfast.co.za":"sandbox.payfast.co.za";
  const validation=await fetch("https://"+validateHost+"/eng/query/validate",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:raw});
