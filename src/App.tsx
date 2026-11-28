@@ -5,7 +5,7 @@ import { demoProducts, type Product } from "./data/demo";
 import CheckoutForm from "./components/CheckoutForm";
 
 type CartLine = { product: Product; quantity: number };
-type Category = "all" | "bakery" | "kitchen" | "braai";
+type Category = "all" | "bakery" | "kitchen" | "braai" | "tavern";
 const categories: { id: Category; label: string; number: string }[] = [
   { id: "all", label: "Everything", number: "00" },
   { id: "bakery", label: "The bakery", number: "01" },
@@ -17,6 +17,7 @@ const money = (value: number) => new Intl.NumberFormat("en-ZA", { style: "curren
 export default function App() {
   const [products, setProducts] = useState<Product[]>(demoProducts);
   const [category, setCategory] = useState<Category>("all");
+  const [activeStore, setActiveStore] = useState<"bakery" | "kitchen" | "tavern" | null>(null);
   const [cart, setCart] = useState<CartLine[]>([]);
   const [cartOpen, setCartOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -38,7 +39,7 @@ export default function App() {
       if (!menuResult.error && menuResult.data?.length) {
         const mapped = menuResult.data.map((row: any) => ({
           id: row.id, name: row.name, description: row.description || "",
-          price: Number(row.price), category: ["bakery","kitchen","braai"].includes(row.categories?.slug) ? row.categories.slug : "kitchen",
+          price: Number(row.price), category: ["bakery","kitchen","braai","tavern"].includes(row.categories?.slug) ? row.categories.slug : "kitchen",
           image: row.image_url || "", is_demo: Boolean(row.is_demo),
         })) as Product[];
         setProducts(mapped);
@@ -93,7 +94,7 @@ export default function App() {
           <div className="eyebrow light"><span /> A PLACE FOR EVERY APPETITE</div>
           <h1>Good food.<br/><em>Good company.</em><br/>Good times.</h1>
           <p>From the first bite at the bakery to the last story around the fire. There's more to TEM than meets the eye.</p>
-          <div className="hero-actions"><a className="button button-copper" href="#menu">Explore the menu <ArrowUpRight size={16}/></a><a className="text-link light-link" href="#experience">Discover TEM <ArrowDown size={15}/></a></div>
+          <div className="hero-actions"><a className="button button-copper" href="#experience">Explore the stores <ArrowUpRight size={16}/></a><a className="text-link light-link" href="#experience">Discover TEM <ArrowDown size={15}/></a></div>
         </div>
         <div className="hero-side-note">A LOCAL FAVOURITE IN THE MAKING <span>—</span> DETAILS TO BE CONFIRMED</div>
         <div className="hero-bottom"><span>01 / 04</span><span>BAKERY · KITCHEN · BRAAI · TAVERN</span><span>SCROLL TO EXPLORE ↓</span></div>
@@ -102,12 +103,12 @@ export default function App() {
       <section className="intro-section" id="experience">
         <div className="section-kicker">01 — THE TEM EXPERIENCE</div>
         <div className="intro-grid"><h2>One place.<br/><em>Many reasons</em><br/>to stay.</h2><div className="intro-copy"><p className="lead">A neighbourhood gathering place built around the things that bring people together.</p><p>Freshly baked favourites. Something good from the kitchen. The unmistakable flavour of the braai. And a welcoming place to spend time.</p><a className="text-link dark-link" href="#story">A little more about us <ArrowUpRight size={16}/></a></div></div>
-        <div className="experience-grid">
-          <a className="experience-tile bakery-tile" href="#menu" onClick={() => setCategory("bakery")}><div className="tile-image"/><span className="tile-index">01 / FRESHLY MADE</span><div className="tile-bottom"><div><h3>The bakery</h3><p>Something lovely to take away.</p></div><span className="round-arrow"><ArrowUpRight/></span></div></a>
-          <a className="experience-tile kitchen-tile" href="#menu" onClick={() => setCategory("kitchen")}><div className="tile-image"/><span className="tile-index">02 / MADE TO SATISFY</span><div className="tile-bottom"><div><h3>The kitchen</h3><p>Everyday favourites, done right.</p></div><span className="round-arrow"><ArrowUpRight/></span></div></a>
-          <a className="experience-tile braai-tile" href="#menu" onClick={() => setCategory("braai")}><div className="tile-image"/><span className="tile-index">03 / OVER THE FIRE</span><div className="tile-bottom"><div><h3>The braai</h3><p>Fire, flavour and good company.</p></div><span className="round-arrow"><ArrowUpRight/></span></div></a>
-          <a className="experience-tile tavern-tile" href="#visit"><div className="tile-image"/><span className="tile-index">04 / COME TOGETHER</span><div className="tile-bottom"><div><h3>The tavern</h3><p>A place to make a moment of it.</p></div><span className="round-arrow"><ArrowUpRight/></span></div></a>
+        <div className="storefront-grid">
+          <button className="storefront-card bakery-store" onClick={() => setActiveStore("bakery")}><div className="storefront-photo"/><span className="storefront-number">01 / THE BAKERY</span><div className="storefront-sign"><span className="storefront-sign-small">FRESH FROM THE OVEN</span><strong>THE BAKERY</strong><span className="storefront-sign-line"/></div><div className="storefront-enter"><span><b>Step inside</b><small>Explore the counter, shelves & daily favourites</small></span><i><ArrowUpRight/></i></div></button>
+          <button className="storefront-card kitchen-store" onClick={() => setActiveStore("kitchen")}><div className="storefront-photo"/><span className="storefront-number">02 / THE KITCHEN</span><div className="storefront-sign"><span className="storefront-sign-small">MADE TO SATISFY</span><strong>THE KITCHEN</strong><span className="storefront-sign-line"/></div><div className="storefront-enter"><span><b>Step inside</b><small>Explore the kitchen counter & grill</small></span><i><ArrowUpRight/></i></div></button>
+          <button className="storefront-card tavern-store" onClick={() => setActiveStore("tavern")}><div className="storefront-photo"/><span className="storefront-number">03 / THE TAVERN</span><div className="storefront-sign"><span className="storefront-sign-small">COME TOGETHER</span><strong>THE TAVERN</strong><span className="storefront-sign-line"/></div><div className="storefront-enter"><span><b>Step inside</b><small>Discover the atmosphere, events & venue</small></span><i><ArrowUpRight/></i></div></button>
         </div>
+        {activeStore && <Storefront store={activeStore} products={products.filter(p => activeStore === "kitchen" ? ["kitchen","braai"].includes(p.category) : p.category === activeStore)} liveCatalogue={liveCatalogue} menuLoading={menuLoading} onClose={() => setActiveStore(null)} onAdd={add} money={money}/ >}
       </section>
 
       <section className="menu-section" id="menu">
@@ -127,6 +128,33 @@ export default function App() {
       </aside></div>}
     </main>
   );
+}
+
+
+function Storefront({store,products,liveCatalogue,menuLoading,onClose,onAdd,money}:{store:"bakery"|"kitchen"|"tavern";products:Product[];liveCatalogue:boolean;menuLoading:boolean;onClose:()=>void;onAdd:(product:Product)=>void;money:(value:number)=>string}) {
+  const [aisle,setAisle]=useState("all");
+  const info={
+    bakery:{name:"The Bakery",subtitle:"A little warmth, fresh from the oven.",eyebrow:"THE DAILY BAKE",image:"https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=1800&q=90",description:"Come in for something freshly made. Browse the bakery counter and discover the goods available today.",departments:["all","bakery"],label:"Bakery counter"},
+    kitchen:{name:"The Kitchen",subtitle:"Everyday favourites. Made to satisfy.",eyebrow:"THE KITCHEN & GRILL",image:"https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=1800&q=90",description:"From the kitchen counter to the heat of the grill, find something good for the moment.",departments:["all","kitchen","braai"],label:"Kitchen counter"},
+    tavern:{name:"The Tavern",subtitle:"Pull up a seat. Stay a little longer.",eyebrow:"THE SOCIAL HOUSE",image:"https://images.unsplash.com/photo-1514933651103-005eec06c04b?auto=format&fit=crop&w=1800&q=90",description:"More than a place to stop by. Discover the setting, the moments and the gatherings that make TEM.",departments:["all","tavern"],label:"The tavern"}
+  }[store];
+  const visible=aisle==="all"?products:products.filter(p=>p.category===aisle);
+  const hasDemo=visible.some(p=>p.is_demo)||!liveCatalogue;
+  return <section className="storefront-interior" role="dialog" aria-modal="true" aria-label={info.name}>
+    <div className="storefront-topbar"><button onClick={onClose} className="store-back"><ArrowRight size={15}/> BACK TO TEM</button><span>TEM <i>/</i> {info.name.toUpperCase()}</span><span className="store-open-label"><b/> STORE EXPERIENCE</span></div>
+    <div className={"store-interior-hero store-interior-"+store} style={{backgroundImage:"linear-gradient(90deg,rgba(20,17,14,.82),rgba(20,17,14,.18)),url("+info.image+")"}}>
+      <div className="store-interior-copy"><span className="store-interior-kicker">{info.eyebrow}</span><h2>{info.name}</h2><p className="store-interior-subtitle">{info.subtitle}</p><p>{info.description}</p><span className="store-door-label">WELCOME IN <span>↓</span></span></div>
+      <div className="store-interior-side">TEM PUB & GRILL <i>—</i> A PLACE FOR EVERY APPETITE</div>
+    </div>
+    {store!=="tavern" ? <div className="store-catalogue">
+      <div className="store-section-heading"><div><span className="section-kicker">INSIDE {info.name.toUpperCase()}</span><h3>Explore the <em>counter.</em></h3></div><p>Browse the current selection. Product details and prices remain subject to TEM owner confirmation.</p></div>
+      <div className="store-aisles">{info.departments.map(d=><button key={d} className={aisle===d?"active":""} onClick={()=>setAisle(d)}>{d==="all"?"Everything":d==="braai"?"The grill":d==="kitchen"?"Kitchen favourites":"Bakery counter"}</button>)}</div>
+      {!liveCatalogue&&<div className="demo-notice"><Sparkles size={15}/> CONCEPT CATALOGUE — illustrative goods, imagery and prices only.</div>}
+      {menuLoading?<div className="store-empty">Preparing the shelves…</div>:visible.length?<div className="store-product-grid">{visible.map((p,i)=><article className="store-product" key={p.id}><div className="store-product-image"><img src={p.image} alt="" loading="lazy"/><span>{String(i+1).padStart(2,"0")}</span><button onClick={()=>onAdd(p)} aria-label={"Add "+p.name+" to basket"}><Plus size={17}/></button></div><div className="store-product-meta"><span>{p.category==="braai"?"THE GRILL":p.category.toUpperCase()}</span><span>{p.is_demo?"CONCEPT ITEM":"TEM CATALOGUE"}</span></div><div className="store-product-title"><h4>{p.name}</h4><b>{money(p.price)}</b></div><p>{p.description}</p></article>)}</div>:<div className="store-empty"><span>THE COUNTER IS BEING PREPARED</span><h4>Good things are on their way.</h4><p>Verified TEM products will appear here once the owner supplies the final catalogue.</p></div>}
+      <div className="store-endnote">A TEM STORE <span>·</span> {info.label.toUpperCase()} <span>·</span> {visible.length} ITEMS</div>
+    </div>:<div className="tavern-interior-content"><div className="tavern-welcome"><span className="section-kicker">THE TEM SOCIAL HOUSE</span><h3>Good times have<br/><em>a place to happen.</em></h3><p>Explore the tavern atmosphere, discover upcoming gatherings and get in touch about hosting or visiting. Event details and availability will be published when confirmed by TEM.</p></div><div className="tavern-feature"><div className="tavern-feature-image"/><div><span className="section-kicker">THE VENUE</span><h4>Your local place to come together.</h4><p>Warm hospitality, good company and a setting for shared moments.</p><a href="#visit" onClick={onClose}>Find TEM & enquire <ArrowUpRight size={15}/></a></div></div><div className="tavern-notice"><Sparkles size={15}/><span>Events, promotions and venue enquiries will appear here as TEM confirms its programme.</span></div></div>}
+    <div className="store-interior-footer"><span>TEM. PUB & GRILL</span><span>GOOD FOOD. GOOD COMPANY. GOOD TIMES.</span><button onClick={onClose}>RETURN TO THE EXPERIENCE <ArrowUpRight size={14}/></button></div>
+  </section>;
 }
 
 function ManagementPortal() {
