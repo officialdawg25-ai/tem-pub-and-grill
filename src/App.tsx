@@ -46,19 +46,32 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    const section = document.querySelector("#experience");
+    const section = document.querySelector<HTMLElement>("#experience");
     if (!section) return;
     gsap.registerPlugin(ScrollTrigger);
     let motion: ReturnType<typeof gsap.matchMedia> | undefined;
     const context = gsap.context(() => {
       motion = gsap.matchMedia();
       motion.add("(prefers-reduced-motion: no-preference)", () => {
-        gsap.from("[data-experience-kicker]", { y: 18, autoAlpha: 0, duration: 0.7, ease: "power2.out", scrollTrigger: { trigger: section, start: "top 78%", once: true } });
-        gsap.from("[data-experience-heading]", { y: 42, autoAlpha: 0, duration: 1, ease: "power3.out", scrollTrigger: { trigger: section, start: "top 72%", once: true } });
-        gsap.from("[data-experience-card]", { y: 58, autoAlpha: 0, duration: 0.9, stagger: 0.16, ease: "power3.out", scrollTrigger: { trigger: ".experience-gallery", start: "top 82%", once: true } });
+        const heading = gsap.timeline({
+          scrollTrigger: { trigger: section, start: "top 76%", once: true }
+        });
+        heading
+          .from("[data-experience-kicker]", { y: 14, autoAlpha: 0, duration: 0.55, ease: "power2.out" })
+          .from("[data-experience-heading]", { y: 34, autoAlpha: 0, duration: 0.85, ease: "power3.out" }, "-=0.18")
+          .from("[data-experience-aside]", { y: 18, autoAlpha: 0, duration: 0.65, ease: "power2.out" }, "-=0.48");
+
+        gsap.from("[data-experience-card]", {
+          y: 52, autoAlpha: 0, duration: 0.85, stagger: 0.14, ease: "power3.out",
+          scrollTrigger: { trigger: ".experience-gallery", start: "top 78%", once: true }
+        });
+
         gsap.utils.toArray<HTMLElement>("[data-experience-card]").forEach((card) => {
           const photo = card.querySelector<HTMLElement>("[data-experience-image]");
-          if (photo) gsap.fromTo(photo, { scale: 1.12, yPercent: -3 }, { scale: 1, yPercent: 3, ease: "none", scrollTrigger: { trigger: card, start: "top bottom", end: "bottom top", scrub: 0.8 } });
+          if (photo) gsap.fromTo(photo, { scale: 1.1, yPercent: -2 }, {
+            scale: 1, yPercent: 2, ease: "none",
+            scrollTrigger: { trigger: card, start: "top bottom", end: "bottom top", scrub: 0.9 }
+          });
         });
       });
     }, section);
@@ -152,7 +165,14 @@ export default function App() {
 
       <section className="intro-section" id="experience">
         <div className="section-kicker experience-kicker" data-experience-kicker>01 — THE TEM EXPERIENCE</div>
-        <div className="intro-grid experience-heading"><h2 data-experience-heading>One place.<br/><em>Many reasons</em><br/>to stay.</h2><div className="intro-copy"><a className="text-link dark-link" href="#story">A little more about us <ArrowUpRight size={16}/></a></div></div>
+        <div className="experience-heading">
+          <h2 data-experience-heading>One place.<br/><em>Many reasons</em><br/>to stay.</h2>
+          <div className="experience-aside" data-experience-aside>
+            <span>THREE WAYS TO EXPERIENCE TEM</span>
+            <div className="experience-aside-rule" />
+            <p>Bakery <i>／</i> Kitchen <i>／</i> Tavern</p>
+          </div>
+        </div>
         <div className="storefront-grid experience-gallery">
           <button data-experience-card className="storefront-card bakery-store" onClick={() => openStore("bakery")}><div className="storefront-photo" data-experience-image/><span className="storefront-number">01 / TEM BAKERY</span><div className="storefront-sign"><span className="storefront-sign-small">FRESH FROM THE OVEN</span><strong>TEM BAKERY</strong><span className="storefront-sign-line"/></div><div className="storefront-enter"><span><b>Step inside</b><small>Explore the counter, shelves & daily favourites</small></span><i><ArrowUpRight/></i></div></button>
           <button data-experience-card className="storefront-card kitchen-store" onClick={() => openStore("kitchen")}><div className="storefront-photo" data-experience-image/><span className="storefront-number">02 / TEM KITCHEN</span><div className="storefront-sign"><span className="storefront-sign-small">MADE TO SATISFY</span><strong>TEM KITCHEN</strong><span className="storefront-sign-line"/></div><div className="storefront-enter"><span><b>Step inside</b><small>Explore the kitchen counter & grill</small></span><i><ArrowUpRight/></i></div></button>
