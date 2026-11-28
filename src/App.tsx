@@ -84,11 +84,11 @@ export default function App() {
       });
       story.to(opening, { autoAlpha: 0, y: -24, duration: .35 }, .08)
         .to(bgCola, { autoAlpha: 1, duration: .55 }, .28)
-        .to(cola, { autoAlpha: 1, x: 0, y: 0, scale: 1, rotate: -7, duration: .65 }, .32)
+        .to(cola, { autoAlpha: 1, x: 0, y: 0, scale: 1.12, rotate: -5, duration: .72 }, .30)
         .to(lines[0], { autoAlpha: 1, y: 0, duration: .3 }, .34)
         .to(lines[0], { autoAlpha: 0, y: -10, duration: .2 }, .88)
         .to(bgBread, { autoAlpha: 1, duration: .5 }, .92)
-        .to(bread, { autoAlpha: 1, x: 0, y: 0, scale: 1, rotate: 2, duration: .72, ease: "back.out(1.2)" }, .94)
+        .to(bread, { autoAlpha: 1, x: 0, y: 0, scale: 1, rotate: 2, duration: .78, ease: "back.out(1.2)" }, 1.02)
         .to(lines[1], { autoAlpha: 1, y: 0, duration: .3 }, .96)
         .to(lines[1], { autoAlpha: 0, y: -10, duration: .2 }, 1.5)
         .to(chips, { autoAlpha: 1, x: 0, y: 0, scale: 1, rotate: 3, duration: .65 }, 1.54)

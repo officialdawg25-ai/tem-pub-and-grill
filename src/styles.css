@@ -190,3 +190,15 @@
  .hero-side-note{display:none}
 }
 @media(prefers-reduced-motion:reduce){.hero-scene{display:none}}
+
+/* Coke is the first foreground product; bread then crosses in front without hiding it */
+.hero-products{isolation:isolate}
+.hero-product-cola{z-index:2!important;width:39%;max-height:96%;right:8%;top:0;object-fit:contain;opacity:1}
+.hero-product-bread{z-index:3!important;width:78%;max-height:78%;left:0;bottom:0;object-fit:contain}
+.hero-product-chips{z-index:4}
+@media(max-width:800px){
+ .hero-products{height:68%;top:51%;width:100%}
+ .hero-product-cola{z-index:2!important;width:43%;max-height:94%;right:5%;top:0;object-fit:contain}
+ .hero-product-bread{z-index:3!important;width:78%;max-height:72%;left:0;bottom:0;object-fit:contain}
+ .hero-product-chips{z-index:4;width:34%;height:31%;left:31%;bottom:0}
+}
