@@ -1,4 +1,4 @@
-export type Product={id:string;name:string;description:string;price:number;category:"bakery"|"kitchen"|"braai";image:string;is_demo:boolean};
+export type Product={id:string;name:string;description:string;price:number;category:"bakery"|"kitchen"|"braai"|"tavern";image:string;is_demo:boolean};
 export const demoProducts:Product[]=[
 {id:"demo-bakery-01",name:"Golden morning pastry",description:"A warm bakery-counter favourite, prepared fresh for the day.",price:28,category:"bakery",image:"https://images.unsplash.com/photo-1555507036-ab1f4038808a?auto=format&fit=crop&w=900&q=85",is_demo:true},
 {id:"demo-bakery-02",name:"The baker’s selection",description:"A rotating selection inspired by the neighbourhood bakery.",price:45,category:"bakery",image:"https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=900&q=85",is_demo:true},
