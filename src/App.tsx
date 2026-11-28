@@ -8,9 +8,9 @@ type CartLine = { product: Product; quantity: number };
 type Category = "all" | "bakery" | "kitchen" | "braai" | "tavern";
 const categories: { id: Category; label: string; number: string }[] = [
   { id: "all", label: "Everything", number: "00" },
-  { id: "bakery", label: "The bakery", number: "01" },
-  { id: "kitchen", label: "The kitchen", number: "02" },
-  { id: "braai", label: "The braai", number: "03" },
+  { id: "bakery", label: "TEM Bakery", number: "01" },
+  { id: "kitchen", label: "TEM Kitchen", number: "02" },
+  { id: "braai", label: "TEM Grill", number: "03" },
 ];
 const money = (value: number) => new Intl.NumberFormat("en-ZA", { style: "currency", currency: "ZAR", maximumFractionDigits: 0 }).format(value);
 
@@ -104,9 +104,9 @@ export default function App() {
         <div className="section-kicker">01 — THE TEM EXPERIENCE</div>
         <div className="intro-grid"><h2>One place.<br/><em>Many reasons</em><br/>to stay.</h2><div className="intro-copy"><p className="lead">A neighbourhood gathering place built around the things that bring people together.</p><p>Freshly baked favourites. Something good from the kitchen. The unmistakable flavour of the braai. And a welcoming place to spend time.</p><a className="text-link dark-link" href="#story">A little more about us <ArrowUpRight size={16}/></a></div></div>
         <div className="storefront-grid">
-          <button className="storefront-card bakery-store" onClick={() => setActiveStore("bakery")}><div className="storefront-photo"/><span className="storefront-number">01 / THE BAKERY</span><div className="storefront-sign"><span className="storefront-sign-small">FRESH FROM THE OVEN</span><strong>THE BAKERY</strong><span className="storefront-sign-line"/></div><div className="storefront-enter"><span><b>Step inside</b><small>Explore the counter, shelves & daily favourites</small></span><i><ArrowUpRight/></i></div></button>
-          <button className="storefront-card kitchen-store" onClick={() => setActiveStore("kitchen")}><div className="storefront-photo"/><span className="storefront-number">02 / THE KITCHEN</span><div className="storefront-sign"><span className="storefront-sign-small">MADE TO SATISFY</span><strong>THE KITCHEN</strong><span className="storefront-sign-line"/></div><div className="storefront-enter"><span><b>Step inside</b><small>Explore the kitchen counter & grill</small></span><i><ArrowUpRight/></i></div></button>
-          <button className="storefront-card tavern-store" onClick={() => setActiveStore("tavern")}><div className="storefront-photo"/><span className="storefront-number">03 / THE TAVERN</span><div className="storefront-sign"><span className="storefront-sign-small">COME TOGETHER</span><strong>THE TAVERN</strong><span className="storefront-sign-line"/></div><div className="storefront-enter"><span><b>Step inside</b><small>Discover the atmosphere, events & venue</small></span><i><ArrowUpRight/></i></div></button>
+          <button className="storefront-card bakery-store" onClick={() => setActiveStore("bakery")}><div className="storefront-photo"/><span className="storefront-number">01 / TEM BAKERY</span><div className="storefront-sign"><span className="storefront-sign-small">FRESH FROM THE OVEN</span><strong>TEM BAKERY</strong><span className="storefront-sign-line"/></div><div className="storefront-enter"><span><b>Step inside</b><small>Explore the counter, shelves & daily favourites</small></span><i><ArrowUpRight/></i></div></button>
+          <button className="storefront-card kitchen-store" onClick={() => setActiveStore("kitchen")}><div className="storefront-photo"/><span className="storefront-number">02 / TEM KITCHEN</span><div className="storefront-sign"><span className="storefront-sign-small">MADE TO SATISFY</span><strong>TEM KITCHEN</strong><span className="storefront-sign-line"/></div><div className="storefront-enter"><span><b>Step inside</b><small>Explore the kitchen counter & grill</small></span><i><ArrowUpRight/></i></div></button>
+          <button className="storefront-card tavern-store" onClick={() => setActiveStore("tavern")}><div className="storefront-photo"/><span className="storefront-number">03 / TEM TAVERN</span><div className="storefront-sign"><span className="storefront-sign-small">COME TOGETHER</span><strong>TEM TAVERN</strong><span className="storefront-sign-line"/></div><div className="storefront-enter"><span><b>Step inside</b><small>Discover the atmosphere, events & venue</small></span><i><ArrowUpRight/></i></div></button>
         </div>
         {activeStore && <Storefront store={activeStore} products={products.filter(p => activeStore === "kitchen" ? ["kitchen","braai"].includes(p.category) : p.category === activeStore)} liveCatalogue={liveCatalogue} menuLoading={menuLoading} onClose={() => setActiveStore(null)} onAdd={add} money={money} />}
       </section>
@@ -134,9 +134,9 @@ export default function App() {
 function Storefront({store,products,liveCatalogue,menuLoading,onClose,onAdd,money}:{store:"bakery"|"kitchen"|"tavern";products:Product[];liveCatalogue:boolean;menuLoading:boolean;onClose:()=>void;onAdd:(product:Product)=>void;money:(value:number)=>string}) {
   const [aisle,setAisle]=useState("all");
   const info={
-    bakery:{name:"The Bakery",subtitle:"A little warmth, fresh from the oven.",eyebrow:"THE DAILY BAKE",image:"https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=1800&q=90",description:"Come in for something freshly made. Browse the bakery counter and discover the goods available today.",departments:["all","bakery"],label:"Bakery counter"},
-    kitchen:{name:"The Kitchen",subtitle:"Everyday favourites. Made to satisfy.",eyebrow:"THE KITCHEN & GRILL",image:"https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=1800&q=90",description:"From the kitchen counter to the heat of the grill, find something good for the moment.",departments:["all","kitchen","braai"],label:"Kitchen counter"},
-    tavern:{name:"The Tavern",subtitle:"Pull up a seat. Stay a little longer.",eyebrow:"THE SOCIAL HOUSE",image:"https://images.unsplash.com/photo-1514933651103-005eec06c04b?auto=format&fit=crop&w=1800&q=90",description:"More than a place to stop by. Discover the setting, the moments and the gatherings that make TEM.",departments:["all","tavern"],label:"The tavern"}
+    bakery:{name:"TEM Bakery",subtitle:"A little warmth, fresh from the oven.",eyebrow:"THE DAILY BAKE",image:"https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=1800&q=90",description:"Come in for something freshly made. Browse the bakery counter and discover the goods available today.",departments:["all","bakery"],label:"Bakery counter"},
+    kitchen:{name:"TEM Kitchen",subtitle:"Everyday favourites. Made to satisfy.",eyebrow:"THE KITCHEN & GRILL",image:"https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=1800&q=90",description:"From the kitchen counter to the heat of the grill, find something good for the moment.",departments:["all","kitchen","braai"],label:"Kitchen counter"},
+    tavern:{name:"TEM Tavern",subtitle:"Pull up a seat. Stay a little longer.",eyebrow:"THE SOCIAL HOUSE",image:"https://images.unsplash.com/photo-1514933651103-005eec06c04b?auto=format&fit=crop&w=1800&q=90",description:"More than a place to stop by. Discover the setting, the moments and the gatherings that make TEM.",departments:["all","tavern"],label:"The tavern"}
   }[store];
   const visible=aisle==="all"?products:products.filter(p=>p.category===aisle);
   return <section className="storefront-interior" role="dialog" aria-modal="true" aria-label={info.name}>
