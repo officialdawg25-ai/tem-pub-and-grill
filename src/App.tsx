@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ArrowDown, ArrowRight, ArrowUpRight, Clock3, MapPin, Menu, Minus, Plus, ShoppingBag, Sparkles, X } from "lucide-react";
 import { hasSupabaseConfig, supabase } from "./lib/supabase";
 import { demoProducts, type Product } from "./data/demo";
@@ -41,6 +43,26 @@ export default function App() {
         else setPaymentNotice("Your payment is awaiting PayFast confirmation. Please allow a moment and refresh this page.");
       });
     }
+  }, []);
+
+  useEffect(() => {
+    const section = document.querySelector("#experience");
+    if (!section) return;
+    gsap.registerPlugin(ScrollTrigger);
+    const context = gsap.context(() => {
+      const motion = gsap.matchMedia();
+      motion.add("(prefers-reduced-motion: no-preference)", () => {
+        gsap.from("[data-experience-kicker]", { y: 18, autoAlpha: 0, duration: 0.7, ease: "power2.out", scrollTrigger: { trigger: section, start: "top 78%", once: true } });
+        gsap.from("[data-experience-heading]", { y: 42, autoAlpha: 0, duration: 1, ease: "power3.out", scrollTrigger: { trigger: section, start: "top 72%", once: true } });
+        gsap.from("[data-experience-card]", { y: 58, autoAlpha: 0, duration: 0.9, stagger: 0.16, ease: "power3.out", scrollTrigger: { trigger: ".experience-gallery", start: "top 82%", once: true } });
+        gsap.utils.toArray<HTMLElement>("[data-experience-card]").forEach((card) => {
+          const photo = card.querySelector<HTMLElement>("[data-experience-image]");
+          if (photo) gsap.fromTo(photo, { scale: 1.12, yPercent: -3 }, { scale: 1, yPercent: 3, ease: "none", scrollTrigger: { trigger: card, start: "top bottom", end: "bottom top", scrub: 0.8 } });
+        });
+      });
+      return () => motion.revert();
+    }, section);
+    return () => context.revert();
   }, []);
 
   useEffect(() => {
@@ -129,12 +151,12 @@ export default function App() {
       </section>
 
       <section className="intro-section" id="experience">
-        <div className="section-kicker">01 — THE TEM EXPERIENCE</div>
-        <div className="intro-grid"><h2>One place.<br/><em>Many reasons</em><br/>to stay.</h2><div className="intro-copy"><a className="text-link dark-link" href="#story">A little more about us <ArrowUpRight size={16}/></a></div></div>
-        <div className="storefront-grid">
-          <button className="storefront-card bakery-store" onClick={() => openStore("bakery")}><div className="storefront-photo"/><span className="storefront-number">01 / TEM BAKERY</span><div className="storefront-sign"><span className="storefront-sign-small">FRESH FROM THE OVEN</span><strong>TEM BAKERY</strong><span className="storefront-sign-line"/></div><div className="storefront-enter"><span><b>Step inside</b><small>Explore the counter, shelves & daily favourites</small></span><i><ArrowUpRight/></i></div></button>
-          <button className="storefront-card kitchen-store" onClick={() => openStore("kitchen")}><div className="storefront-photo"/><span className="storefront-number">02 / TEM KITCHEN</span><div className="storefront-sign"><span className="storefront-sign-small">MADE TO SATISFY</span><strong>TEM KITCHEN</strong><span className="storefront-sign-line"/></div><div className="storefront-enter"><span><b>Step inside</b><small>Explore the kitchen counter & grill</small></span><i><ArrowUpRight/></i></div></button>
-          <button className="storefront-card tavern-store" onClick={() => openStore("tavern")}><div className="storefront-photo"/><span className="storefront-number">03 / TEM TAVERN</span><div className="storefront-sign"><span className="storefront-sign-small">COME TOGETHER</span><strong>TEM TAVERN</strong><span className="storefront-sign-line"/></div><div className="storefront-enter"><span><b>Step inside</b><small>Discover the atmosphere, events & venue</small></span><i><ArrowUpRight/></i></div></button>
+        <div className="section-kicker experience-kicker" data-experience-kicker>01 — THE TEM EXPERIENCE</div>
+        <div className="intro-grid experience-heading"><h2 data-experience-heading>One place.<br/><em>Many reasons</em><br/>to stay.</h2><div className="intro-copy"><a className="text-link dark-link" href="#story">A little more about us <ArrowUpRight size={16}/></a></div></div>
+        <div className="storefront-grid experience-gallery">
+          <button data-experience-card className="storefront-card bakery-store" onClick={() => openStore("bakery")}><div className="storefront-photo" data-experience-image/><span className="storefront-number">01 / TEM BAKERY</span><div className="storefront-sign"><span className="storefront-sign-small">FRESH FROM THE OVEN</span><strong>TEM BAKERY</strong><span className="storefront-sign-line"/></div><div className="storefront-enter"><span><b>Step inside</b><small>Explore the counter, shelves & daily favourites</small></span><i><ArrowUpRight/></i></div></button>
+          <button data-experience-card className="storefront-card kitchen-store" onClick={() => openStore("kitchen")}><div className="storefront-photo" data-experience-image/><span className="storefront-number">02 / TEM KITCHEN</span><div className="storefront-sign"><span className="storefront-sign-small">MADE TO SATISFY</span><strong>TEM KITCHEN</strong><span className="storefront-sign-line"/></div><div className="storefront-enter"><span><b>Step inside</b><small>Explore the kitchen counter & grill</small></span><i><ArrowUpRight/></i></div></button>
+          <button data-experience-card className="storefront-card tavern-store" onClick={() => openStore("tavern")}><div className="storefront-photo" data-experience-image/><span className="storefront-number">03 / TEM TAVERN</span><div className="storefront-sign"><span className="storefront-sign-small">COME TOGETHER</span><strong>TEM TAVERN</strong><span className="storefront-sign-line"/></div><div className="storefront-enter"><span><b>Step inside</b><small>Discover the atmosphere, events & venue</small></span><i><ArrowUpRight/></i></div></button>
         </div>
         {activeStore && <Storefront store={activeStore} products={products.filter(p => activeStore === "kitchen" ? ["kitchen","braai"].includes(p.category) : p.category === activeStore)} liveCatalogue={liveCatalogue} menuLoading={menuLoading} onClose={() => window.history.back()} onAdd={add} money={money} />}
       </section>
