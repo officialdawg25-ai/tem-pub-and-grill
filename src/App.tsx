@@ -28,6 +28,17 @@ export default function App() {
   const [settings, setSettings] = useState<any>(null);
 
   useEffect(() => {
+    const handlePopState = () => setActiveStore(window.history.state?.temStore ?? null);
+    window.addEventListener("popstate", handlePopState);
+    return () => window.removeEventListener("popstate", handlePopState);
+  }, []);
+
+  function openStore(store: "bakery" | "kitchen" | "tavern") {
+    window.history.pushState({ ...(window.history.state || {}), temStore: store }, "", "#store-" + store);
+    setActiveStore(store);
+  }
+
+  useEffect(() => {
     let active = true;
     async function loadMenu() {
       if (!supabase) { setMenuLoading(false); return; }
@@ -72,7 +83,7 @@ export default function App() {
   if (window.location.pathname.startsWith("/manage")) return <ManagementPortal />;
 
   return (
-    <main>
+    <main className="site-shell">
       <div className="preview-strip"><span className="preview-dot" /> DEMONSTRATION BUILD <span className="preview-divider">/</span> {notice}</div>
       <header className="site-header">
         <a className="wordmark" href="#" aria-label="TEM home">TEM<span className="wordmark-period">.</span><small>PUB & GRILL</small></a>
@@ -104,11 +115,11 @@ export default function App() {
         <div className="section-kicker">01 — THE TEM EXPERIENCE</div>
         <div className="intro-grid"><h2>One place.<br/><em>Many reasons</em><br/>to stay.</h2><div className="intro-copy"><p className="lead">A neighbourhood gathering place built around the things that bring people together.</p><p>Freshly baked favourites. Something good from the kitchen. The unmistakable flavour of the braai. And a welcoming place to spend time.</p><a className="text-link dark-link" href="#story">A little more about us <ArrowUpRight size={16}/></a></div></div>
         <div className="storefront-grid">
-          <button className="storefront-card bakery-store" onClick={() => setActiveStore("bakery")}><div className="storefront-photo"/><span className="storefront-number">01 / TEM BAKERY</span><div className="storefront-sign"><span className="storefront-sign-small">FRESH FROM THE OVEN</span><strong>TEM BAKERY</strong><span className="storefront-sign-line"/></div><div className="storefront-enter"><span><b>Step inside</b><small>Explore the counter, shelves & daily favourites</small></span><i><ArrowUpRight/></i></div></button>
-          <button className="storefront-card kitchen-store" onClick={() => setActiveStore("kitchen")}><div className="storefront-photo"/><span className="storefront-number">02 / TEM KITCHEN</span><div className="storefront-sign"><span className="storefront-sign-small">MADE TO SATISFY</span><strong>TEM KITCHEN</strong><span className="storefront-sign-line"/></div><div className="storefront-enter"><span><b>Step inside</b><small>Explore the kitchen counter & grill</small></span><i><ArrowUpRight/></i></div></button>
-          <button className="storefront-card tavern-store" onClick={() => setActiveStore("tavern")}><div className="storefront-photo"/><span className="storefront-number">03 / TEM TAVERN</span><div className="storefront-sign"><span className="storefront-sign-small">COME TOGETHER</span><strong>TEM TAVERN</strong><span className="storefront-sign-line"/></div><div className="storefront-enter"><span><b>Step inside</b><small>Discover the atmosphere, events & venue</small></span><i><ArrowUpRight/></i></div></button>
+          <button className="storefront-card bakery-store" onClick={() => openStore("bakery")}><div className="storefront-photo"/><span className="storefront-number">01 / TEM BAKERY</span><div className="storefront-sign"><span className="storefront-sign-small">FRESH FROM THE OVEN</span><strong>TEM BAKERY</strong><span className="storefront-sign-line"/></div><div className="storefront-enter"><span><b>Step inside</b><small>Explore the counter, shelves & daily favourites</small></span><i><ArrowUpRight/></i></div></button>
+          <button className="storefront-card kitchen-store" onClick={() => openStore("kitchen")}><div className="storefront-photo"/><span className="storefront-number">02 / TEM KITCHEN</span><div className="storefront-sign"><span className="storefront-sign-small">MADE TO SATISFY</span><strong>TEM KITCHEN</strong><span className="storefront-sign-line"/></div><div className="storefront-enter"><span><b>Step inside</b><small>Explore the kitchen counter & grill</small></span><i><ArrowUpRight/></i></div></button>
+          <button className="storefront-card tavern-store" onClick={() => openStore("tavern")}><div className="storefront-photo"/><span className="storefront-number">03 / TEM TAVERN</span><div className="storefront-sign"><span className="storefront-sign-small">COME TOGETHER</span><strong>TEM TAVERN</strong><span className="storefront-sign-line"/></div><div className="storefront-enter"><span><b>Step inside</b><small>Discover the atmosphere, events & venue</small></span><i><ArrowUpRight/></i></div></button>
         </div>
-        {activeStore && <Storefront store={activeStore} products={products.filter(p => activeStore === "kitchen" ? ["kitchen","braai"].includes(p.category) : p.category === activeStore)} liveCatalogue={liveCatalogue} menuLoading={menuLoading} onClose={() => setActiveStore(null)} onAdd={add} money={money} />}
+        {activeStore && <Storefront store={activeStore} products={products.filter(p => activeStore === "kitchen" ? ["kitchen","braai"].includes(p.category) : p.category === activeStore)} liveCatalogue={liveCatalogue} menuLoading={menuLoading} onClose={() => window.history.back()} onAdd={add} money={money} />}
       </section>
 
       <section className="menu-section" id="menu">
