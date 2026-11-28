@@ -49,8 +49,9 @@ export default function App() {
     const section = document.querySelector("#experience");
     if (!section) return;
     gsap.registerPlugin(ScrollTrigger);
+    let motion: ReturnType<typeof gsap.matchMedia> | undefined;
     const context = gsap.context(() => {
-      const motion = gsap.matchMedia();
+      motion = gsap.matchMedia();
       motion.add("(prefers-reduced-motion: no-preference)", () => {
         gsap.from("[data-experience-kicker]", { y: 18, autoAlpha: 0, duration: 0.7, ease: "power2.out", scrollTrigger: { trigger: section, start: "top 78%", once: true } });
         gsap.from("[data-experience-heading]", { y: 42, autoAlpha: 0, duration: 1, ease: "power3.out", scrollTrigger: { trigger: section, start: "top 72%", once: true } });
@@ -60,9 +61,8 @@ export default function App() {
           if (photo) gsap.fromTo(photo, { scale: 1.12, yPercent: -3 }, { scale: 1, yPercent: 3, ease: "none", scrollTrigger: { trigger: card, start: "top bottom", end: "bottom top", scrub: 0.8 } });
         });
       });
-      return () => motion.revert();
     }, section);
-    return () => context.revert();
+    return () => { motion?.revert(); context.revert(); };
   }, []);
 
   useEffect(() => {
