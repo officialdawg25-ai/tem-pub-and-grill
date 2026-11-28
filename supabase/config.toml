@@ -1,2 +1,8 @@
 [functions.create-order]
 verify_jwt = false
+
+[functions.payfast-checkout]
+verify_jwt = false
+
+[functions.payfast-itn]
+verify_jwt = false
