@@ -6,3 +6,5 @@
 
 /* Short pages keep the footer at the viewport bottom without fixing it over content. */
 .site-shell{min-height:100svh;display:flex;flex-direction:column}.site-shell>.site-footer{margin-top:auto;flex-shrink:0}
+
+.payment-return-notice{padding:13px 7%;background:#eee4d7;color:#62452e;font-size:11px;line-height:1.6;text-align:center;border-bottom:1px solid #dfd0be}
