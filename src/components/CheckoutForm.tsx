@@ -19,7 +19,7 @@ export default function CheckoutForm({cart,collectionEnabled,deliveryEnabled,onB
     if(!collectionEnabled&&!deliveryEnabled){setError("TEM has not enabled a fulfilment method yet.");return;}
     setBusy(true);setError("");
     const {data,error:invokeError}=await supabase.functions.invoke("payfast-checkout",{body:{
-      name,phone,email,fulfilment_method:fulfilment,address,note,
+      name,phone,email,fulfilment_method:fulfilment,address,note,return_origin:window.location.origin,
       items:cart.map(line=>({product_id:line.product.id,quantity:line.quantity}))
     }});
     if(invokeError||data?.error||!data?.payment?.action||!data?.payment?.fields) {
