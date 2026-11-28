@@ -108,7 +108,7 @@ export default function App() {
           <button className="storefront-card kitchen-store" onClick={() => setActiveStore("kitchen")}><div className="storefront-photo"/><span className="storefront-number">02 / THE KITCHEN</span><div className="storefront-sign"><span className="storefront-sign-small">MADE TO SATISFY</span><strong>THE KITCHEN</strong><span className="storefront-sign-line"/></div><div className="storefront-enter"><span><b>Step inside</b><small>Explore the kitchen counter & grill</small></span><i><ArrowUpRight/></i></div></button>
           <button className="storefront-card tavern-store" onClick={() => setActiveStore("tavern")}><div className="storefront-photo"/><span className="storefront-number">03 / THE TAVERN</span><div className="storefront-sign"><span className="storefront-sign-small">COME TOGETHER</span><strong>THE TAVERN</strong><span className="storefront-sign-line"/></div><div className="storefront-enter"><span><b>Step inside</b><small>Discover the atmosphere, events & venue</small></span><i><ArrowUpRight/></i></div></button>
         </div>
-        {activeStore && <Storefront store={activeStore} products={products.filter(p => activeStore === "kitchen" ? ["kitchen","braai"].includes(p.category) : p.category === activeStore)} liveCatalogue={liveCatalogue} menuLoading={menuLoading} onClose={() => setActiveStore(null)} onAdd={add} money={money}/ >}
+        {activeStore && <Storefront store={activeStore} products={products.filter(p => activeStore === "kitchen" ? ["kitchen","braai"].includes(p.category) : p.category === activeStore)} liveCatalogue={liveCatalogue} menuLoading={menuLoading} onClose={() => setActiveStore(null)} onAdd={add} money={money} />}
       </section>
 
       <section className="menu-section" id="menu">
