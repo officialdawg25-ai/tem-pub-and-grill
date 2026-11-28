@@ -65,38 +65,37 @@ export default function App() {
       const bread = hero.querySelector<HTMLElement>(".hero-product-bread");
       const chips = hero.querySelector<HTMLElement>(".hero-product-chips");
       const price = hero.querySelector<HTMLElement>("[data-hero-price]");
+      const bgCola = hero.querySelector<HTMLElement>(".hero-scene-cola");
+      const bgBread = hero.querySelector<HTMLElement>(".hero-scene-bread");
       const lines = gsap.utils.toArray<HTMLElement>("[data-story-line]");
-      if (!opening || !cola || !bread || !chips || !price || lines.length < 3) return;
+      if (!opening || !cola || !bread || !chips || !price || !bgCola || !bgBread || lines.length < 3) return;
 
-      gsap.set([cola, bread, chips, price, ...lines], { autoAlpha: 0 });
-      gsap.set(cola, { x: 110, y: 35, scale: .86, rotate: 10 });
-      gsap.set(bread, { x: 420, y: 65, scale: .82, rotate: 18 });
-      gsap.set(chips, { x: -100, y: 55, scale: .82, rotate: -12 });
-      gsap.set(lines, { y: 16 });
+      gsap.set([cola, bread, chips, price, bgCola, bgBread, ...lines], { autoAlpha: 0 });
+      gsap.set(cola, { x: 80, y: 0, scale: .82, rotate: 8 });
+      gsap.set(bread, { x: 360, y: 0, scale: .78, rotate: 14 });
+      gsap.set(chips, { x: -70, y: 30, scale: .8, rotate: -10 });
+      gsap.set(lines, { y: 12 });
 
       const story = gsap.timeline({
         defaults: { ease: "power3.out" },
         scrollTrigger: {
-          trigger: track,
-          start: "top top",
-          end: "bottom bottom",
-          scrub: .65,
-          invalidateOnRefresh: true
+          trigger: track, start: "top top", end: "bottom bottom",
+          scrub: .55, invalidateOnRefresh: true
         }
       });
-
-      // Every line arrives with its product visual; products remain assembled afterwards.
-      story.to(opening, { autoAlpha: 0, y: -30, duration: .45 }, .12)
-        .to(cola, { autoAlpha: 1, x: 0, y: 0, scale: 1, rotate: -7, duration: .72 }, .38)
-        .to(lines[0], { autoAlpha: 1, y: 0, duration: .38 }, .4)
-        .to(bread, { autoAlpha: 1, x: 0, y: 0, scale: 1, rotate: 2, duration: .82, ease: "back.out(1.25)" }, .88)
-        .to(lines[0], { autoAlpha: 0, y: -12, duration: .25 }, 1.12)
-        .to(lines[1], { autoAlpha: 1, y: 0, duration: .38 }, 1.12)
-        .to(chips, { autoAlpha: 1, x: 0, y: 0, scale: 1, rotate: 3, duration: .72 }, 1.52)
-        .to(lines[1], { autoAlpha: 0, y: -12, duration: .25 }, 1.82)
-        .to(lines[2], { autoAlpha: 1, y: 0, duration: .38 }, 1.82)
-        .to(lines[2], { autoAlpha: 0, y: -10, duration: .22 }, 2.35)
-        .to(price, { autoAlpha: 1, y: 0, duration: .58 }, 2.35);
+      story.to(opening, { autoAlpha: 0, y: -24, duration: .35 }, .08)
+        .to(bgCola, { autoAlpha: 1, duration: .55 }, .28)
+        .to(cola, { autoAlpha: 1, x: 0, y: 0, scale: 1, rotate: -7, duration: .65 }, .32)
+        .to(lines[0], { autoAlpha: 1, y: 0, duration: .3 }, .34)
+        .to(lines[0], { autoAlpha: 0, y: -10, duration: .2 }, .88)
+        .to(bgBread, { autoAlpha: 1, duration: .5 }, .92)
+        .to(bread, { autoAlpha: 1, x: 0, y: 0, scale: 1, rotate: 2, duration: .72, ease: "back.out(1.2)" }, .94)
+        .to(lines[1], { autoAlpha: 1, y: 0, duration: .3 }, .96)
+        .to(lines[1], { autoAlpha: 0, y: -10, duration: .2 }, 1.5)
+        .to(chips, { autoAlpha: 1, x: 0, y: 0, scale: 1, rotate: 3, duration: .65 }, 1.54)
+        .to(lines[2], { autoAlpha: 1, y: 0, duration: .3 }, 1.56)
+        .to(lines[2], { autoAlpha: 0, y: -8, duration: .2 }, 2.12)
+        .to(price, { autoAlpha: 1, y: 0, duration: .55 }, 2.14);
     }, hero);
     return () => context.revert();
   }, []);
@@ -208,7 +207,7 @@ export default function App() {
       </header>
 
       <div className="hero-scroll-track"><section className="hero" aria-label="TEM Pub and Grill featured combination">
-<div className="hero-image"/><div className="hero-shade"/>
+<div className="hero-image"/><div className="hero-scene hero-scene-cola"/><div className="hero-scene hero-scene-bread"/><div className="hero-shade"/>
 <div className="hero-opening" data-hero-opening><span className="hero-opening-kicker">A LOCAL PLACE. A GOOD FEELING.</span><h1>TEM <em>Pub &amp; Grill</em></h1><span className="hero-opening-line">GOOD FOOD. GOOD COMPANY.</span><span className="hero-scroll-cue">SCROLL TO DISCOVER <i>↓</i></span></div>
 <div className="hero-story-copy"><p data-story-line="one">A familiar favourite.<br/><em>Made for the moment.</em></p><p data-story-line="two">Something cold.<br/><em>Something freshly baked.</em></p><p data-story-line="three">Add a little crunch.<br/><em>Make it a TEM moment.</em></p></div>
 <div className="hero-products" aria-label="Coca-Cola, bread and chips"><img className="hero-product hero-product-cola" src="/assets/coca-cola-can.webp" alt="Chilled Coca-Cola can"/><img className="hero-product hero-product-bread" src="/assets/bread-loaf.webp" alt="Fresh loaf of bread"/><div className="hero-product-chips" aria-hidden="true"><i/><i/><i/><i/><i/><i/><i/></div></div>
