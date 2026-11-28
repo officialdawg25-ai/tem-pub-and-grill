@@ -191,7 +191,6 @@ export default function App() {
   return (
     <main className="site-shell">
       {paymentNotice && <div className="payment-return-notice" role="status">{paymentNotice}</div>}
-      <div className="preview-strip"><span className="preview-dot" /> DEMONSTRATION BUILD <span className="preview-divider">/</span> {notice}</div>
       <header className="site-header">
         <a className="wordmark" href="#" aria-label="TEM home">TEM<span className="wordmark-period">.</span><small>PUB & GRILL</small></a>
         <nav className={mobileOpen ? "main-nav is-open" : "main-nav"}>
