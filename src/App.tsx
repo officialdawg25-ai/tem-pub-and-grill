@@ -23,7 +23,6 @@ export default function App() {
   const [cart, setCart] = useState<CartLine[]>([]);
   const [cartOpen, setCartOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [notice, setNotice] = useState("Preview experience · menu and prices are illustrative");
   const [liveCatalogue, setLiveCatalogue] = useState(false);
   const [menuLoading, setMenuLoading] = useState(true);
   const [settings, setSettings] = useState<any>(null);
