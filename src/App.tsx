@@ -160,7 +160,6 @@ export default function App() {
         })) as Product[];
         setProducts(mapped);
         setLiveCatalogue(true);
-        setNotice("Live catalogue · availability and prices supplied by TEM");
       }
       if (!settingsResult.error && settingsResult.data) setSettings(settingsResult.data);
       setMenuLoading(false);
