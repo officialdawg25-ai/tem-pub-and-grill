@@ -19,7 +19,7 @@ export default function App() {
   const [cart, setCart] = useState<CartLine[]>([]);
   const [cartOpen, setCartOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [notice, setNotice] = useState("Preview experience · menu and prices are illustrative");
+  const notice = "Preview experience · menu and prices are illustrative";
   const [menuLoading, setMenuLoading] = useState(true);
   const [settings, setSettings] = useState<any>(null);
 
@@ -35,7 +35,7 @@ export default function App() {
       if (!menuResult.error && menuResult.data?.length) {
         const mapped = menuResult.data.map((row: any) => ({
           id: row.id, name: row.name, description: row.description || "",
-          price: Number(row.price), category: row.categories?.slug || "kitchen",
+          price: Number(row.price), category: ["bakery","kitchen","braai"].includes(row.categories?.slug) ? row.categories.slug : "kitchen",
           image: row.image_url || "", is_demo: Boolean(row.is_demo),
         })) as Product[];
         setProducts(mapped);

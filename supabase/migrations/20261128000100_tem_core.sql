@@ -181,7 +181,7 @@ begin
     insert into public.order_items(order_id,product_id,name,unit_price,quantity,line_total) values(v_order_id,v_product.id,v_product.name,v_product.price,v_quantity,v_product.price*v_quantity);
   end loop;
   insert into public.orders(id,order_number,customer_name,customer_phone,customer_email,fulfilment_method,delivery_address,customer_note,status,subtotal,total,currency)
-  values(v_order_id,v_order_number,trim(p_customer_name),trim(p_customer_phone),nullif(trim(coalesce(p_customer_email,'')),''),p_fulfilment_method,nullif(trim(coalesce(p_delivery_address,'')),''),nullif(trim(coalesce(p_customer_note,'')),''),'submitted',v_subtotal,v_subtotal,v_settings.currency);
+  values(v_order_id,v_order_number,trim(p_customer_name),trim(p_customer_phone),nullif(trim(coalesce(p_customer_email,'')),''),p_fulfilment_method::public.tem_fulfilment_method,nullif(trim(coalesce(p_delivery_address,'')),''),nullif(trim(coalesce(p_customer_note,'')),''),'submitted',v_subtotal,v_subtotal,v_settings.currency);
   insert into public.order_status_history(order_id,to_status,note) values(v_order_id,'submitted','Order submitted by customer');
   return jsonb_build_object('order_id',v_order_id,'order_number',v_order_number,'status','submitted','total',v_subtotal,'currency',v_settings.currency);
 end;
