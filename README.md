@@ -22,6 +22,7 @@ The additive TEM schema and security refinements are applied to the dedicated TE
 - `20261128080028_tem_security_refinement.sql`
 - `20261128080220_tem_order_table_privileges.sql`
 - `20261128080347_tem_public_policy_split.sql`
+- `20261128080534_tem_checkout_order_insert_fix.sql`
 
 Public users can only read published catalogue/content. Private order records are not accessible to anonymous users. Order creation runs through a server-side function; browser clients cannot execute the order RPC directly. Staff access requires an invited Supabase Auth account and a provisioned `staff_members` role.
 
