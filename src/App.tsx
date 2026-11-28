@@ -139,7 +139,6 @@ function Storefront({store,products,liveCatalogue,menuLoading,onClose,onAdd,mone
     tavern:{name:"The Tavern",subtitle:"Pull up a seat. Stay a little longer.",eyebrow:"THE SOCIAL HOUSE",image:"https://images.unsplash.com/photo-1514933651103-005eec06c04b?auto=format&fit=crop&w=1800&q=90",description:"More than a place to stop by. Discover the setting, the moments and the gatherings that make TEM.",departments:["all","tavern"],label:"The tavern"}
   }[store];
   const visible=aisle==="all"?products:products.filter(p=>p.category===aisle);
-  const hasDemo=visible.some(p=>p.is_demo)||!liveCatalogue;
   return <section className="storefront-interior" role="dialog" aria-modal="true" aria-label={info.name}>
     <div className="storefront-topbar"><button onClick={onClose} className="store-back"><ArrowRight size={15}/> BACK TO TEM</button><span>TEM <i>/</i> {info.name.toUpperCase()}</span><span className="store-open-label"><b/> STORE EXPERIENCE</span></div>
     <div className={"store-interior-hero store-interior-"+store} style={{backgroundImage:"linear-gradient(90deg,rgba(20,17,14,.82),rgba(20,17,14,.18)),url("+info.image+")"}}>
