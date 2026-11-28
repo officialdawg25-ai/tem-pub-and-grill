@@ -26,6 +26,26 @@ export default function App() {
   const [orderResult, setOrderResult] = useState<any>(null);
   const [menuLoading, setMenuLoading] = useState(true);
   const [settings, setSettings] = useState<any>(null);
+  const [paymentNotice, setPaymentNotice] = useState("");
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const payment = params.get("payment");
+    const paymentRef = params.get("ref");
+    if (payment === "cancel") setPaymentNotice("Payment was cancelled. Your order has not been confirmed.");
+    if (payment === "return" && paymentRef && supabase) {
+      setPaymentNotice("Checking your PayFast payment confirmation…");
+      void supabase.functions.invoke("payfast-status", { body: { payment_id: paymentRef } }).then(({ data, error }) => {
+        if (error || !data?.status) setPaymentNotice("We have received you back from PayFast. Payment confirmation is still being checked; please do not place the order again yet.");
+        else if (data.status === "paid") setPaymentNotice("Payment confirmed. Your TEM order reference is " + data.order_number + ".");
+        else if (data.status === "failed" || data.status === "cancelled") setPaymentNotice("PayFast did not confirm this payment. Your order is not marked as paid.");
+        else setPaymentNotice("Your payment is awaiting PayFast confirmation. Please allow a moment and refresh this page.");
+      });
+    }
+    if (payment) {
+      window.history.replaceState(window.history.state, "", window.location.pathname + window.location.hash);
+    }
+  }, []);
 
   useEffect(() => {
     const handlePopState = () => setActiveStore(window.history.state?.temStore ?? null);
@@ -84,6 +104,7 @@ export default function App() {
 
   return (
     <main className="site-shell">
+      {paymentNotice && <div className="payment-return-notice" role="status">{paymentNotice}</div>}
       <div className="preview-strip"><span className="preview-dot" /> DEMONSTRATION BUILD <span className="preview-divider">/</span> {notice}</div>
       <header className="site-header">
         <a className="wordmark" href="#" aria-label="TEM home">TEM<span className="wordmark-period">.</span><small>PUB & GRILL</small></a>
