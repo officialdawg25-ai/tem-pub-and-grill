@@ -16,7 +16,7 @@ const {error:paymentError}=await client.from("order_payments").insert({order_id:
 if(paymentError){await client.from("orders").update({payment_status:"failed"}).eq("id",order.order_id);return reply(500,{error:"We could not initialise payment for this order."});}
 await client.from("orders").update({payment_status:"pending"}).eq("id",order.order_id);
 const parts=body.name.trim().split(/\s+/),first=parts.shift()||"Customer",last=parts.join(" ")||first;
-const origin=Deno.env.get("TEM_RETURN_URL")||"https://tem-pub-and-grill.pages.dev/";
+const origin=safeOrigin+"/";
 const fields:Record<string,string>={merchant_id:merchantId,merchant_key:merchantKey,return_url:origin+"?payment=return&ref="+paymentId,cancel_url:origin+"?payment=cancel&ref="+paymentId,notify_url:url+"/functions/v1/payfast-itn",name_first:first.slice(0,100),name_last:last.slice(0,100),email_address:String(body.email).trim(),m_payment_id:paymentId,amount,item_name:("TEM order "+order.order_number).slice(0,100),item_description:"TEM Pub & Grill online order"};
 fields.signature=await signature(fields,passphrase);
 const host=mode==="live"?"www.payfast.co.za":"sandbox.payfast.co.za";
