@@ -3,7 +3,7 @@ import { ArrowRight, LockKeyhole } from "lucide-react";
 import { supabase } from "../lib/supabase";
 
 type Line = { product: { id: string }; quantity: number };
-export default function CheckoutForm({cart,collectionEnabled,deliveryEnabled,onBack,onSuccess}:{cart:Line[];collectionEnabled:boolean;deliveryEnabled:boolean;onBack:()=>void;onSuccess:(result:any)=>void}) {
+export default function CheckoutForm({cart,collectionEnabled,deliveryEnabled,onBack}:{cart:Line[];collectionEnabled:boolean;deliveryEnabled:boolean;onBack:()=>void}) {
   const [name,setName]=useState("");
   const [phone,setPhone]=useState("");
   const [email,setEmail]=useState("");
