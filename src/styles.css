@@ -77,3 +77,18 @@
  .experience-aside p{font-size:19px}
 }
 @media(prefers-reduced-motion:reduce){.experience-gallery .storefront-photo{will-change:auto}}
+
+
+/* Storefront footer: flex to the viewport bottom on short pages, but follow content on long pages. */
+.storefront-interior{
+  display:flex;
+  flex-direction:column;
+  min-height:100svh;
+  min-height:100dvh;
+}
+.storefront-interior>.storefront-topbar,
+.storefront-interior>.store-interior-hero,
+.storefront-interior>.store-catalogue,
+.storefront-interior>.tavern-interior-content,
+.storefront-interior>.store-interior-footer{flex-shrink:0}
+.storefront-interior>.store-interior-footer{margin-top:auto}
