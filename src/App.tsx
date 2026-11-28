@@ -59,39 +59,46 @@ export default function App() {
     const hero = track?.querySelector<HTMLElement>(".hero");
     if (!track || !hero) return;
     gsap.registerPlugin(ScrollTrigger);
-    let motion: ReturnType<typeof gsap.matchMedia> | undefined;
     const context = gsap.context(() => {
-      motion = gsap.matchMedia();
-      motion.add("(prefers-reduced-motion: no-preference)", () => {
-        const opening = hero.querySelector("[data-hero-opening]");
-        const lines = gsap.utils.toArray<HTMLElement>("[data-story-line]");
-        const cola = hero.querySelector(".hero-product-cola"), bread = hero.querySelector(".hero-product-bread");
-        const chips = hero.querySelector(".hero-product-chips"), price = hero.querySelector("[data-hero-price]");
-        gsap.set([cola,bread,chips,price,...lines], {autoAlpha:0});
-        gsap.set(cola,{x:90,y:45,scale:.82,rotate:12});
-        gsap.set(bread,{x:520,y:80,rotate:24,scale:.78});
-        gsap.set(chips,{x:-120,y:100,rotate:-18,scale:.7});
-        gsap.set(lines,{y:24});
-        const story=gsap.timeline({defaults:{ease:"power3.out"},scrollTrigger:{trigger:track,start:"top top",end:"bottom bottom",scrub:1,invalidateOnRefresh:true}});
-        story.to(opening,{autoAlpha:0,y:-38,duration:.9},.35)
-          .to(lines[0],{autoAlpha:1,y:0,duration:.55},.9)
-          .to(lines[0],{autoAlpha:0,y:-24,duration:.4},1.65)
-          .to(cola,{autoAlpha:1,x:0,y:0,scale:1,rotate:-8,duration:1.05},1.75)
-          .to(lines[1],{autoAlpha:1,y:0,duration:.5},2.05)
-          .to(bread,{autoAlpha:1,x:0,y:0,rotate:3,scale:1,duration:1.2,ease:"power4.out"},2.35)
-          .to(lines[1],{autoAlpha:0,y:-22,duration:.35},3.05)
-          .to(lines[2],{autoAlpha:1,y:0,duration:.5},3.1)
-          .to(chips,{autoAlpha:1,x:0,y:0,rotate:4,scale:1,duration:.9},3.35)
-          .to(lines[2],{autoAlpha:0,y:-20,duration:.35},4.15)
-          .to(price,{autoAlpha:1,y:0,duration:.8},4.25);
+      const opening = hero.querySelector<HTMLElement>("[data-hero-opening]");
+      const cola = hero.querySelector<HTMLElement>(".hero-product-cola");
+      const bread = hero.querySelector<HTMLElement>(".hero-product-bread");
+      const chips = hero.querySelector<HTMLElement>(".hero-product-chips");
+      const price = hero.querySelector<HTMLElement>("[data-hero-price]");
+      const lines = gsap.utils.toArray<HTMLElement>("[data-story-line]");
+      if (!opening || !cola || !bread || !chips || !price || lines.length < 3) return;
+
+      gsap.set([cola, bread, chips, price, ...lines], { autoAlpha: 0 });
+      gsap.set(cola, { x: 110, y: 35, scale: .86, rotate: 10 });
+      gsap.set(bread, { x: 420, y: 65, scale: .82, rotate: 18 });
+      gsap.set(chips, { x: -100, y: 55, scale: .82, rotate: -12 });
+      gsap.set(lines, { y: 16 });
+
+      const story = gsap.timeline({
+        defaults: { ease: "power3.out" },
+        scrollTrigger: {
+          trigger: track,
+          start: "top top",
+          end: "bottom bottom",
+          scrub: .65,
+          invalidateOnRefresh: true
+        }
       });
-      motion.add("(prefers-reduced-motion: reduce)", () => {
-        gsap.set([hero.querySelector(".hero-product-cola"),hero.querySelector(".hero-product-bread"),hero.querySelector(".hero-product-chips"),hero.querySelector("[data-hero-price]")],{autoAlpha:1,clearProps:"transform"});
-        gsap.set(hero.querySelector("[data-hero-opening]"),{autoAlpha:0});
-        gsap.set(hero.querySelectorAll("[data-story-line]"),{autoAlpha:0});
-      });
-    },hero);
-    return () => {motion?.revert();context.revert();};
+
+      // Every line arrives with its product visual; products remain assembled afterwards.
+      story.to(opening, { autoAlpha: 0, y: -30, duration: .45 }, .12)
+        .to(cola, { autoAlpha: 1, x: 0, y: 0, scale: 1, rotate: -7, duration: .72 }, .38)
+        .to(lines[0], { autoAlpha: 1, y: 0, duration: .38 }, .4)
+        .to(bread, { autoAlpha: 1, x: 0, y: 0, scale: 1, rotate: 2, duration: .82, ease: "back.out(1.25)" }, .88)
+        .to(lines[0], { autoAlpha: 0, y: -12, duration: .25 }, 1.12)
+        .to(lines[1], { autoAlpha: 1, y: 0, duration: .38 }, 1.12)
+        .to(chips, { autoAlpha: 1, x: 0, y: 0, scale: 1, rotate: 3, duration: .72 }, 1.52)
+        .to(lines[1], { autoAlpha: 0, y: -12, duration: .25 }, 1.82)
+        .to(lines[2], { autoAlpha: 1, y: 0, duration: .38 }, 1.82)
+        .to(lines[2], { autoAlpha: 0, y: -10, duration: .22 }, 2.35)
+        .to(price, { autoAlpha: 1, y: 0, duration: .58 }, 2.35);
+    }, hero);
+    return () => context.revert();
   }, []);
 
   useEffect(() => {
