@@ -155,7 +155,7 @@
 .hero{position:sticky;top:0;width:100%;height:100svh;min-height:560px;max-height:none;overflow:hidden;background:#11100f}
 .hero-image{z-index:0;background-image:url("https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=2200&q=90");background-size:cover;background-position:center 54%}
 .hero-scene{position:absolute;z-index:1;inset:-5%;opacity:0;pointer-events:none;will-change:opacity;transition:none}
-.hero-scene-cola{background:radial-gradient(ellipse at 50% 48%,rgba(119,19,17,.36),rgba(22,12,11,.78) 68%),url("/assets/coca-cola-can.webp") center 48%/auto 88% no-repeat;filter:blur(18px);transform:scale(1.08)}
+.hero-scene-cola{background:radial-gradient(ellipse at 50% 48%,rgba(119,19,17,.36),rgba(22,12,11,.78) 68%),url("/assets/coca-cola-can.png") center 48%/auto 88% no-repeat;filter:blur(18px);transform:scale(1.08)}
 .hero-scene-bread{background:radial-gradient(ellipse at 50% 50%,rgba(174,112,55,.3),rgba(25,17,12,.78) 68%),url("/assets/bread-loaf.webp") center 52%/auto 92% no-repeat;filter:blur(18px);transform:scale(1.08)}
 .hero-shade{z-index:2;background:linear-gradient(180deg,rgba(10,9,8,.55),rgba(10,9,8,.2) 42%,rgba(10,9,8,.62)),linear-gradient(90deg,rgba(10,9,8,.4),transparent 50%,rgba(10,9,8,.32))}
 .hero-opening{z-index:5}
@@ -222,11 +222,11 @@
 .hero-products{isolation:isolate;z-index:4}
 .hero-product-cola{
   z-index:2!important;
-  width:54%;
-  height:118%;
+  width:66%;
+  height:142%;
   max-height:none;
-  right:-8%;
-  top:-14%;
+  right:-14%;
+  top:-23%;
   object-fit:contain;
   object-position:center;
   transform-origin:50% 50%;
@@ -245,11 +245,11 @@
   .hero-products{height:68%;top:51%;width:100%}
   .hero-product-cola{
     z-index:2!important;
-    width:59%;
-    height:116%;
+    width:76%;
+    height:146%;
     max-height:none;
-    right:-10%;
-    top:-10%;
+    right:-17%;
+    top:-18%;
     object-fit:contain;
   }
   .hero-product-bread{
