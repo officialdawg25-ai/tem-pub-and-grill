@@ -221,7 +221,7 @@ export default function App() {
 <div className="hero-image"/><div className="hero-scene hero-scene-cola"/><div className="hero-scene hero-scene-bread"/><video className="hero-chips-film" src="/assets/tem-chips.mp4" muted playsInline preload="auto" aria-hidden="true"/><div className="hero-shade"/>
 <div className="hero-opening" data-hero-opening><span className="hero-opening-kicker">A LOCAL PLACE. A GOOD FEELING.</span><h1>TEM <em>Pub &amp; Grill</em></h1><span className="hero-opening-line">GOOD FOOD. GOOD COMPANY.</span><span className="hero-scroll-cue">SCROLL TO DISCOVER <i>↓</i></span></div>
 <div className="hero-story-copy"><p data-story-line="one">A familiar favourite.<br/><em>Made for the moment.</em></p><p data-story-line="two">Something cold.<br/><em>Something freshly baked.</em></p><p data-story-line="three">Add a little crunch.<br/><em>Make it a TEM moment.</em></p></div>
-<div className="hero-products" aria-label="Coca-Cola and fresh bread"><img className="hero-product hero-product-cola" src="/assets/coca-cola-can.png" alt="Chilled Coca-Cola can"/><img className="hero-product hero-product-bread" src="/assets/bread-loaf.webp" alt="Fresh loaf of bread"/></div>
+<div className="hero-products" aria-label="Coca-Cola and fresh bread"><img className="hero-product hero-product-cola" src="/assets/coca-cola-can.png" onError={(event)=>{event.currentTarget.onerror=null;event.currentTarget.src="/assets/coca-cola-can.webp";}} alt="Chilled Coca-Cola can"/><img className="hero-product hero-product-bread" src="/assets/bread-loaf.webp" alt="Fresh loaf of bread"/></div>
 <div className="hero-price-reveal" data-hero-price><span className="hero-price-kicker">THE TEM COMBINATION</span><div className="hero-price-items"><span><b>Coca-Cola</b><small>R14</small></span><span><b>Chips</b><small>R25</small></span><span><b>Bread</b><small>R10</small></span></div><div className="hero-price-total"><span>ALL TOGETHER</span><strong>R49</strong></div><span className="hero-price-note">A simple combination. A proper good time.</span></div>
 <div className="hero-side-note">A LOCAL FAVOURITE IN THE MAKING <span>—</span> TEM PUB &amp; GRILL</div><div className="hero-bottom"><span>01 / TEM</span><span>GOOD FOOD · GOOD COMPANY</span><span>KEEP SCROLLING ↓</span></div>
 </section></div>
@@ -250,7 +250,7 @@ export default function App() {
             </div>
           </button>
         </div>
-        {activeStore && <Storefront store={activeStore} products={products} liveCatalogue={liveCatalogue} menuLoading={menuLoading} settings={settings} onClose={() => window.history.back()} onAdd={add} money={money} />}
+        {activeStore && <Storefront products={products} liveCatalogue={liveCatalogue} menuLoading={menuLoading} settings={settings} onClose={() => window.history.back()} onAdd={add} money={money} />}
       </section>
 
       <section className="menu-section" id="menu">
@@ -274,7 +274,7 @@ export default function App() {
 }
 
 
-function Storefront({store,products,liveCatalogue,menuLoading,settings,onClose,onAdd,money}:{store:"restaurant";products:Product[];liveCatalogue:boolean;menuLoading:boolean;settings:any;onClose:()=>void;onAdd:(product:Product,quantity?:number)=>void;money:(value:number)=>string}) {
+function Storefront({products,liveCatalogue,menuLoading,settings,onClose,onAdd,money}:{products:Product[];liveCatalogue:boolean;menuLoading:boolean;settings:any;onClose:()=>void;onAdd:(product:Product,quantity?:number)=>void;money:(value:number)=>string}) {
   const [aisle,setAisle]=useState("all");
   const [selectedProduct,setSelectedProduct]=useState<Product|null>(null);
   const departments=[
