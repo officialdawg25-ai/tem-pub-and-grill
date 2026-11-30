@@ -6,6 +6,7 @@ import { hasSupabaseConfig, supabase } from "./lib/supabase";
 import { demoProducts, type Product } from "./data/demo";
 import CheckoutForm from "./components/CheckoutForm";
 import ProductDetailDialog from "./components/ProductDetailDialog";
+import DemoCheckoutForm from "./components/DemoCheckoutForm";
 
 type CartLine = { product: Product; quantity: number };
 type Category = "all" | "bakery" | "kitchen" | "braai" | "tavern";
@@ -29,6 +30,7 @@ export default function App() {
     } catch { return []; }
   });
   const [cartOpen, setCartOpen] = useState(false);
+  const [demoCheckoutOpen, setDemoCheckoutOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [liveCatalogue, setLiveCatalogue] = useState(false);
   const [menuLoading, setMenuLoading] = useState(true);
@@ -242,7 +244,7 @@ export default function App() {
             <div className="restaurant-discovery-copy">
               <span className="restaurant-discovery-kicker">FEATURED RESTAURANT · 01</span>
               <h3>TEM <em>Pub &amp; Grill</em></h3>
-              <p>One destination for the bakery, kitchen, grill and the tavern atmosphere.</p>
+              <p>One destination for the bakery, kitchen, grill and the tavern atmosphere.</p><span className="restaurant-discovery-location">{settings?.address || "Location details to be confirmed"}</span>
               <div className="restaurant-discovery-meta">
                 <span>BAKERY</span><span>KITCHEN</span><span>GRILL</span><span>TAVERN</span>
               </div>
@@ -267,7 +269,7 @@ export default function App() {
 
       {itemCount > 0 && !cartOpen && <button className="mobile-cart-summary" onClick={() => setCartOpen(true)} aria-label={"Open basket with " + itemCount + " items"}><span><ShoppingBag size={17}/><b>{itemCount} {itemCount === 1 ? "item" : "items"}</b></span><strong>{money(subtotal)}</strong><ArrowRight size={17}/></button>}
       {cartOpen && <div className="drawer-backdrop" onMouseDown={e => {if(e.target===e.currentTarget)setCartOpen(false);}}><aside className="cart-drawer"><div className="drawer-head"><div><span className="section-kicker">YOUR SELECTION</span><h2>The basket <em>({itemCount})</em></h2></div><button className="icon-button" onClick={() => setCartOpen(false)} aria-label="Close basket"><X/></button></div>
-        {cart.length===0 ? <div className="empty-cart"><ShoppingBag size={30}/><h3>Nothing on the table yet.</h3><p>Explore the menu and add something that catches your eye.</p><button className="button button-dark" onClick={() => setCartOpen(false)}>Explore menu <ArrowRight size={16}/></button></div> : <><div className="cart-lines">{cart.map(line=><div className="cart-line" key={line.product.id}><img src={line.product.image} alt=""/><div className="cart-line-info"><b>{line.product.name}</b><span>{money(line.product.price)}</span><div className="quantity-control"><button onClick={() => changeQuantity(line.product.id,-1)} aria-label="Decrease quantity"><Minus size={13}/></button><span>{line.quantity}</span><button onClick={() => changeQuantity(line.product.id,1)} aria-label="Increase quantity"><Plus size={13}/></button></div></div><strong>{money(line.product.price*line.quantity)}</strong></div>)}</div><div className="cart-total"><span>{isPreviewBasket ? "Illustrative subtotal" : "Subtotal"}</span><b>{money(subtotal)}</b></div>{isPreviewBasket ? <><div className="cart-demo-warning"><Sparkles size={16}/><span>This is a demonstration basket. No order will be sent and no payment will be taken. TEM's menu and ordering details are awaiting owner confirmation.</span></div><button className="button button-dark full-button" onClick={() => setCartOpen(false)}>Continue exploring <ArrowRight size={16}/></button></> : <CheckoutForm cart={cart} collectionEnabled={Boolean(settings?.collection_enabled)} deliveryEnabled={Boolean(settings?.delivery_enabled)} onBack={() => setCartOpen(false)} />}</>}
+        {cart.length===0 ? <div className="empty-cart"><ShoppingBag size={30}/><h3>Nothing on the table yet.</h3><p>Explore the menu and add something that catches your eye.</p><button className="button button-dark" onClick={() => setCartOpen(false)}>Explore menu <ArrowRight size={16}/></button></div> : <><div className="cart-lines">{cart.map(line=><div className="cart-line" key={line.product.id}><img src={line.product.image} alt=""/><div className="cart-line-info"><b>{line.product.name}</b><span>{money(line.product.price)}</span><div className="quantity-control"><button onClick={() => changeQuantity(line.product.id,-1)} aria-label="Decrease quantity"><Minus size={13}/></button><span>{line.quantity}</span><button onClick={() => changeQuantity(line.product.id,1)} aria-label="Increase quantity"><Plus size={13}/></button></div></div><strong>{money(line.product.price*line.quantity)}</strong></div>)}</div><div className="cart-total"><span>{isPreviewBasket ? "Illustrative subtotal" : "Subtotal"}</span><b>{money(subtotal)}</b></div>{isPreviewBasket ? <><div className="cart-demo-warning"><Sparkles size={16}/><span>This is a demonstration basket. No order will be sent and no payment will be taken. TEM's menu, fulfilment and ordering settings are awaiting owner confirmation.</span></div>{!demoCheckoutOpen ? <button className="button button-dark full-button" onClick={() => setDemoCheckoutOpen(true)}>Preview checkout <ArrowRight size={16}/></button> : <DemoCheckoutForm collectionEnabled={Boolean(settings?.collection_enabled)} deliveryEnabled={Boolean(settings?.delivery_enabled)} onBack={() => setDemoCheckoutOpen(false)} />}</> : <CheckoutForm cart={cart} collectionEnabled={Boolean(settings?.collection_enabled)} deliveryEnabled={Boolean(settings?.delivery_enabled)} onBack={() => setCartOpen(false)} />}</>}
       </aside></div>}
     </main>
   );
