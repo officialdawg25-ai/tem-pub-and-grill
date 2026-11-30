@@ -288,6 +288,17 @@ function Storefront({products,liveCatalogue,menuLoading,settings,onClose,onAdd,m
   const visible=aisle==="all"?products.filter(p=>p.category!=="tavern"):products.filter(p=>p.category===aisle);
   const address=settings?.address || "Location details to be confirmed";
   const contact=settings?.phone || settings?.whatsapp_number || "";
+  const hoursLabel=settings?.opening_hours && Object.keys(settings.opening_hours).length
+    ? Object.entries(settings.opening_hours).map(([day,hours]) => {
+        if(typeof hours==="string") return day+": "+hours;
+        if(hours && typeof hours==="object") {
+          const value=hours as Record<string,unknown>;
+          const range=[value.open,value.close].filter(Boolean).join("–");
+          return day+": "+(range || "Hours to be confirmed");
+        }
+        return day+": Hours to be confirmed";
+      }).join(" · ")
+    : "To be confirmed";
   const hasOrdering=Boolean(settings?.orders_enabled && (settings?.collection_enabled || settings?.delivery_enabled));
   return <section className="storefront-interior" role="dialog" aria-modal="true" aria-label="TEM Pub and Grill restaurant">
     <div className="storefront-topbar"><button onClick={onClose} className="store-back"><ArrowRight size={15}/> BACK TO DISCOVERY</button><span>TEM <i>/</i> PUB &amp; GRILL</span><span className="store-open-label"><b/> RESTAURANT STOREFRONT</span></div>
@@ -297,7 +308,7 @@ function Storefront({products,liveCatalogue,menuLoading,settings,onClose,onAdd,m
     </div>
     <div className="store-identity-strip">
       <div><span className="section-kicker">FIND TEM</span><b>{address}</b></div>
-      <div><span className="section-kicker">OPENING HOURS</span><b>{settings?.opening_hours && Object.keys(settings.opening_hours).length ? "View confirmed hours with TEM" : "To be confirmed"}</b></div>
+      <div><span className="section-kicker">OPENING HOURS</span><b>{hoursLabel}</b></div>
       <div><span className="section-kicker">ORDERING</span><b>{hasOrdering ? "Online ordering available" : "Ordering options awaiting confirmation"}</b></div>
       {contact && <div><span className="section-kicker">CONTACT</span><b>{contact}</b></div>}
     </div>
