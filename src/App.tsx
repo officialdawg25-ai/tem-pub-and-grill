@@ -592,8 +592,11 @@ export default function App() {
   const search = new URLSearchParams(window.location.search);
   const hash = new URLSearchParams(window.location.hash.replace(/^#/, ""));
   const authType = search.get("type") || hash.get("type") || "";
-  const passwordAction = ["invite", "recovery", "signup"].includes(authType);
-  const authCallback = path === "/auth/callback" || (Boolean(search.get("code")) && (passwordAction || path === "/set-password")) || (Boolean(search.get("token_hash")) && passwordAction) || passwordAction;
+  const authTypes = ["invite", "recovery", "signup", "email"];
+  const hasAuthPayload = [search, hash].some(params =>
+    ["code", "token_hash", "access_token", "refresh_token", "error", "error_code"].some(key => params.has(key))
+  );
+  const authCallback = path === "/auth/callback" || hasAuthPayload || authTypes.includes(authType);
   if (path === "/admin" || path === "/staff" || path === "/manage" || path === "/set-password" || authCallback) return <OwnerStaffPortal />;
   return <PublicSite />;
 }
