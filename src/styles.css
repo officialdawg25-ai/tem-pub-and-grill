@@ -1057,3 +1057,89 @@
     font-size:clamp(14px,3.6vw,19px);
   }
 }
+
+
+/* Three-column TEM social reveal: billiards, drinks and hosting events. */
+.pub-transition-features{
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  grid-template-rows:clamp(400px,38vw,500px);
+  gap:clamp(12px,1.6vw,20px);
+  opacity:0;
+  transform:translateY(50px);
+}
+.pub-transition-features .pub-feature{
+  min-width:0;
+  min-height:0;
+  grid-column:auto;
+  grid-row:auto;
+}
+.pub-transition-features .pub-feature h3{
+  font-size:clamp(21px,2.35vw,34px);
+  line-height:1.02;
+}
+.pub-transition-features .pub-feature p{
+  font-size:clamp(10px,.82vw,12px);
+  line-height:1.6;
+}
+.pub-transition-features .pub-feature-event>div{
+  bottom:clamp(16px,2vw,28px);
+}
+.pub-transition-features .pub-feature-event .event-enquiry-links{
+  gap:9px;
+  margin-top:14px;
+}
+.pub-transition-features .pub-feature-event .event-enquiry-links a{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  padding:9px 0;
+  border-top:1px solid rgba(230,199,167,.45);
+  color:#f0d2b1;
+  font-size:7px;
+  line-height:1.4;
+  letter-spacing:.12em;
+}
+.pub-transition-features .pub-feature-event .event-enquiry-links>span{
+  color:#e1d0bd;
+  font-size:9px;
+  line-height:1.5;
+  letter-spacing:.02em;
+}
+@media(max-width:900px) and (min-width:761px){
+  .pub-transition-features{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    grid-template-rows:420px 360px;
+  }
+  .pub-transition-features .pub-feature-event{
+    grid-column:1 / -1;
+  }
+  .pub-transition-features .pub-feature-event img{
+    object-position:center 42%;
+  }
+}
+@media(max-width:760px){
+  .pub-transition-features{
+    grid-template-columns:minmax(0,1fr);
+    grid-template-rows:repeat(3,minmax(340px,auto));
+    gap:12px;
+    padding:42px 7% 70px;
+  }
+  .pub-transition-features .pub-feature h3{
+    font-size:clamp(24px,7vw,34px);
+  }
+  .pub-transition-features .pub-feature p{
+    font-size:11px;
+    line-height:1.6;
+  }
+  .pub-transition-features .pub-feature-event .event-enquiry-links a{
+    font-size:8px;
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  .pub-transition-features{
+    opacity:1;
+    transform:none;
+  }
+}
