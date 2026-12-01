@@ -6,6 +6,7 @@ import { hasSupabaseConfig, supabase } from "./lib/supabase";
 import { demoProducts, type Product } from "./data/demo";
 import CheckoutForm from "./components/CheckoutForm";
 import DemoCheckoutForm from "./components/DemoCheckoutForm";
+import ManagementPortal as OwnerStaffPortal from "./components/ManagementPortal";
 
 type CartLine = { product: Product; quantity: number };
 const money = (value: number) => new Intl.NumberFormat("en-ZA", { style: "currency", currency: "ZAR", maximumFractionDigits: 0 }).format(value);
@@ -43,6 +44,9 @@ export default function App() {
   const [settings, setSettings] = useState<any>(null);
   const [paymentNotice, setPaymentNotice] = useState("");
   const [activeGrillCategory, setActiveGrillCategory] = useState("all");
+  const [siteContent, setSiteContent] = useState<Record<string, {content:string;media_url:string|null;media_alt:string|null}>>({});
+  const copy = (key:string, fallback:string) => siteContent[key]?.content || fallback;
+  const media = (key:string, fallback:string) => siteContent[key]?.media_url || fallback;
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -263,9 +267,10 @@ export default function App() {
     let active = true;
     async function loadMenu() {
       if (!supabase) { setMenuLoading(false); return; }
-      const [menuResult, settingsResult] = await Promise.all([
+      const [menuResult, settingsResult, contentResult] = await Promise.all([
         supabase.from("products").select("id,name,description,price,image_url,is_demo,categories(slug)").eq("is_published", true).eq("is_available", true).order("sort_order"),
         supabase.from("business_settings").select("business_name,tagline,phone,whatsapp_number,email,address,opening_hours,orders_enabled,collection_enabled,delivery_enabled").eq("id", 1).maybeSingle(),
+        supabase.from("site_content").select("content_key,content,media_url,media_alt").eq("is_published", true),
       ]);
       if (!active) return;
       if (!menuResult.error && menuResult.data?.length) {
@@ -278,6 +283,7 @@ export default function App() {
         setProducts(mapped);
       }
       if (!settingsResult.error && settingsResult.data) setSettings(settingsResult.data);
+      if (!contentResult.error && contentResult.data) setSiteContent(Object.fromEntries(contentResult.data.map((row:any)=>[row.content_key,{content:row.content||"",media_url:row.media_url||null,media_alt:row.media_alt||null}])));
       setMenuLoading(false);
     }
     void loadMenu();
@@ -312,7 +318,7 @@ export default function App() {
     setCart(current => current.map(line => line.product.id === id ? { ...line, quantity: line.quantity + delta } : line).filter(line => line.quantity > 0));
   }
 
-  if (window.location.pathname.startsWith("/manage")) return <ManagementPortal />;
+  if (window.location.pathname.startsWith("/admin") || window.location.pathname.startsWith("/staff") || window.location.pathname.startsWith("/manage")) return <OwnerStaffPortal />;
 
   return (
     <main className="site-shell">
@@ -335,17 +341,17 @@ export default function App() {
 
       <div className="hero-scroll-track"><section className="hero" aria-label="TEM Pub and Grill featured combination">
 <div className="hero-image"/><div className="hero-scene hero-scene-cola"/><div className="hero-scene hero-scene-bread"/><video className="hero-chips-film" src="/assets/tem-chips.mp4" muted playsInline preload="auto" aria-hidden="true"/><div className="hero-shade"/>
-<div className="hero-opening" data-hero-opening><span className="hero-opening-kicker">THE KITCHEN IS ON · TEM PUB &amp; GRILL</span><h1>Made over <em>fire.</em></h1><span className="hero-opening-line">STRAIGHT FROM THE GRILL. SERVED WITH CHARACTER.</span><span className="hero-scroll-cue">SCROLL TO DISCOVER <i>↓</i></span></div>
+<div className="hero-opening" data-hero-opening><span className="hero-opening-kicker">{copy("hero.eyebrow","THE KITCHEN IS ON · TEM PUB & GRILL")}</span><h1>{copy("hero.title","Made over fire.")}</h1><span className="hero-opening-line">{copy("hero.subline","STRAIGHT FROM THE GRILL. SERVED WITH CHARACTER.")}</span><span className="hero-scroll-cue">SCROLL TO DISCOVER <i>↓</i></span></div>
 <div className="hero-story-copy"><p data-story-line="one">Pork &amp; beef.<br/><em>Fire-kissed favourites.</em></p><p data-story-line="two">Chicken from the grill.<br/><em>Cooked for the craving.</em></p><p data-story-line="three">Wings, pap &amp; golden fries.<br/><em>Make it a proper TEM plate.</em></p></div>
-<div className="hero-products" aria-label="TEM grilled food"><img className="hero-product hero-product-cola" src="https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&amp;fit=crop&amp;w=1400&amp;q=90" alt="Charcoal-grilled beef and pork"/><img className="hero-product hero-product-bread" src="https://images.unsplash.com/photo-1598103442097-8b74394b95c6?auto=format&amp;fit=crop&amp;w=1200&amp;q=90" alt="Golden flame-grilled chicken"/></div>
+<div className="hero-products" aria-label="TEM grilled food"><img className="hero-product hero-product-cola" src={media("hero.story_pork","https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=1400&q=90")} alt="Charcoal-grilled beef and pork"/><img className="hero-product hero-product-bread" src={media("hero.story_chicken","https://images.unsplash.com/photo-1598103442097-8b74394b95c6?auto=format&fit=crop&w=1200&q=90")} alt="Golden flame-grilled chicken"/></div>
 <div className="hero-price-reveal" data-hero-price><span className="hero-price-kicker">THE TEM KITCHEN &amp; GRILL</span><div className="hero-price-items"><span><b>Pork &amp; beef</b><small>FROM THE FIRE</small></span><span><b>Chicken &amp; wings</b><small>MADE TO ORDER</small></span><span><b>Pap &amp; fries</b><small>THE PERFECT SIDE</small></span></div><a className="hero-menu-link" href="#grill-menu">EXPLORE THE GRILL MENU <ArrowRight size={14}/></a><span className="hero-price-note">Real menu items and prices are confirmed by TEM.</span></div>
 <div className="hero-side-note">A LOCAL FAVOURITE IN THE MAKING <span>—</span> TEM PUB &amp; GRILL</div><div className="hero-bottom"><span>01 / TEM</span><span>GOOD FOOD · GOOD COMPANY</span><span>KEEP SCROLLING ↓</span></div>
 </section></div>
 
       <section className="grill-menu-section" id="grill-menu" aria-labelledby="grill-menu-title">
         <div className="grill-menu-heading">
-          <div><span className="section-kicker">01 / TEM KITCHEN &amp; GRILL</span><h2 id="grill-menu-title">The fire is on.<br/><em>Find your plate.</em></h2></div>
-          <p>From pork and beef to flame-grilled chicken, wings, pap and golden fries. Explore the kitchen menu and build your order.</p>
+          <div><span className="section-kicker">01 / TEM KITCHEN &amp; GRILL</span><h2 id="grill-menu-title">{copy("grill.heading","The fire is on. Find your plate.")}</h2></div>
+          <p>{copy("grill.description","From pork and beef to flame-grilled chicken, wings, pap and golden fries. Explore the kitchen menu and build your order.")}</p>
         </div>
         <div className="grill-menu-toolbar">
           <div className="grill-category-tabs" role="group" aria-label="Filter grill menu">
@@ -369,8 +375,8 @@ export default function App() {
         <div className="bakery-transition-stage">
           <div className="bakery-transition-copy">
             <span>02 / A CHANGE OF CRAFT</span>
-            <h2>From the fire.<br/><em>Into the flour.</em></h2>
-            <p>The grill gives way to the warmth of the bakery. A little flour in the air, and something fresh is on its way.</p>
+            <h2>{copy("bakery.transition_heading","From the fire. Into the flour.")}</h2>
+            <p>{copy("bakery.transition_description","The grill gives way to the warmth of the bakery. A little flour in the air, and something fresh is on its way.")}</p>
           </div>
           <div className="flour-clap-scene" aria-hidden="true">
             <div className="flour-hand flour-hand-left"><i/><i/><i/><i/><b/></div>
@@ -416,9 +422,9 @@ export default function App() {
         <div className="bakery-collection-heading">
           <div>
             <span className="section-kicker">THE TEM BAKERY COLLECTION</span>
-            <h2>Good things,<br/><em>freshly made.</em></h2>
+            <h2>{copy("bakery.collection_heading","Good things, freshly made.")}</h2>
           </div>
-          <p>From golden vetkoek and soft muffins to everyday loaves, explore the TEM bakery favourites. Choose a treat and add available items to your basket.</p>
+          <p>{copy("bakery.collection_description","From golden vetkoek and soft muffins to everyday loaves, explore the TEM bakery favourites. Choose a treat and add available items to your basket.")}</p>
         </div>
         {bakeryProducts.some(product => product.is_demo) && <p className="bakery-demo-note">PREVIEW CATALOGUE · Supplied prices are reflected; product imagery and final availability remain subject to owner verification.</p> }
         {menuLoading ? <div className="bakery-loading" role="status">Preparing the bakery collection…</div> : (
@@ -460,8 +466,8 @@ export default function App() {
             </div>
             <div className="pub-transition-reveal">
               <span>04 / THE SOCIAL SIDE OF TEM</span>
-              <h2>Make room<br/><em>for good times.</em></h2>
-              <p>Bring your people. Find your corner. Stay for another story.</p>
+              <h2>{copy("pub.intro_heading","Make room for good times.")}</h2>
+              <p>{copy("pub.intro_description","Bring your people. Find your corner. Stay for another story.")}</p>
             </div>
           </div>
           <div className="pub-feature-grid pub-transition-features" aria-label="Three ways to enjoy TEM Pub and Grill">
@@ -504,7 +510,7 @@ export default function App() {
         <div className="find-tem-copy">
           <span className="pub-kicker">06 / FIND TEM</span>
           <h2>We'll leave<br/><em>a light on.</em></h2>
-          <p>Come through and make yourself at home. Find our location and plan your visit.</p>
+          <p>{copy("location.description","Come through and make yourself at home. Find our location and plan your visit.")}</p>
           <div className="find-tem-details">
             <span>LOCATION</span><strong>{displaySetting(settings?.address, "TEM address to be confirmed")}</strong>
             <span>OPENING HOURS</span><strong>{displaySetting(settings?.opening_hours, "Hours to be confirmed")}</strong>
@@ -520,11 +526,11 @@ export default function App() {
 
       <footer className="site-footer bakery-footer">
         <a className="wordmark footer-mark" href="#">TEM<span className="wordmark-period">.</span><small>PUB &amp; GRILL</small></a>
-        <p>Good food. Good company. Good times.</p>
+        <p>{copy("footer.tagline","Good food. Good company. Good times.")}</p>
         <div className="footer-bottom">
           <span>© {new Date().getFullYear()} TEM PUB &amp; GRILL</span>
           <span>{settings?.address || "A TEM experience"}</span>
-          <a href="/manage">OWNER ACCESS <ArrowUpRight size={12}/></a>
+          <a href="/admin">OWNER ACCESS <ArrowUpRight size={12}/></a>
         </div>
       </footer>
 
