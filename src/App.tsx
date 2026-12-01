@@ -430,21 +430,13 @@ export default function App() {
           </div>
           <div className="pub-transition-footer"><span>TEM PUB &amp; GRILL</span><span>THE PUB — GOOD COMPANY</span><span>COME ON IN ↓</span></div>
         </div>
-      </section>
-
-      <section className="tem-pub-section" id="tem-pub">
-        <div className="tem-pub-intro">
-          <span className="pub-kicker">05 / THE TEM PUB</span>
-          <h2>Not just a place.<br/><em>A place to belong.</em></h2>
-          <p>Catch up over a drink, challenge your friends to a game, and make an ordinary day feel like an occasion.</p>
-        </div>
-        <div className="pub-feature-grid">
+        <div className="pub-feature-grid pub-transition-features" aria-label="The TEM Pub experience">
           <article className="pub-feature pub-feature-main">
-            <img src="https://images.unsplash.com/photo-1514933651103-005eec06c04b?auto=format&fit=crop&w=1800&q=88" alt="Warmly lit pub interior with a welcoming social atmosphere" loading="lazy"/>
-            <div><span>THE ATMOSPHERE</span><h3>Your people.<br/>Your kind of place.</h3></div>
+            <img src="https://images.unsplash.com/photo-1514933651103-005eec06c04b?auto=format&fit=crop&w=1800&q=88" alt="A warmly lit pub where friends can meet and spend time together" loading="lazy"/>
+            <div><h3>Your people.<br/>Your kind of place.</h3></div>
           </article>
           <article className="pub-feature pub-feature-pool">
-            <img src="https://images.unsplash.com/photo-1606167668584-78701c57f13d?auto=format&fit=crop&w=1200&q=85" alt="Friends enjoying a game of billiards" loading="lazy" onError={(e)=>{e.currentTarget.src="https://images.unsplash.com/photo-1606167668584-78701c57f13d?auto=format&fit=crop&w=1200&q=85";}}/>
+            <img src="https://images.pexels.com/photos/7403848/pexels-photo-7403848.jpeg?auto=compress&cs=tinysrgb&w=1600" alt="Friends playing billiards around a pool table with cues and balls" loading="lazy"/>
             <div><span>THE GAME IS ON</span><h3>Rack 'em up.</h3><p>Good company and a little friendly competition.</p></div>
           </article>
           <article className="pub-feature pub-feature-social">
