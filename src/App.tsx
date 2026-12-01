@@ -588,7 +588,7 @@ function PublicSite() {
 }
 
 export default function App() {
-  const path = window.location.pathname.replace(/\\/+$/, "") || "/";
+  const path = window.location.pathname.replace(/\/+$/, "") || "/";
   const authLinkType = new URLSearchParams(window.location.hash.replace(/^#/, "")).get("type");
   if (path === "/admin" || path === "/staff" || path === "/set-password" || ["recovery", "invite"].includes(authLinkType || "")) return <OwnerStaffPortal />;
   return <PublicSite />;
