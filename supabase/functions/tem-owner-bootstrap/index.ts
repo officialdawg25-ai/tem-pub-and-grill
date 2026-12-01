@@ -27,7 +27,7 @@ Deno.serve(async(req:Request)=>{
  let user=list.users.find(u=>u.email?.toLowerCase()===email);
  let invited=false;
  if(!user){
-  const redirectTo=origin.replace(/\/$/,"")+"/admin";
+  const redirectTo=origin.replace(/\/$/,"")+"/set-password?portal=admin";
   const {data:invite,error:inviteError}=await admin.auth.admin.inviteUserByEmail(email,{redirectTo,data:{display_name:name}});
   if(inviteError||!invite.user)return reply(400,{error:inviteError?.message||"Owner invitation could not be sent. Check Supabase Auth email delivery and redirect URL settings."},headers);
   user=invite.user;invited=true;
