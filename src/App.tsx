@@ -589,7 +589,11 @@ function PublicSite() {
 
 export default function App() {
   const path = window.location.pathname.replace(/\/+$/, "") || "/";
-  const authLinkType = new URLSearchParams(window.location.hash.replace(/^#/, "")).get("type");
-  if (path === "/admin" || path === "/staff" || path === "/set-password" || ["recovery", "invite"].includes(authLinkType || "")) return <OwnerStaffPortal />;
+  const search = new URLSearchParams(window.location.search);
+  const hash = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+  const authType = search.get("type") || hash.get("type") || "";
+  const passwordAction = ["invite", "recovery", "signup"].includes(authType);
+  const authCallback = path === "/auth/callback" || (Boolean(search.get("code")) && (passwordAction || path === "/set-password")) || (Boolean(search.get("token_hash")) && passwordAction) || passwordAction;
+  if (path === "/admin" || path === "/staff" || path === "/manage" || path === "/set-password" || authCallback) return <OwnerStaffPortal />;
   return <PublicSite />;
 }
