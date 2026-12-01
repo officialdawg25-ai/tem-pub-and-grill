@@ -174,23 +174,37 @@ export default function ManagementPortal(){
  async function submitNewPassword(e:FormEvent){e.preventDefault();if(!supabase||!user)return;if(newPassword.length<10){setMessage("Use at least 10 characters for your password.");return;}if(newPassword!==confirmNewPassword){setMessage("The passwords do not match.");return;}setLoading(true);const {data,error}=await supabase.auth.updateUser({password:newPassword});setLoading(false);if(error){setMessage(error.message);return;}setPassword("");setNewPassword("");setConfirmNewPassword("");setPasswordSetupMode(false);window.history.replaceState({}, "",portal==="staff"?"/staff":"/admin");setMessage("Password saved. Complete your secure TEM sign-in.");await verifyUser(data.user||user);}
  async function requestPasswordReset(e:FormEvent){e.preventDefault();if(!supabase||!email.trim()){setMessage("Enter your account email address first.");return;}setLoading(true);const {error}=await supabase.auth.resetPasswordForEmail(email.trim(),{redirectTo:authRedirectOrigin+"/set-password?portal="+portal});setLoading(false);if(error){setMessage(error.status===429?"TEM has reached the current email sending limit. Wait for the limit to reset, or ask the project administrator to configure a dedicated SMTP email provider. No password link was sent.":error.message||"The password email could not be sent. Please try again later.");return;}setMessage("If an account exists for that address, a secure password link has been sent. Open it on this device to choose your password.");setForgotPasswordMode(false);}
  async function sendStaffPasswordReset(userId:string){if(!supabase)return;setBusy(true);const {data,error}=await supabase.functions.invoke("tem-staff-admin",{body:{action:"send_password_reset",user_id:userId}});setBusy(false);if(error||data?.error){setNotice(data?.error||error?.message||"Could not send password setup email.");return;}setNotice("A secure password setup/reset email has been sent to the staff member.");}
- async function startMfa(){if(!supabase||!user)return;setLoading(true);setMessage("Checking your existing authenticator setup…");
-  const {data:factors,error:listError}=await supabase.auth.mfa.listFactors();
-  if(listError){setMessage("Could not check your existing authenticator: "+listError.message);setLoading(false);return;}
-  let pending=(factors?.totp||[]).find((f:any)=>f.status!=="verified");
-  if(pending){
-   try{const raw=window.sessionStorage.getItem("tem-mfa-setup:"+user.id);const saved=raw?JSON.parse(raw):null;
-    if(saved?.factorId===pending.id&&saved?.qr&&saved?.secret){setFactorId(pending.id);setQr(saved.qr);setSecret(saved.secret);setMfaStage("enrol");setMessage("This authenticator setup has already been generated. Keep using the same QR code and enter the current six-digit time-based code.");setLoading(false);return;}
-   }catch{/* restart an interrupted pending setup */}
-   const {error:removeError}=await supabase.auth.mfa.unenroll({factorId:pending.id});
-   if(removeError){setMessage("The interrupted setup could not be reset: "+removeError.message);setLoading(false);return;}
-   pending=undefined;
-  }
-  const {data,error}=await supabase.auth.mfa.enroll({factorType:"totp",friendlyName:"TEM secure sign-in"});
-  if(error||!data){setMessage(error?.message||"Could not start authenticator setup.");setLoading(false);return;}
-  const setup={factorId:data.id,qr:data.totp.qr_code,secret:data.totp.secret};
-  try{window.sessionStorage.setItem("tem-mfa-setup:"+user.id,JSON.stringify(setup));}catch{/* setup remains available in current component state */}
-  setFactorId(data.id);setQr(data.totp.qr_code);setSecret(data.totp.secret);setCode("");setMfaStage("enrol");setMessage("One authenticator setup has been generated. Scan this QR code once, then enter the current six-digit time-based code.");setLoading(false);
+ async function startMfa(){
+  if(!supabase||!user||loading)return;
+  setLoading(true);setMessage("Checking your existing authenticator setup…");
+  try{
+   const {data:factors,error:listError}=await supabase.auth.mfa.listFactors();
+   if(listError)throw listError;
+   const verified=(factors?.totp||[]).find((f:any)=>f.status==="verified");
+   if(verified){setFactorId(verified.id);setQr("");setSecret("");setMfaStage("verify");setMessage("Your TEM authenticator is already registered. Enter the current six-digit code from that same authenticator entry.");return;}
+   const pending=(factors?.totp||[]).find((f:any)=>f.status!=="verified");
+   if(pending){
+    try{
+     const raw=window.sessionStorage.getItem("tem-mfa-setup:"+user.id);
+     const saved=raw?JSON.parse(raw):null;
+     if(saved?.factorId===pending.id&&saved?.qr&&saved?.secret){
+      setFactorId(pending.id);setQr(saved.qr);setSecret(saved.secret);setCode("");setMfaStage("enrol");
+      setMessage("Restored your original setup. Do not add another TEM entry in your authenticator app; enter the current six-digit code from the entry you already scanned.");return;
+     }
+    }catch{/* A lost temporary setup key must be replaced, not guessed. */}
+    setMessage("The previous setup key is no longer available. Safely replacing the unfinished setup with one new key…");
+    const {error:removeError}=await supabase.auth.mfa.unenroll({factorId:pending.id});
+    if(removeError)throw removeError;
+   }
+   const {data,error}=await supabase.auth.mfa.enroll({factorType:"totp",friendlyName:"TEM secure sign-in"});
+   if(error||!data)throw error||new Error("Supabase did not return a new authenticator setup.");
+   const setup={factorId:data.id,qr:data.totp.qr_code,secret:data.totp.secret};
+   try{window.sessionStorage.setItem("tem-mfa-setup:"+user.id,JSON.stringify(setup));}catch{/* The key remains visible until this screen is closed. */}
+   setFactorId(data.id);setQr(data.totp.qr_code);setSecret(data.totp.secret);setCode("");setMfaStage("enrol");
+   setMessage("A new setup key is ready. Remove any older unfinished TEM entry from your authenticator app, scan this QR code once, then enter a fresh six-digit code.");
+  }catch(error:any){
+   setMessage("Authenticator setup could not continue: "+(error?.message||"Unexpected error")+". Your account has not been unlocked. Please try the setup button again.");
+  }finally{setLoading(false);}
  }
  async function verifyMfa(e:FormEvent){e.preventDefault();if(!supabase||!factorId)return;if(!/^\d{6}$/.test(code)){setMessage("Enter all six digits from your authenticator app.");return;}setLoading(true);setMessage("Verifying your authenticator code…");const {error}=await supabase.auth.mfa.challengeAndVerify({factorId,code:code.trim()});if(error){setMessage("That code was not accepted. Check that the authenticator entry is for TEM, wait for the next time-based code, and try again. ("+error.message+")");setLoading(false);return;}const {data:assurance}=await supabase.auth.mfa.getAuthenticatorAssuranceLevel();if(assurance?.currentLevel!=="aal2"){setMessage("The code was accepted, but secure verification has not completed. Please try the latest code again.");setLoading(false);return;}setMfaStage("none");setCode("");setQr("");setSecret("");try{if(user?.id)window.sessionStorage.removeItem("tem-mfa-setup:"+user.id);}catch{}setMessage("");setNotice("Authenticator verified. Your TEM portal is now unlocked.");setLoading(false);}
  async function signOut(){await supabase?.auth.signOut();setUser(null);setRole(null);setMfaStage("none");window.location.href="/";}
