@@ -32,7 +32,8 @@ Deno.serve(async(req:Request)=>{
   const {data:target,error:targetError}=await admin.auth.admin.getUserById(userId);
   if(targetError||!target.user?.email)return reply(404,{error:"The staff account does not have a recoverable email address."},responseHeaders);
   const portal=membership.role==="staff"?"staff":"admin";
-  const {error:resetError}=await authClient.auth.resetPasswordForEmail(target.user.email,{redirectTo:requestOrigin.replace(/\/$/,"")+"/set-password?portal="+portal});
+  const redirectOrigin=requestOrigin.endsWith(".tem-pub-and-grill-preview.pages.dev")?"https://feature-bakery-cinematic-dep.tem-pub-and-grill-preview.pages.dev":requestOrigin;
+  const {error:resetError}=await authClient.auth.resetPasswordForEmail(target.user.email,{redirectTo:redirectOrigin.replace(/\/$/,"")+"/set-password?portal="+portal});
   if(resetError)return reply(502,{error:"The password email could not be sent. Check Supabase Auth email delivery settings."},responseHeaders);
   return reply(200,{ok:true,message:"Password setup/reset email sent."},responseHeaders);
  }
