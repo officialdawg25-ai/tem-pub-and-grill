@@ -149,8 +149,8 @@ function PublicSite() {
         .to(lines[2], { autoAlpha: 0, y: -8, duration: .2 }, 2.12)
         // Once the final headline clears, lift the full-size food composition slightly
         // to create a dedicated landing zone for the panel in the final scroll beat.
-        .to(hero.querySelector<HTMLElement>(".hero-products"), { y: () => window.innerWidth <= 800 ? -58 : -44, duration: .48 }, 2.12)
-        .to(price, { autoAlpha: 1, y: 0, duration: .55 }, 2.18);
+        .to(hero.querySelector<HTMLElement>(".hero-products"), { y: () => window.innerWidth <= 800 ? -156 : -104, duration: .62, ease: "power2.inOut" }, 2.12)
+        .to(price, { autoAlpha: 1, y: 0, duration: .55 }, 2.38);
     }, hero);
     return () => context.revert();
   }, []);
