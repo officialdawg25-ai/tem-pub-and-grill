@@ -588,8 +588,8 @@ function PublicSite() {
 }
 
 export default function App() {
-  const path = window.location.pathname.replace(/\/+$/, "") || "/";
-  if (path === "/admin" || path === "/staff" || path === "/set-password") return <OwnerStaffPortal />;
+  const path = window.location.pathname.replace(/\\/+$/, "") || "/";
+  const authLinkType = new URLSearchParams(window.location.hash.replace(/^#/, "")).get("type");
+  if (path === "/admin" || path === "/staff" || path === "/set-password" || ["recovery", "invite"].includes(authLinkType || "")) return <OwnerStaffPortal />;
   return <PublicSite />;
 }
-
