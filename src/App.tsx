@@ -6,7 +6,7 @@ import { hasSupabaseConfig, supabase } from "./lib/supabase";
 import { demoProducts, type Product } from "./data/demo";
 import CheckoutForm from "./components/CheckoutForm";
 import DemoCheckoutForm from "./components/DemoCheckoutForm";
-import ManagementPortal as OwnerStaffPortal from "./components/ManagementPortal";
+import OwnerStaffPortal from "./components/ManagementPortal";
 
 type CartLine = { product: Product; quantity: number };
 const money = (value: number) => new Intl.NumberFormat("en-ZA", { style: "currency", currency: "ZAR", maximumFractionDigits: 0 }).format(value);
