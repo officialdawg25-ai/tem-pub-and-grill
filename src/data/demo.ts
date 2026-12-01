@@ -1,4 +1,4 @@
-export type Product={id:string;name:string;description:string;price:number;category:"bakery"|"kitchen"|"braai"|"tavern";image:string;is_demo:boolean;menuGroup?:"pork"|"beef"|"chicken"|"wings"|"sides"};
+export type Product={id:string;name:string;description:string;price:number;category:"bakery"|"kitchen"|"braai"|"tavern";image:string;is_demo:boolean;portion_label?:string;menuGroup?:"pork"|"beef"|"chicken"|"wings"|"sides"};
 export const demoProducts:Product[]=[
 {id:"demo-bakery-muffins",name:"Freshly baked muffins",description:"Soft, golden muffins baked for an easy morning treat. Final flavour selection and price to be confirmed.",price:0,category:"bakery",image:"https://images.unsplash.com/photo-1607958996333-41aef7caefaa?auto=format&fit=crop&w=1100&q=88",is_demo:true},
 {id:"demo-bakery-scones",name:"Fresh scones",description:"Golden scones with a tender centre. Sold as a pack of five.",price:10,category:"bakery",image:"https://images.unsplash.com/photo-1586444248902-2f64eddc13df?auto=format&fit=crop&w=1100&q=88",is_demo:true},
