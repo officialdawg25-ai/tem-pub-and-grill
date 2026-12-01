@@ -42,6 +42,7 @@ export default function App() {
   const [menuLoading, setMenuLoading] = useState(true);
   const [settings, setSettings] = useState<any>(null);
   const [paymentNotice, setPaymentNotice] = useState("");
+  const [activeGrillCategory, setActiveGrillCategory] = useState("all");
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -288,6 +289,13 @@ export default function App() {
     const curatedNames = new Set(curatedBakery.map(product => product.name.trim().toLowerCase()));
     return [...curatedBakery, ...publishedBakery.filter(product => !curatedNames.has(product.name.trim().toLowerCase()))];
   }, [products]);
+  const grillProducts = useMemo(() => {
+    const curated = demoProducts.filter(product => Boolean(product.menuGroup));
+    const published = products.filter(product => !product.is_demo && (product.category === "kitchen" || product.category === "braai"));
+    const curatedNames = new Set(curated.map(product => product.name.trim().toLowerCase()));
+    return [...curated, ...published.filter(product => !curatedNames.has(product.name.trim().toLowerCase()))];
+  }, [products]);
+  const visibleGrillProducts = grillProducts.filter(product => activeGrillCategory === "all" || product.menuGroup === activeGrillCategory || (product.is_demo && product.menuGroup === activeGrillCategory));
   const itemCount = cart.reduce((sum, line) => sum + line.quantity, 0);
   const subtotal = cart.reduce((sum, line) => sum + line.product.price * line.quantity, 0);
   const isPreviewBasket = cart.some(line => line.product.is_demo) || !settings?.orders_enabled || (!settings?.collection_enabled && !settings?.delivery_enabled);
@@ -311,6 +319,7 @@ export default function App() {
       <header className="site-header">
         <a className="wordmark" href="#" aria-label="TEM home">TEM<span className="wordmark-period">.</span><small>PUB & GRILL</small></a>
         <nav className={mobileOpen ? "main-nav is-open" : "main-nav"}>
+          <a href="#grill-menu" onClick={() => setMobileOpen(false)}>Kitchen &amp; Grill</a>
           <a href="#bakery-story" onClick={() => setMobileOpen(false)}>The Bakery</a>
           <a href="#bakery-collection" onClick={() => setMobileOpen(false)}>All bakery products</a>
           <a href="#tem-pub" onClick={() => setMobileOpen(false)}>TEM Pub</a>
@@ -325,12 +334,35 @@ export default function App() {
 
       <div className="hero-scroll-track"><section className="hero" aria-label="TEM Pub and Grill featured combination">
 <div className="hero-image"/><div className="hero-scene hero-scene-cola"/><div className="hero-scene hero-scene-bread"/><video className="hero-chips-film" src="/assets/tem-chips.mp4" muted playsInline preload="auto" aria-hidden="true"/><div className="hero-shade"/>
-<div className="hero-opening" data-hero-opening><span className="hero-opening-kicker">A LOCAL PLACE. A GOOD FEELING.</span><h1>TEM <em>Pub &amp; Grill</em></h1><span className="hero-opening-line">GOOD FOOD. GOOD COMPANY.</span><span className="hero-scroll-cue">SCROLL TO DISCOVER <i>↓</i></span></div>
-<div className="hero-story-copy"><p data-story-line="one">A familiar favourite.<br/><em>Made for the moment.</em></p><p data-story-line="two">Something cold.<br/><em>Something freshly baked.</em></p><p data-story-line="three">Add a little crunch.<br/><em>Make it a TEM moment.</em></p></div>
-<div className="hero-products" aria-label="Coca-Cola and fresh bread"><img className="hero-product hero-product-cola" src="/assets/coca-cola-can.png" onError={(event)=>{event.currentTarget.onerror=null;event.currentTarget.src="/assets/coca-cola-can.webp";}} alt="Chilled Coca-Cola can"/><img className="hero-product hero-product-bread" src="/assets/bread-loaf.webp" alt="Fresh loaf of bread"/></div>
-<div className="hero-price-reveal" data-hero-price><span className="hero-price-kicker">THE TEM COMBINATION</span><div className="hero-price-items"><span><b>Coca-Cola</b><small>R14</small></span><span><b>Chips</b><small>R25</small></span><span><b>Bread</b><small>R10</small></span></div><div className="hero-price-total"><span>ALL TOGETHER</span><strong>R49</strong></div><span className="hero-price-note">A simple combination. A proper good time.</span></div>
+<div className="hero-opening" data-hero-opening><span className="hero-opening-kicker">THE KITCHEN IS ON · TEM PUB &amp; GRILL</span><h1>Made over <em>fire.</em></h1><span className="hero-opening-line">STRAIGHT FROM THE GRILL. SERVED WITH CHARACTER.</span><span className="hero-scroll-cue">SCROLL TO DISCOVER <i>↓</i></span></div>
+<div className="hero-story-copy"><p data-story-line="one">Pork &amp; beef.<br/><em>Fire-kissed favourites.</em></p><p data-story-line="two">Chicken from the grill.<br/><em>Cooked for the craving.</em></p><p data-story-line="three">Wings, pap &amp; golden fries.<br/><em>Make it a proper TEM plate.</em></p></div>
+<div className="hero-products" aria-label="TEM grilled food"><img className="hero-product hero-product-cola" src="https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&amp;fit=crop&amp;w=1400&amp;q=90" alt="Charcoal-grilled beef and pork"/><img className="hero-product hero-product-bread" src="https://images.unsplash.com/photo-1598103442097-8b74394b95c6?auto=format&amp;fit=crop&amp;w=1200&amp;q=90" alt="Golden flame-grilled chicken"/></div>
+<div className="hero-price-reveal" data-hero-price><span className="hero-price-kicker">THE TEM KITCHEN &amp; GRILL</span><div className="hero-price-items"><span><b>Pork &amp; beef</b><small>FROM THE FIRE</small></span><span><b>Chicken &amp; wings</b><small>MADE TO ORDER</small></span><span><b>Pap &amp; fries</b><small>THE PERFECT SIDE</small></span></div><a className="hero-menu-link" href="#grill-menu">EXPLORE THE GRILL MENU <ArrowRight size={14}/></a><span className="hero-price-note">Real menu items and prices are confirmed by TEM.</span></div>
 <div className="hero-side-note">A LOCAL FAVOURITE IN THE MAKING <span>—</span> TEM PUB &amp; GRILL</div><div className="hero-bottom"><span>01 / TEM</span><span>GOOD FOOD · GOOD COMPANY</span><span>KEEP SCROLLING ↓</span></div>
 </section></div>
+
+      <section className="grill-menu-section" id="grill-menu" aria-labelledby="grill-menu-title">
+        <div className="grill-menu-heading">
+          <div><span className="section-kicker">01 / TEM KITCHEN &amp; GRILL</span><h2 id="grill-menu-title">The fire is on.<br/><em>Find your plate.</em></h2></div>
+          <p>From pork and beef to flame-grilled chicken, wings, pap and golden fries. Explore the kitchen menu and build your order.</p>
+        </div>
+        <div className="grill-menu-toolbar">
+          <div className="grill-category-tabs" role="group" aria-label="Filter grill menu">
+            {([{id:"all",label:"All favourites"},{id:"pork",label:"Pork"},{id:"beef",label:"Beef"},{id:"chicken",label:"Chicken"},{id:"wings",label:"Wings"},{id:"sides",label:"Pap &amp; fries"}] as const).map(category => <button type="button" key={category.id} className={activeGrillCategory===category.id?"is-active":""} aria-pressed={activeGrillCategory===category.id} onClick={()=>setActiveGrillCategory(category.id)}>{category.label}</button>)}
+          </div>
+          <span className="grill-menu-count">{visibleGrillProducts.length} MENU CONCEPTS</span>
+        </div>
+        {menuLoading ? <div className="grill-menu-loading" role="status">Preparing the kitchen menu…</div> : (
+          <div className="grill-product-grid">
+            {visibleGrillProducts.map((product,index) => <article className="grill-product-card" key={product.id}>
+              <div className="grill-product-image"><img src={product.image} alt={product.name} loading="lazy"/><span>0{index+1}</span></div>
+              <div className="grill-product-info"><div className="grill-product-meta"><span>{product.menuGroup?.toUpperCase() || "KITCHEN"}</span><strong>{product.is_demo || product.price<=0 ? "PRICE TBC" : money(product.price)}</strong></div><h3>{product.name}</h3><p>{product.description}</p><button type="button" className="grill-add-button" disabled={product.is_demo || product.price<=0} onClick={()=>add(product)}>{product.is_demo || product.price<=0 ? "Awaiting confirmed price" : <>Add to basket <Plus size={15}/></>}</button></div>
+            </article>)}
+          </div>
+        )}
+        {grillProducts.some(product=>product.is_demo) && <p className="grill-preview-note">MENU DESIGN PREVIEW · Product descriptions, portions, availability and prices must be confirmed by TEM before ordering is activated.</p>}
+        <div className="grill-menu-footer"><span>TEM PUB &amp; GRILL</span><button type="button" onClick={()=>setCartOpen(true)}>VIEW YOUR BASKET <ShoppingBag size={15}/></button></div>
+      </section>
 
       <section className="bakery-transition" aria-label="A cinematic transition from the grill into the bakery">
         <div className="bakery-transition-stage">
