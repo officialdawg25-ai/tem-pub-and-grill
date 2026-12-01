@@ -20,21 +20,31 @@ Deno.serve(async(req:Request)=>{
  if(authError||!authData.user)return reply(401,{error:"Your session is invalid or expired."},responseHeaders);
  const {data:claimsData,error:claimsError}=await authClient.auth.getClaims(token);
  if(claimsError||claimsData?.claims?.aal!=="aal2")return reply(403,{error:"Complete authenticator verification before using TEM management actions."},responseHeaders);
- const {data:claimsData,error:claimsError}=await authClient.auth.getClaims(token);
- if(claimsError||claimsData?.claims?.aal!=="aal2")return reply(403,{error:"Complete authenticator verification before using TEM management actions."},responseHeaders);
  const admin=createClient(url,serviceKey,{auth:{persistSession:false,autoRefreshToken:false}});
  const {data:actor,error:actorError}=await admin.from("staff_members").select("role,is_active").eq("user_id",authData.user.id).maybeSingle();
  if(actorError||!actor?.is_active||actor.role!=="owner")return reply(403,{error:"Only the TEM owner can invite staff or managers."},responseHeaders);
  let body:Record<string,unknown>;try{body=await req.json()}catch{return reply(400,{error:"Invalid request."},responseHeaders);}
+ if(body.action==="send_password_reset"){
+  const userId=typeof body.user_id==="string"?body.user_id:"";
+  if(!userId)return reply(400,{error:"A staff account is required."},responseHeaders);
+  const {data:membership,error:membershipError}=await admin.from("staff_members").select("role,is_active").eq("user_id",userId).maybeSingle();
+  if(membershipError||!membership||membership.role==="owner")return reply(404,{error:"That staff account could not be found or is not eligible for staff password recovery."},responseHeaders);
+  const {data:target,error:targetError}=await admin.auth.admin.getUserById(userId);
+  if(targetError||!target.user?.email)return reply(404,{error:"The staff account does not have a recoverable email address."},responseHeaders);
+  const portal=membership.role==="staff"?"staff":"admin";
+  const {error:resetError}=await authClient.auth.resetPasswordForEmail(target.user.email,{redirectTo:requestOrigin.replace(/\/$/,"")+"/set-password?portal="+portal});
+  if(resetError)return reply(502,{error:"The password email could not be sent. Check Supabase Auth email delivery settings."},responseHeaders);
+  return reply(200,{ok:true,message:"Password setup/reset email sent."},responseHeaders);
+ }
  if(body.action!=="invite")return reply(400,{error:"Unsupported action."},responseHeaders);
  const email=typeof body.email==="string"?body.email.trim().toLowerCase():"";
  const name=typeof body.display_name==="string"?body.display_name.trim().slice(0,100):"";
  const role=body.role==="manager"?"manager":body.role==="staff"?"staff":null;
  if(!/^\S+@\S+\.\S+$/.test(email)||!name||!role)return reply(400,{error:"Enter a valid email, display name and permitted role."},responseHeaders);
- const redirectTo=requestOrigin.replace(/\/$/,"")+"/staff";
+ const redirectTo=requestOrigin.replace(/\/$/,"")+"/set-password?portal="+(role==="staff"?"staff":"admin");
  const {data:invite,error:inviteError}=await admin.auth.admin.inviteUserByEmail(email,{redirectTo,data:{display_name:name}});
  if(inviteError||!invite.user)return reply(400,{error:inviteError?.message||"Could not send the invitation. Check the Auth email delivery configuration."},responseHeaders);
  const {error:insertError}=await admin.from("staff_members").insert({user_id:invite.user.id,role,display_name:name,is_active:true});
  if(insertError){await admin.auth.admin.deleteUser(invite.user.id);return reply(500,{error:"Invitation was created but staff access could not be recorded. Contact the TEM owner before retrying."},responseHeaders);}
- return reply(200,{ok:true,invited_email:email,role,message:"Invitation sent. The invited person must accept it and complete authenticator setup."},responseHeaders);
+ return reply(200,{ok:true,invited_email:email,role,message:"Invitation sent. The invited person must accept it, set a password, then complete authenticator setup."},responseHeaders);
 });
