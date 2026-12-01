@@ -578,12 +578,42 @@ function PublicSite() {
         </div>
       </section>
 
-      <footer className="site-footer bakery-footer">
-        <a className="wordmark footer-mark" href="#">TEM<span className="wordmark-period">.</span><small>PUB &amp; GRILL</small></a>
-        <p>{copy("footer.tagline","Good food. Good company. Good times.")}</p>
-        <div className="footer-bottom">
-          <span>© {new Date().getFullYear()} TEM PUB &amp; GRILL</span>
-          <span>{settings?.address || "A TEM experience"}</span>
+      <footer className="site-footer bakery-footer tem-complete-footer" aria-label="TEM Pub and Grill footer">
+        <div className="tem-footer-main">
+          <div className="tem-footer-brand">
+            <a className="wordmark footer-mark" href="#top" aria-label="TEM Pub and Grill home">TEM<span className="wordmark-period">.</span><small>PUB &amp; GRILL</small></a>
+            <p>{copy("footer.tagline","Good food. Good company. Good times.")}</p>
+            <span className="tem-footer-signoff">A PLACE FOR GOOD FOOD &amp; GOOD COMPANY.</span>
+          </div>
+          <nav className="tem-footer-column" aria-label="Explore TEM">
+            <h3>EXPLORE</h3>
+            <a href="#grill-menu">Kitchen &amp; Grill</a>
+            <a href="#bakery-story">The Bakery</a>
+            <a href="#bakery-collection">Bakery Collection</a>
+            <a href="#tem-pub">TEM Pub</a>
+            {publicEvents.length>0||publicPromotions.length>0 ? <a href="#whats-on">What’s On</a> : null}
+            {publicGallery.length>0 ? <a href="#tem-gallery">Gallery</a> : null}
+          </nav>
+          <nav className="tem-footer-column" aria-label="Quick links">
+            <h3>QUICK LINKS</h3>
+            <a href="#event-enquiries">Events &amp; Enquiries</a>
+            <a href="#find-tem">Find TEM</a>
+            <a href="#find-tem">Opening Hours</a>
+            <button type="button" onClick={()=>setCartOpen(true)}>Your Basket <ShoppingBag size={13}/></button>
+          </nav>
+          <div className="tem-footer-column tem-footer-contact">
+            <h3>GET IN TOUCH</h3>
+            {settings?.phone ? <a href={"tel:"+String(settings.phone).replace(/[^+\d]/g,"")}>Call {settings.phone}</a> : null}
+            {settings?.email ? <a href={"mailto:"+settings.email}>Email TEM</a> : null}
+            {settings?.whatsapp_number ? <a href={"https://wa.me/"+String(settings.whatsapp_number).replace(/\D/g,"")+"?text="+encodeURIComponent("Hi TEM, I'd like to get in touch.")} target="_blank" rel="noreferrer">Chat on WhatsApp <ArrowUpRight size={12}/></a> : null}
+            <a href="https://www.google.com/maps/dir/?api=1&destination=Mapale+Village%2C+Mopani%2C+Limpopo%2C+South+Africa" target="_blank" rel="noreferrer">Get directions <ArrowUpRight size={12}/></a>
+            <span>{settings?.address || "Mapale Village, Mopani, Limpopo"}</span>
+            <span>{settings?.opening_hours || "Opening hours to be confirmed"}</span>
+          </div>
+        </div>
+        <div className="tem-footer-bottom">
+          <span>© {new Date().getFullYear()} TEM PUB &amp; GRILL. ALL RIGHTS RESERVED.</span>
+          <span>MADE FOR GOOD TIMES · LIMPOPO, SOUTH AFRICA</span>
           <a href="/admin">OWNER ACCESS <ArrowUpRight size={12}/></a>
         </div>
       </footer>
