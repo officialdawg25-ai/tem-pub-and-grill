@@ -273,7 +273,7 @@ export default function App() {
     async function loadMenu() {
       if (!supabase) { setMenuLoading(false); return; }
       const [menuResult, settingsResult, contentResult, sectionResult, eventsResult, promotionsResult, galleryResult] = await Promise.all([
-        supabase.from("products").select("id,name,description,price,portion_label,image_url,is_demo,categories(slug)").eq("is_published", true).eq("is_available", true).order("sort_order"),
+        supabase.from("products").select("id,name,description,price,portion_label,menu_group,image_url,is_demo,categories(slug)").eq("is_published", true).eq("is_available", true).order("sort_order"),
         supabase.from("business_settings").select("business_name,tagline,phone,whatsapp_number,email,address,opening_hours,orders_enabled,collection_enabled,delivery_enabled").eq("id", 1).maybeSingle(),
         supabase.from("site_content").select("content_key,content,media_url,media_alt").eq("is_published", true),
         supabase.from("site_sections").select("section_key,is_enabled"),
@@ -287,7 +287,7 @@ export default function App() {
           id: row.id, name: row.name, description: row.description || "",
           price: Number(row.price), portion_label: row.portion_label || "", category: ["bakery","kitchen","braai","tavern"].includes(row.categories?.slug) ? row.categories.slug : "kitchen",
           image: row.image_url || "", is_demo: Boolean(row.is_demo),
-          menuGroup: /pork/i.test(row.name) ? "pork" : /beef|steak/i.test(row.name) ? "beef" : /chicken/i.test(row.name) ? "chicken" : /wing/i.test(row.name) ? "wings" : /pap|fries|chips/i.test(row.name) ? "sides" : undefined,
+          menuGroup: row.menu_group || (/pork/i.test(row.name) ? "pork" : /beef|steak/i.test(row.name) ? "beef" : /chicken/i.test(row.name) ? "chicken" : /wing/i.test(row.name) ? "wings" : /pap|fries|chips/i.test(row.name) ? "sides" : undefined),
         })) as Product[];
         setProducts(mapped);
       }
