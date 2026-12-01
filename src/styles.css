@@ -1596,3 +1596,5 @@
 @media(prefers-reduced-motion:reduce){.tem-section-background-media video{display:none}}
 
 .tem-staff-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}.tem-staff-actions button{white-space:nowrap}.tem-login-form .tem-text-button{justify-self:start;text-align:left;padding:4px 0;background:transparent;border:0;color:#9a8068;font-size:13px;cursor:pointer}.tem-login-form .tem-text-button:hover{text-decoration:underline}
+
+.tem-mfa-code-form{margin-top:18px}.tem-mfa-code-form input{letter-spacing:.28em;text-align:center;font-size:22px;font-weight:700}.tem-mfa-code-form button{width:100%}.tem-mfa-secret{display:grid;gap:6px;overflow-wrap:anywhere;padding:14px;background:#eee7dc;color:#332d27}.tem-mfa-secret span{font-size:10px;letter-spacing:.12em;text-transform:uppercase}.tem-mfa-secret b{font-size:13px;letter-spacing:.08em}.tem-mfa-message{margin-top:16px;color:var(--tem-muted,#777)}
