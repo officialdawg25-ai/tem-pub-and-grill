@@ -9,3 +9,6 @@ verify_jwt = false
 
 [functions.payfast-status]
 verify_jwt = false
+
+[functions.tem-owner-bootstrap]
+verify_jwt = false
