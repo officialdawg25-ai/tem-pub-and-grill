@@ -165,8 +165,10 @@ export default function App() {
   }, []);
 
   const bakeryProducts = useMemo(() => {
-    const publishedBakery = products.filter(product => product.category === "bakery");
-    return publishedBakery.length ? publishedBakery : demoProducts.filter(product => product.category === "bakery");
+    const curatedBakery = demoProducts.filter(product => product.category === "bakery");
+    const publishedBakery = products.filter(product => product.category === "bakery" && !product.is_demo);
+    const curatedNames = new Set(curatedBakery.map(product => product.name.trim().toLowerCase()));
+    return [...curatedBakery, ...publishedBakery.filter(product => !curatedNames.has(product.name.trim().toLowerCase()))];
   }, [products]);
   const itemCount = cart.reduce((sum, line) => sum + line.quantity, 0);
   const subtotal = cart.reduce((sum, line) => sum + line.product.price * line.quantity, 0);
@@ -248,7 +250,7 @@ export default function App() {
           </div>
           <p>Explore the bakery selection in one place. Choose a favourite, see its pack size and add available products to your basket.</p>
         </div>
-        {!liveCatalogue && <p className="bakery-demo-note">DEMO CATALOGUE · Confirmed prices supplied so far are shown. Muffin pricing is still to be confirmed.</p>}
+        {bakeryProducts.some(product => product.is_demo) && <p className="bakery-demo-note">PREVIEW CATALOGUE · Supplied prices are reflected; product imagery and final availability remain subject to owner verification.</p> }
         {menuLoading ? <div className="bakery-loading" role="status">Preparing the bakery collection…</div> : (
           <div className="bakery-product-grid">
             {bakeryProducts.map((product, index) => (
