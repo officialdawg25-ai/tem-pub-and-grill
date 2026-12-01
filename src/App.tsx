@@ -434,9 +434,10 @@ export default function App() {
           <article className="pub-feature pub-feature-pool">
             <img src="https://images.pexels.com/photos/7403848/pexels-photo-7403848.jpeg?auto=compress&cs=tinysrgb&w=1600" alt="Friends playing billiards around a pool table with cues and balls" loading="lazy"/>
             <div>
-              <span>YOUR PEOPLE. YOUR KIND OF PLACE.</span>
-              <h3>Rack 'em up.</h3>
-              <p>THE GAME IS ON · Good company and a little friendly competition.</p>
+              <h3>Your people.<br/>Your kind of place.</h3>
+              <span>THE GAME IS ON</span>
+              <h4>Rack 'em up.</h4>
+              <p>Good company and a little friendly competition.</p>
             </div>
           </article>
           <article className="pub-feature pub-feature-social">
