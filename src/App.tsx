@@ -28,7 +28,7 @@ function displaySetting(value: unknown, fallback: string): string {
   return fallback;
 }
 
-export default function App() {
+function PublicSite() {
   const [products, setProducts] = useState<Product[]>(hasSupabaseConfig ? [] : demoProducts);
   const [cart, setCart] = useState<CartLine[]>(() => {
     try {
@@ -555,5 +555,11 @@ export default function App() {
       </aside></div>}
     </main>
   );
+}
+
+export default function App() {
+  const path = window.location.pathname.replace(/\\/+$/, "") || "/";
+  if (path === "/admin" || path === "/staff") return <OwnerStaffPortal />;
+  return <PublicSite />;
 }
 
