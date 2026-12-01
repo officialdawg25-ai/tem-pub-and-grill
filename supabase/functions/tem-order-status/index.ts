@@ -17,6 +17,8 @@ Deno.serve(async(req:Request)=>{
  const auth=createClient(url,anonKey,{auth:{persistSession:false,autoRefreshToken:false}});
  const {data:authData,error:authError}=await auth.auth.getUser(token);
  if(authError||!authData.user)return reply(401,{error:"Your session is invalid or expired."},responseHeaders);
+ const {data:claimsData,error:claimsError}=await auth.auth.getClaims(token);
+ if(claimsError||claimsData?.claims?.aal!=="aal2")return reply(403,{error:"Complete authenticator verification before using TEM management actions."},responseHeaders);
  const db=createClient(url,serviceKey,{auth:{persistSession:false,autoRefreshToken:false}});
  const {data:member,error:memberError}=await db.from("staff_members").select("role,is_active").eq("user_id",authData.user.id).maybeSingle();
  if(memberError||!member?.is_active||!["owner","manager","staff"].includes(member.role))return reply(403,{error:"You do not have permission to update TEM orders."},responseHeaders);
