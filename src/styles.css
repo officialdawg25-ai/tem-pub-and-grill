@@ -1511,3 +1511,30 @@
 .tem-setting-switches label{display:flex;align-items:center;gap:8px;color:#66594c;font-size:10px}
 @media(max-width:1050px){.tem-admin-layout{grid-template-columns:190px minmax(0,1fr)}.tem-admin-main{padding:28px 22px}.tem-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.tem-media-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.tem-invite-form{grid-template-columns:1fr 1fr}.tem-invite-form button{min-height:42px}}
 @media(max-width:700px){.tem-admin-top{height:64px;padding:0 18px}.tem-admin-layout{display:block}.tem-admin-sidebar{position:relative;height:auto;padding:12px 14px;display:flex;flex-direction:row;overflow-x:auto;gap:5px}.tem-admin-sidebar .tem-eyebrow,.tem-sidebar-foot{display:none}.tem-admin-sidebar>button{flex:none;width:auto;padding:11px 12px;white-space:nowrap;font-size:9px}.tem-admin-main{padding:24px 15px}.tem-page-head{align-items:flex-start}.tem-page-head h1{font-size:32px}.tem-page-head p{max-width:270px}.tem-refresh{font-size:0;padding:10px}.tem-two-col{grid-template-columns:1fr}.tem-content-grid{grid-template-columns:1fr}.tem-form-grid{grid-template-columns:1fr}.tem-form-grid .wide{grid-column:auto}.tem-media-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.tem-media-grid img{height:110px}.tem-invite-form{grid-template-columns:1fr}.tem-order-head h3{font-size:16px}.tem-order-actions{align-items:stretch}.tem-order-actions select{flex:1;min-width:0}.tem-user-tools>span{display:none}.tem-panel{padding:15px}.tem-login{margin:48px auto}.tem-stat-grid article{padding:15px}.tem-stat-grid b{font-size:23px}}
+
+/* Publicly published owner-managed editorial sections */
+.tem-public-listing,.tem-public-gallery{padding:clamp(70px,9vw,120px) 8%;background:#f2ece3;color:#26211d}
+.tem-public-heading{max-width:1200px;margin:0 auto 34px}
+.tem-public-heading h2{margin:16px 0 10px;font-size:clamp(38px,5.8vw,70px);font-weight:500;letter-spacing:-.065em;line-height:1}
+.tem-public-heading p{max-width:460px;color:#7c7064;font-size:11px;line-height:1.8}
+.tem-public-cards{max-width:1200px;margin:0 auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.tem-public-cards article{min-width:0;padding:14px;background:#faf8f4;border:1px solid #e3d9ce}
+.tem-public-cards img{width:100%;height:190px;object-fit:cover;display:block;margin-bottom:16px}
+.tem-public-cards article>span{color:#a87547;font-size:8px;letter-spacing:.18em}
+.tem-public-cards h3{margin:10px 0;font-size:20px;font-weight:500}
+.tem-public-cards p{color:#7b7065;font-size:10px;line-height:1.7}
+.tem-public-cards small{color:#a07b57;font-size:9px}
+.tem-public-gallery{background:#201a15;color:#f4eee5}
+.tem-public-gallery .tem-public-heading p{color:#b8a898}
+.tem-gallery-grid{max-width:1200px;margin:0 auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.tem-gallery-grid figure{position:relative;min-width:0;margin:0;aspect-ratio:1.15;overflow:hidden;background:#3a2d22}
+.tem-gallery-grid img{width:100%;height:100%;display:block;object-fit:cover;transition:transform .6s}
+.tem-gallery-grid figure:hover img{transform:scale(1.04)}
+.tem-gallery-grid figcaption{position:absolute;left:0;right:0;bottom:0;padding:24px 12px 10px;color:white;font-size:9px;background:linear-gradient(transparent,#0009)}
+.tem-section-controls{margin:0 0 24px;padding:16px;background:#f1ebe2;border:1px solid #e1d6c9}
+.tem-section-controls .tem-panel-head{margin-bottom:8px}
+.tem-section-toggle{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid #e4d9cd;color:#625548;font-size:10px}
+.tem-section-toggle input{width:15px;height:15px;accent-color:#9c683d}
+.tem-section-toggle span{flex:1}.tem-section-toggle small{color:#9a846d;font-size:8px}
+@media(max-width:800px){.tem-public-cards{grid-template-columns:repeat(2,minmax(0,1fr))}.tem-gallery-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.tem-public-listing,.tem-public-gallery{padding:64px 6%}.tem-public-cards{grid-template-columns:1fr}.tem-public-cards img{height:200px}.tem-gallery-grid{gap:7px}.tem-gallery-grid figure{aspect-ratio:1}}
