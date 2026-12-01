@@ -22,7 +22,6 @@ export default function App() {
   const [cartOpen, setCartOpen] = useState(false);
   const [demoCheckoutOpen, setDemoCheckoutOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [liveCatalogue, setLiveCatalogue] = useState(false);
   const [menuLoading, setMenuLoading] = useState(true);
   const [settings, setSettings] = useState<any>(null);
   const [paymentNotice, setPaymentNotice] = useState("");
@@ -155,7 +154,6 @@ export default function App() {
           image: row.image_url || "", is_demo: Boolean(row.is_demo),
         })) as Product[];
         setProducts(mapped);
-        setLiveCatalogue(true);
       }
       if (!settingsResult.error && settingsResult.data) setSettings(settingsResult.data);
       setMenuLoading(false);
