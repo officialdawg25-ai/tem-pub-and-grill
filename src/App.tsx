@@ -346,15 +346,15 @@ export default function App() {
       <div className="hero-scroll-track" style={{display:sectionVisible("hero")?"":"none"}}><section className="hero" aria-label="TEM Pub and Grill featured combination">
 <div className="hero-image"/><div className="hero-scene hero-scene-cola"/><div className="hero-scene hero-scene-bread"/><video className="hero-chips-film" src={media("hero.background_video","/assets/tem-chips.mp4")} muted playsInline preload="auto" aria-hidden="true"/><div className="hero-shade"/>
 <div className="hero-opening" data-hero-opening><span className="hero-opening-kicker">{copy("hero.eyebrow","THE KITCHEN IS ON · TEM PUB & GRILL")}</span><h1>{copy("hero.title","Made over fire.")}</h1><span className="hero-opening-line">{copy("hero.subline","STRAIGHT FROM THE GRILL. SERVED WITH CHARACTER.")}</span><span className="hero-scroll-cue">SCROLL TO DISCOVER <i>↓</i></span></div>
-<div className="hero-story-copy"><p data-story-line="one">Pork &amp; beef.<br/><em>Fire-kissed favourites.</em></p><p data-story-line="two">Chicken from the grill.<br/><em>Cooked for the craving.</em></p><p data-story-line="three">Wings, pap &amp; golden fries.<br/><em>Make it a proper TEM plate.</em></p></div>
+<div className="hero-story-copy"><p data-story-line="one">{copy("hero.story_pork","Pork & beef. / Fire-kissed favourites.").split(" / ")[0]}<br/><em>{copy("hero.story_pork","Pork & beef. / Fire-kissed favourites.").split(" / ")[1]}</em></p><p data-story-line="two">{copy("hero.story_chicken","Chicken from the grill. / Cooked for the craving.").split(" / ")[0]}<br/><em>{copy("hero.story_chicken","Chicken from the grill. / Cooked for the craving.").split(" / ")[1]}</em></p><p data-story-line="three">{copy("hero.story_wings","Wings, pap & golden fries. / Make it a proper TEM plate.").split(" / ")[0]}<br/><em>{copy("hero.story_wings","Wings, pap & golden fries. / Make it a proper TEM plate.").split(" / ")[1]}</em></p></div>
 <div className="hero-products" aria-label="TEM grilled food"><img className="hero-product hero-product-cola" src={media("hero.story_pork","https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=1400&q=90")} alt="Charcoal-grilled beef and pork"/><img className="hero-product hero-product-bread" src={media("hero.story_chicken","https://images.unsplash.com/photo-1598103442097-8b74394b95c6?auto=format&fit=crop&w=1200&q=90")} alt="Golden flame-grilled chicken"/></div>
-<div className="hero-price-reveal" data-hero-price><span className="hero-price-kicker">THE TEM KITCHEN &amp; GRILL</span><div className="hero-price-items"><span><b>Pork &amp; beef</b><small>FROM THE FIRE</small></span><span><b>Chicken &amp; wings</b><small>MADE TO ORDER</small></span><span><b>Pap &amp; fries</b><small>THE PERFECT SIDE</small></span></div><a className="hero-menu-link" href="#grill-menu">EXPLORE THE GRILL MENU <ArrowRight size={14}/></a><span className="hero-price-note">Real menu items and prices are confirmed by TEM.</span></div>
+<div className="hero-price-reveal" data-hero-price><span className="hero-price-kicker">{copy("hero.menu_heading","THE TEM KITCHEN & GRILL")}</span><div className="hero-price-items"><span><b>Pork &amp; beef</b><small>FROM THE FIRE</small></span><span><b>Chicken &amp; wings</b><small>MADE TO ORDER</small></span><span><b>Pap &amp; fries</b><small>THE PERFECT SIDE</small></span></div><a className="hero-menu-link" href="#grill-menu">EXPLORE THE GRILL MENU <ArrowRight size={14}/></a><span className="hero-price-note">{copy("hero.menu_note","Real menu items and prices are confirmed by TEM.")}</span></div>
 <div className="hero-side-note">A LOCAL FAVOURITE IN THE MAKING <span>—</span> TEM PUB &amp; GRILL</div><div className="hero-bottom"><span>01 / TEM</span><span>GOOD FOOD · GOOD COMPANY</span><span>KEEP SCROLLING ↓</span></div>
 </section></div>
 
       <section className="grill-menu-section" style={{display:sectionVisible("grill-menu")?"":"none"}} id="grill-menu" aria-labelledby="grill-menu-title">
         <div className="grill-menu-heading">
-          <div><span className="section-kicker">01 / TEM KITCHEN &amp; GRILL</span><h2 id="grill-menu-title">{copy("grill.heading","The fire is on. Find your plate.")}</h2></div>
+          <div><span className="section-kicker">{copy("grill.eyebrow","01 / TEM KITCHEN & GRILL")}</span><h2 id="grill-menu-title">{copy("grill.heading","The fire is on. Find your plate.")}</h2></div>
           <p>{copy("grill.description","From pork and beef to flame-grilled chicken, wings, pap and golden fries. Explore the kitchen menu and build your order.")}</p>
         </div>
         <div className="grill-menu-toolbar">
@@ -395,7 +395,7 @@ export default function App() {
       <section className="bakery-story-track" style={{display:sectionVisible("bakery-story")?"":"none"}} id="bakery-story" aria-label="TEM Bakery product story">
         <div className="bakery-story-stage">
           <div className="bakery-story-brand">
-            <span>03 / THE BAKERY</span>
+            <span>{copy("bakery.story_label","03 / THE BAKERY")}</span>
             <span>FRESH FROM THE OVEN</span>
           </div>
           {bakeryProducts.map((product, index) => (
@@ -478,10 +478,10 @@ export default function App() {
           <article className="pub-feature pub-feature-pool">
             <img src={media("pub.pool_image","https://images.pexels.com/photos/7403848/pexels-photo-7403848.jpeg?auto=compress&cs=tinysrgb&w=1600")} alt={siteContent["pub.pool_image"]?.media_alt||"Friends playing billiards around a pool table with cues and balls"} loading="lazy"/>
             <div>
-              <h3>Your people.<br/>Your kind of place.</h3>
+              <h3>{copy("pub.pool_title","Your people. Your kind of place.")}</h3>
               <span>THE GAME IS ON</span>
               <h4>Rack 'em up.</h4>
-              <p>Good company and a little friendly competition.</p>
+              <p>{copy("pub.pool_description","Good company and a little friendly competition.")}</p>
             </div>
           </article>
           <article className="pub-feature pub-feature-social">
@@ -496,7 +496,7 @@ export default function App() {
             <img src={media("pub.events_image","https://images.unsplash.com/photo-1511795409834-ef04bbd61622?auto=format&fit=crop&w=1500&q=88")} alt={siteContent["pub.events_image"]?.media_alt||"A gathering prepared for a special event at TEM"} loading="lazy"/>
             <div>
               <span>HOST AN EVENT</span>
-              <h3>Got an occasion<br/>in mind?</h3>
+              <h3>{copy("pub.events_title","Got an occasion in mind?")}</h3>
               <p>Make it a TEM occasion. Tell us what you're planning and our team can help you explore the possibilities.</p>
               <div className="event-enquiry-links">
                 {settings?.whatsapp_number ? <a href={"https://wa.me/"+String(settings.whatsapp_number).replace(/\D/g,"")+"?text="+encodeURIComponent("Hi TEM, I'd like to enquire about hosting an event.")} target="_blank" rel="noreferrer">ENQUIRE ON WHATSAPP <ArrowUpRight size={15}/></a> : null}
