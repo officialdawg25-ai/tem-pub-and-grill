@@ -1601,61 +1601,26 @@
 
 
 
-/* Mobile hero: preserve original image scale and reveal-panel dimensions.
-   Create separation with positioning and whitespace only. */
+
+/* Mobile scroll-story spacing: preserve artwork scale and panel footprint.
+   The image group gets more air below the copy; GSAP lifts it only for the final panel beat. */
 @media (max-width: 800px) {
   .hero-story-copy {
-    top: 17%;
-    left: 50%;
+    top: 15%;
     width: 88%;
-    transform: translateX(-50%);
-    text-align: center;
   }
 
-  .hero-story-copy p {
-    width: 100%;
-    line-height: 1.18;
-    letter-spacing: -0.025em;
-  }
-
-  /* Keep the existing image group dimensions; shift the full composition down
-     so it sits comfortably below the copy. */
   .hero-products {
-    top: 53%;
-    left: 50%;
+    top: 58%;
     width: 100%;
     height: 68%;
-    bottom: auto;
-    transform: translate(-50%, -50%);
-  }
-
-  /* Keep the existing panel width, padding and type scale. Its entrance is
-     delayed in the scroll story so the imagery has its own moment first. */
-  .hero-price-reveal {
-    left: 50%;
-    right: auto;
-    bottom: 8%;
-    width: 88%;
-    padding: 14px 16px;
-    transform: translate(-50%, 24px);
   }
 }
 
 @media (max-width: 420px) {
-  .hero-story-copy {
-    top: 16.5%;
-    width: 90%;
-  }
-
   .hero-products {
-    top: 52%;
+    top: 58%;
     width: 100%;
     height: 68%;
-  }
-
-  .hero-price-reveal {
-    bottom: 8%;
-    width: 90%;
-    padding: 14px 15px;
   }
 }
