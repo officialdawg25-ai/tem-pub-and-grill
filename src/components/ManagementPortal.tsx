@@ -109,8 +109,8 @@ export default function ManagementPortal(){
  },[role]);
 
  useEffect(()=>{if(user&&mfaStage==="none")void refresh();},[user,mfaStage,refresh]);
- useEffect(()=>{const client=supabase;if(!client||!user||portal!=="staff"||mfaStage!=="none")return;
-  const channel=client.channel("tem-staff-orders").on("postgres_changes",{event:"*",schema:"public",table:"orders"},()=>void refresh()).subscribe();
+ useEffect(()=>{const client=supabase;if(!client||!user||mfaStage!=="none")return;
+  const channel=client.channel("tem-live-orders-"+portal).on("postgres_changes",{event:"*",schema:"public",table:"orders"},()=>void refresh()).subscribe();
   return()=>{void client.removeChannel(channel);};
  },[user,portal,mfaStage,refresh]);
 
