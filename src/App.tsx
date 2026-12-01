@@ -420,7 +420,7 @@ export default function App() {
             <div><span>THE ATMOSPHERE</span><h3>Your people.<br/>Your kind of place.</h3></div>
           </article>
           <article className="pub-feature pub-feature-pool">
-            <img src="https://images.unsplash.com/photo-160 играть?auto=format&fit=crop&w=1200&q=85" alt="Friends enjoying a game of billiards" loading="lazy" onError={(e)=>{e.currentTarget.src="https://images.unsplash.com/photo-1606167668584-78701c57f13d?auto=format&fit=crop&w=1200&q=85";}}/>
+            <img src="https://images.unsplash.com/photo-1606167668584-78701c57f13d?auto=format&fit=crop&w=1200&q=85" alt="Friends enjoying a game of billiards" loading="lazy" onError={(e)=>{e.currentTarget.src="https://images.unsplash.com/photo-1606167668584-78701c57f13d?auto=format&fit=crop&w=1200&q=85";}}/>
             <div><span>THE GAME IS ON</span><h3>Rack 'em up.</h3><p>Good company and a little friendly competition.</p></div>
           </article>
           <article className="pub-feature pub-feature-social">
