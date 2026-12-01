@@ -29,7 +29,7 @@ function displaySetting(value: unknown, fallback: string): string {
 }
 
 export default function App() {
-  const [products, setProducts] = useState<Product[]>(demoProducts);
+  const [products, setProducts] = useState<Product[]>(hasSupabaseConfig ? [] : demoProducts);
   const [cart, setCart] = useState<CartLine[]>(() => {
     try {
       const saved = window.localStorage.getItem("tem-cart-v1");
@@ -282,7 +282,7 @@ export default function App() {
         supabase.from("gallery_items").select("id,title,image_url,category,alt_text,sort_order").eq("is_published",true).order("sort_order"),
       ]);
       if (!active) return;
-      if (!menuResult.error && menuResult.data?.length) {
+      if (!menuResult.error) {
         const mapped = menuResult.data.map((row: any) => ({
           id: row.id, name: row.name, description: row.description || "",
           price: Number(row.price), portion_label: row.portion_label || "", category: ["bakery","kitchen","braai","tavern"].includes(row.categories?.slug) ? row.categories.slug : "kitchen",
@@ -303,18 +303,8 @@ export default function App() {
     return () => { active = false; };
   }, []);
 
-  const bakeryProducts = useMemo(() => {
-    const curatedBakery = demoProducts.filter(product => product.category === "bakery");
-    const publishedBakery = products.filter(product => product.category === "bakery" && !product.is_demo);
-    const curatedNames = new Set(curatedBakery.map(product => product.name.trim().toLowerCase()));
-    return [...curatedBakery, ...publishedBakery.filter(product => !curatedNames.has(product.name.trim().toLowerCase()))];
-  }, [products]);
-  const grillProducts = useMemo(() => {
-    const curated = demoProducts.filter(product => Boolean(product.menuGroup));
-    const published = products.filter(product => !product.is_demo && (product.category === "kitchen" || product.category === "braai"));
-    const curatedNames = new Set(curated.map(product => product.name.trim().toLowerCase()));
-    return [...curated, ...published.filter(product => !curatedNames.has(product.name.trim().toLowerCase()))];
-  }, [products]);
+  const bakeryProducts = useMemo(() => products.filter(product => product.category === "bakery" && !product.is_demo), [products]);
+  const grillProducts = useMemo(() => products.filter(product => !product.is_demo && (product.category === "kitchen" || product.category === "braai")), [products]);
   const visibleGrillProducts = grillProducts.filter(product => activeGrillCategory === "all" || product.menuGroup === activeGrillCategory || (product.is_demo && product.menuGroup === activeGrillCategory));
   const itemCount = cart.reduce((sum, line) => sum + line.quantity, 0);
   const subtotal = cart.reduce((sum, line) => sum + line.product.price * line.quantity, 0);
