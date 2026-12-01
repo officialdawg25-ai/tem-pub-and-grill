@@ -488,8 +488,8 @@ export default function App() {
             <img src={media("pub.drinks_image","https://images.unsplash.com/photo-1514362545857-3bc16c4c7d1b?auto=format&fit=crop&w=1200&q=85")} alt={siteContent["pub.drinks_image"]?.media_alt||"Drinks served in a warmly lit social setting"} loading="lazy"/>
             <div>
               <span>THE MOMENT</span>
-              <h3>Here's to being here.</h3>
-              <p>Drinks served in a warmly lit social setting.</p>
+              <h3>{copy("pub.drinks_title","Here is to being here.")}</h3>
+              <p>{copy("pub.drinks_description","Drinks served in a warmly lit social setting.")}</p>
             </div>
           </article>
           <article className="pub-feature pub-feature-event" id="event-enquiries">
@@ -497,7 +497,7 @@ export default function App() {
             <div>
               <span>HOST AN EVENT</span>
               <h3>{copy("pub.events_title","Got an occasion in mind?")}</h3>
-              <p>Make it a TEM occasion. Tell us what you're planning and our team can help you explore the possibilities.</p>
+              <p>{copy("pub.events_description","Make it a TEM occasion. Tell us what you are planning and our team can help you explore the possibilities.")}</p>
               <div className="event-enquiry-links">
                 {settings?.whatsapp_number ? <a href={"https://wa.me/"+String(settings.whatsapp_number).replace(/\D/g,"")+"?text="+encodeURIComponent("Hi TEM, I'd like to enquire about hosting an event.")} target="_blank" rel="noreferrer">ENQUIRE ON WHATSAPP <ArrowUpRight size={15}/></a> : null}
                 {settings?.email ? <a href={"mailto:"+settings.email+"?subject="+encodeURIComponent("TEM event enquiry")}>SEND AN EVENT ENQUIRY <ArrowUpRight size={15}/></a> : null}
@@ -513,7 +513,7 @@ export default function App() {
       <section className="find-tem-section" style={{display:sectionVisible("find-tem")?"":"none"}} id="find-tem">
         <div className="find-tem-copy">
           <span className="pub-kicker">06 / FIND TEM</span>
-          <h2>We'll leave<br/><em>a light on.</em></h2>
+          <h2>{copy("location.heading","We will leave a light on.")}</h2>
           <p>{copy("location.description","Come through and make yourself at home. Find our location and plan your visit.")}</p>
           <div className="find-tem-details">
             <span>LOCATION</span><strong>{displaySetting(settings?.address, "TEM address to be confirmed")}</strong>
