@@ -588,6 +588,7 @@ function PublicSite() {
 }
 
 export default function App() {
+  const [authLanding,setAuthLanding] = useState(false);
   const path = window.location.pathname.replace(/\/+$/, "") || "/";
   const search = new URLSearchParams(window.location.search);
   const hash = new URLSearchParams(window.location.hash.replace(/^#/, ""));
@@ -597,6 +598,20 @@ export default function App() {
     ["code", "token_hash", "access_token", "refresh_token", "error", "error_code"].some(key => params.has(key))
   );
   const authCallback = path === "/auth/callback" || hasAuthPayload || authTypes.includes(authType);
-  if (path === "/admin" || path === "/staff" || path === "/manage" || path === "/set-password" || authCallback) return <OwnerStaffPortal />;
+
+  useEffect(() => {
+    if (path !== "/" || !supabase || authCallback) return;
+    let active = true;
+    const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
+      if (!active || !session || !["SIGNED_IN", "PASSWORD_RECOVERY"].includes(event)) return;
+      // Supabase can fall back to the Site URL when an email template ignores RedirectTo.
+      // A successful auth callback at the homepage must still enter password onboarding.
+      window.history.replaceState({}, "", "/set-password?portal=admin");
+      setAuthLanding(true);
+    });
+    return () => { active = false; listener.subscription.unsubscribe(); };
+  }, [path, authCallback]);
+
+  if (path === "/admin" || path === "/staff" || path === "/manage" || path === "/set-password" || authCallback || authLanding) return <OwnerStaffPortal />;
   return <PublicSite />;
 }
