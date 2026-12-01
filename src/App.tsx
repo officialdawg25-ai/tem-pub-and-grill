@@ -9,6 +9,23 @@ import DemoCheckoutForm from "./components/DemoCheckoutForm";
 
 type CartLine = { product: Product; quantity: number };
 const money = (value: number) => new Intl.NumberFormat("en-ZA", { style: "currency", currency: "ZAR", maximumFractionDigits: 0 }).format(value);
+function displaySetting(value: unknown, fallback: string): string {
+  if (typeof value === "string" || typeof value === "number") return String(value).trim() || fallback;
+  if (Array.isArray(value)) {
+    const items = value.map(item => displaySetting(item, "")).filter(Boolean);
+    return items.join(" · ") || fallback;
+  }
+  if (value && typeof value === "object") {
+    const entries = Object.entries(value as Record<string, unknown>)
+      .map(([key, item]) => {
+        const formatted = displaySetting(item, "");
+        return formatted ? `${key}: ${formatted}` : "";
+      })
+      .filter(Boolean);
+    return entries.join(" · ") || fallback;
+  }
+  return fallback;
+}
 
 export default function App() {
   const [products, setProducts] = useState<Product[]>(demoProducts);
@@ -443,9 +460,9 @@ export default function App() {
           <h2>We'll leave<br/><em>a light on.</em></h2>
           <p>Come through and make yourself at home. Find our location and plan your visit.</p>
           <div className="find-tem-details">
-            <span>LOCATION</span><strong>{settings?.address || "TEM address to be confirmed"}</strong>
-            <span>OPENING HOURS</span><strong>{settings?.opening_hours || "Hours to be confirmed"}</strong>
-            {settings?.phone && <><span>CALL US</span><strong>{settings.phone}</strong></>}
+            <span>LOCATION</span><strong>{displaySetting(settings?.address, "TEM address to be confirmed")}</strong>
+            <span>OPENING HOURS</span><strong>{displaySetting(settings?.opening_hours, "Hours to be confirmed")}</strong>
+            {settings?.phone && <><span>CALL US</span><strong>{displaySetting(settings.phone, "Contact details to be confirmed")}</strong></>}
           </div>
           {settings?.address ? <a className="pub-outline-link" href={"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(settings.address)} target="_blank" rel="noreferrer">GET DIRECTIONS <ArrowUpRight size={15}/></a> : <span className="pub-detail-pending">Directions will appear when TEM's address is confirmed.</span>}
         </div>
