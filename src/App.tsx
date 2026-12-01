@@ -147,10 +147,16 @@ function PublicSite() {
         .to(chipsFilm, { currentTime: 7.8, duration: .72, ease: "none" }, 1.54)
         .to(lines[2], { autoAlpha: 1, y: 0, duration: .3 }, 1.56)
         .to(lines[2], { autoAlpha: 0, y: -8, duration: .2 }, 2.12)
-        // Once the final headline clears, lift the full-size food composition slightly
-        // to create a dedicated landing zone for the panel in the final scroll beat.
-        .to(hero.querySelector<HTMLElement>(".hero-products"), { y: () => window.innerWidth <= 800 ? -156 : -104, duration: .62, ease: "power2.inOut" }, 2.12)
-        .to(price, { autoAlpha: 1, y: 0, duration: .55 }, 2.38);
+        // Keep the 57% resting position; after the final headline fades, move
+        // the full-size composition upward to clear a separate zone for the panel.
+        // Animate top rather than transform-y so translate(-50%, -50%) stays intact.
+        .to(hero.querySelector<HTMLElement>(".hero-products"), {
+          top: () => window.innerWidth <= 800 ? "35%" : "38%",
+          duration: .62,
+          ease: "power2.inOut"
+        }, 2.12)
+        // Reveal the panel only after the artwork has completed its upward move.
+        .to(price, { autoAlpha: 1, y: 0, duration: .55 }, 2.76);
     }, hero);
     return () => context.revert();
   }, []);
