@@ -89,7 +89,7 @@ export default function ManagementPortal(){
  async function bootstrapOwner(e:FormEvent){e.preventDefault();if(!supabase)return;setLoading(true);setMessage("Creating the first owner invitation…");const {data,error}=await supabase.functions.invoke("tem-owner-bootstrap",{body:{action:"claim",email:bootstrapEmail.trim(),display_name:bootstrapName.trim(),token:bootstrapToken}});setLoading(false);if(error||data?.error){setMessage(data?.error||error?.message||"Owner setup failed.");return;}setMessage(data.message||"First owner registered.");setBootstrapMode(false);setBootstrapAvailable(false);setBootstrapToken("");}
  useEffect(()=>{if(!supabase)return;let mounted=true;
   void supabase.auth.getSession().then(({data})=>{if(!mounted||!data.session)return;if(isPasswordSetupPath){setUser(data.session.user);setPasswordSetupMode(true);}else void verifyUser(data.session.user);});
-  const {data:listener}=supabase.auth.onAuthStateChange((_event,session)=>{if(mounted&&session){if(isPasswordSetupPath){setUser(session.user);setPasswordSetupMode(true);}else void verifyUser(session.user);}else if(mounted){setUser(null);setRole(null);setMfaStage("none");}});
+  const {data:listener}=supabase.auth.onAuthStateChange((event,session)=>{if(mounted&&session){if(isPasswordSetupPath&&(event==="SIGNED_IN"||event==="INITIAL_SESSION"||event==="PASSWORD_RECOVERY")){setUser(session.user);setPasswordSetupMode(true);}else if(isPasswordSetupPath&&event==="USER_UPDATED"){setUser(session.user);}else if(!isPasswordSetupPath)void verifyUser(session.user);}else if(mounted){setUser(null);setRole(null);setMfaStage("none");}});
   return()=>{mounted=false;listener.subscription.unsubscribe();};
  },[verifyUser]);
 
