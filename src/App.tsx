@@ -101,6 +101,42 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    const section = document.querySelector<HTMLElement>(".bakery-transition");
+    const stage = section?.querySelector<HTMLElement>(".bakery-transition-stage");
+    const hands = section?.querySelectorAll<HTMLElement>(".flour-hand");
+    const cloud = section?.querySelector<HTMLElement>("[data-flour-cloud]");
+    const grains = section?.querySelector<HTMLElement>(".flour-grain-field");
+    const copy = section?.querySelector<HTMLElement>(".bakery-transition-copy");
+    if (!section || !stage || !hands || !cloud || !grains || !copy) return;
+    gsap.registerPlugin(ScrollTrigger);
+    const context = gsap.context(() => {
+      const motion = gsap.matchMedia();
+      motion.add("(prefers-reduced-motion: no-preference)", () => {
+        gsap.set(hands[0], { x: -125, rotate: -18 });
+        gsap.set(hands[1], { x: 125, rotate: 18 });
+        gsap.set(cloud, { scale: .08, autoAlpha: 0 });
+        gsap.set(grains.children, { scale: 0, autoAlpha: 0 });
+        const transition = gsap.timeline({
+          scrollTrigger: { trigger: section, start: "top top", end: "bottom bottom", scrub: .55, invalidateOnRefresh: true }
+        });
+        transition.to(copy, { y: -26, autoAlpha: .45, duration: .25 }, .05)
+          .to(hands[0], { x: 0, rotate: 0, duration: .3, ease: "power2.in" }, .18)
+          .to(hands[1], { x: 0, rotate: 0, duration: .3, ease: "power2.in" }, .18)
+          .to(cloud, { scale: 1.45, autoAlpha: 1, duration: .28, ease: "power2.out" }, .43)
+          .to(hands[0], { x: -165, rotate: -25, duration: .32, ease: "power2.out" }, .48)
+          .to(hands[1], { x: 165, rotate: 25, duration: .32, ease: "power2.out" }, .48)
+          .to(grains.children, { scale: 1, autoAlpha: 1, stagger: { each: .008, from: "center" }, duration: .28 }, .45)
+          .to(cloud, { scale: 2.1, autoAlpha: .12, duration: .38 }, .72)
+          .to(grains.children, { y: (index) => (index % 2 ? 1 : -1) * (34 + (index % 5) * 14), x: (index) => ((index % 3) - 1) * 36, autoAlpha: 0, duration: .32, stagger: .003 }, .7);
+      });
+      motion.add("(prefers-reduced-motion: reduce)", () => {
+        gsap.set([hands, cloud, grains], { clearProps: "all" });
+      });
+    }, section);
+    return () => context.revert();
+  }, []);
+
+  useEffect(() => {
     const track = document.querySelector<HTMLElement>("#bakery-story");
     if (!track) return;
     const scenes = gsap.utils.toArray<HTMLElement>("[data-bakery-scene]", track);
@@ -209,11 +245,28 @@ export default function App() {
 <div className="hero-side-note">A LOCAL FAVOURITE IN THE MAKING <span>—</span> TEM PUB &amp; GRILL</div><div className="hero-bottom"><span>01 / TEM</span><span>GOOD FOOD · GOOD COMPANY</span><span>KEEP SCROLLING ↓</span></div>
 </section></div>
 
+      <section className="bakery-transition" aria-label="A cinematic transition from the grill into the bakery">
+        <div className="bakery-transition-stage">
+          <div className="bakery-transition-copy">
+            <span>02 / A CHANGE OF CRAFT</span>
+            <h2>From the fire.<br/><em>Into the flour.</em></h2>
+            <p>The grill gives way to the warmth of the bakery. A little flour in the air, and something fresh is on its way.</p>
+          </div>
+          <div className="flour-clap-scene" aria-hidden="true">
+            <div className="flour-hand flour-hand-left"><i/><i/><i/><i/><b/></div>
+            <div className="flour-hand flour-hand-right"><i/><i/><i/><i/><b/></div>
+            <div className="flour-cloud" data-flour-cloud/>
+            <div className="flour-grain-field">{Array.from({ length: 28 }, (_, index) => <i key={index}/>)}</div>
+          </div>
+          <div className="bakery-transition-footer"><span>TEM PUB &amp; GRILL</span><span>THE BAKERY — FRESHLY MADE</span><span>KEEP SCROLLING ↓</span></div>
+        </div>
+      </section>
+
       <section className="bakery-story-track" id="bakery-story" aria-label="TEM Bakery product story">
         <div className="bakery-story-stage">
           <div className="bakery-story-brand">
-            <span>02 / TEM DEPARTMENTS</span>
-            <span>THE BAKERY</span>
+            <span>03 / THE BAKERY</span>
+            <span>FRESH FROM THE OVEN</span>
           </div>
           {bakeryProducts.map((product, index) => (
             <article className="bakery-scene" data-bakery-scene key={product.id}>
@@ -222,12 +275,12 @@ export default function App() {
                 <span className="bakery-image-index">0{index + 1} / 0{bakeryProducts.length}</span>
               </div>
               <div className="bakery-scene-copy">
-                <span className="bakery-scene-kicker">TEM BAKERY <i>—</i> FRESHLY MADE</span>
+                <span className="bakery-scene-kicker">THE TEM BAKERY <i>—</i> MADE FRESH</span>
                 <span className="bakery-scene-number">0{index + 1}</span>
                 <h2>{product.name}</h2>
                 <p>{product.description}</p>
                 <div className="bakery-product-detail">
-                  <span>{product.id.includes("scones") || product.id.includes("white-bread") || product.id.includes("brown-bread") ? "PACK OF FIVE" : product.id.includes("yellow-bread") ? "LOAF" : "BAKERY FAVOURITE"}</span>
+                  <span>{product.id.includes("scones") ? "5 PER PACK" : product.id.includes("yellow-bread") ? "SOLD PER LOAF" : product.id.includes("white-bread") || product.id.includes("brown-bread") ? "SOLD INDIVIDUALLY" : "BAKERY FAVOURITE"}</span>
                   <strong>{product.price > 0 ? money(product.price) : "PRICE TO BE CONFIRMED"}</strong>
                 </div>
                 <button className="bakery-add-button" type="button" disabled={product.price <= 0} onClick={() => add(product)}>
@@ -246,7 +299,7 @@ export default function App() {
             <span className="section-kicker">THE TEM BAKERY COLLECTION</span>
             <h2>Good things,<br/><em>freshly made.</em></h2>
           </div>
-          <p>Explore the bakery selection in one place. Choose a favourite, see its pack size and add available products to your basket.</p>
+          <p>From golden vetkoek and soft muffins to everyday loaves, explore the TEM bakery favourites. Choose a treat and add available items to your basket.</p>
         </div>
         {bakeryProducts.some(product => product.is_demo) && <p className="bakery-demo-note">PREVIEW CATALOGUE · Supplied prices are reflected; product imagery and final availability remain subject to owner verification.</p> }
         {menuLoading ? <div className="bakery-loading" role="status">Preparing the bakery collection…</div> : (
@@ -257,7 +310,7 @@ export default function App() {
                   <img src={product.image} alt={product.name} loading="lazy"/>
                   <span>0{index + 1}</span>
                 </div>
-                <div className="bakery-card-meta"><span>BAKERY</span><span>{product.id.includes("scones") || product.id.includes("white-bread") || product.id.includes("brown-bread") ? "5 PER PACK" : product.id.includes("yellow-bread") ? "LOAF" : "PRICE TBC"}</span></div>
+                <div className="bakery-card-meta"><span>BAKERY</span><span>{product.id.includes("scones") ? "5 PER PACK" : product.id.includes("yellow-bread") ? "PER LOAF" : product.id.includes("white-bread") || product.id.includes("brown-bread") ? "EACH" : "PRICE TBC"}</span></div>
                 <div className="bakery-card-title"><h3>{product.name}</h3><strong>{product.price > 0 ? money(product.price) : "TBC"}</strong></div>
                 <p>{product.description}</p>
                 <button type="button" className="bakery-card-add" disabled={product.price <= 0} onClick={() => add(product)}>
