@@ -1661,3 +1661,22 @@
     transform:translateY(24px);
   }
 }
+
+
+/* TEM complete footer — editorial four-column layout, responsive and owner-data aware. */
+.tem-complete-footer{padding:clamp(48px,6vw,82px) 7.2% 22px;background:#11100f;color:#eee7de}
+.tem-footer-main{display:grid;grid-template-columns:1.35fr .8fr .8fr 1fr;gap:clamp(28px,5vw,76px);padding-bottom:58px}
+.tem-footer-brand .footer-mark{font-size:30px;color:#f5eee6}
+.tem-footer-brand .footer-mark small{color:#b4a596}
+.tem-footer-brand>p{max-width:260px;margin:23px 0 18px;color:#d1b08e;font-size:17px;line-height:1.55;letter-spacing:-.025em}
+.tem-footer-signoff{color:#897d70;font-size:8px;letter-spacing:.16em;line-height:1.7}
+.tem-footer-column{display:flex;flex-direction:column;align-items:flex-start;gap:13px}
+.tem-footer-column h3{margin:5px 0 10px;color:#c18b5d;font-size:9px;font-weight:600;letter-spacing:.2em}
+.tem-footer-column>a,.tem-footer-column>button{display:inline-flex;align-items:center;gap:7px;padding:0;border:0;background:none;color:#c9c0b6;text-align:left;font-size:11px;line-height:1.55;text-decoration:none;cursor:pointer;transition:color .2s}
+.tem-footer-column>a:hover,.tem-footer-column>button:hover{color:#fff}
+.tem-footer-column>span{max-width:230px;color:#8e847a;font-size:10px;line-height:1.65}
+.tem-footer-contact{gap:12px}
+.tem-footer-bottom{display:flex;align-items:center;justify-content:space-between;gap:18px;padding-top:19px;border-top:1px solid rgba(255,255,255,.13);color:#887f76;font-size:8px;letter-spacing:.13em}
+.tem-footer-bottom>a{display:inline-flex;align-items:center;gap:6px;color:#c9a17e;white-space:nowrap}
+@media(max-width:900px){.tem-footer-main{grid-template-columns:1.2fr 1fr 1fr;row-gap:42px}.tem-footer-brand{grid-column:1/-1}.tem-footer-brand>p{margin:14px 0 10px}}
+@media(max-width:600px){.tem-complete-footer{padding:48px 7% 20px}.tem-footer-main{grid-template-columns:1fr 1fr;gap:36px 22px;padding-bottom:38px}.tem-footer-brand{grid-column:1/-1}.tem-footer-brand .footer-mark{font-size:28px}.tem-footer-brand>p{font-size:16px}.tem-footer-column h3{font-size:8px;margin-bottom:7px}.tem-footer-column>a,.tem-footer-column>button{font-size:10px}.tem-footer-contact{grid-column:1/-1;padding-top:4px;border-top:1px solid rgba(255,255,255,.1)}.tem-footer-contact>span{max-width:100%}.tem-footer-bottom{align-items:flex-start;flex-direction:column;gap:12px;font-size:7px;line-height:1.6}.tem-footer-bottom>span:nth-child(2){display:block}}
