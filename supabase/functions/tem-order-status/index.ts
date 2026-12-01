@@ -36,7 +36,7 @@ Deno.serve(async(req:Request)=>{
  if(next==="ready"){
   const apiKey=Deno.env.get("RESEND_API_KEY"),from=Deno.env.get("TEM_NOTIFICATION_FROM");
   if(!order.customer_email)notification={sent:false,reason:"no_email"};
-  else if(!apiKey||!from)notification={sent:false,reason:"email_provider_not_configured"};
+  else if(!apiKey||!from){notification={sent:false,reason:"email_provider_not_configured"};await db.from("order_notification_log").insert({order_id:orderId,status:next,channel:"email",recipient:order.customer_email,delivery_status:"not_configured",error_message:"Resend API key or verified sender is not configured."});}
   else{
    const subject=order.fulfilment_method==="collection"?"Your TEM order is ready for collection":"Your TEM order is ready";
    const text="Hi "+order.customer_name+", your TEM Pub & Grill order "+order.order_number+" is ready. "+(order.fulfilment_method==="collection"?"You can now come and collect it.":"Our team will coordinate delivery with you.")+" Thank you for choosing TEM.";
