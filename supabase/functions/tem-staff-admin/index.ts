@@ -18,7 +18,7 @@ Deno.serve(async(req:Request)=>{
  const authClient=createClient(url,anonKey,{auth:{persistSession:false,autoRefreshToken:false}});
  const {data:authData,error:authError}=await authClient.auth.getUser(token);
  if(authError||!authData.user)return reply(401,{error:"Your session is invalid or expired."},responseHeaders);
- const {data:claimsData,error:claimsError}=await auth.auth.getClaims(token);
+ const {data:claimsData,error:claimsError}=await authClient.auth.getClaims(token);
  if(claimsError||claimsData?.claims?.aal!=="aal2")return reply(403,{error:"Complete authenticator verification before using TEM management actions."},responseHeaders);
  const {data:claimsData,error:claimsError}=await authClient.auth.getClaims(token);
  if(claimsError||claimsData?.claims?.aal!=="aal2")return reply(403,{error:"Complete authenticator verification before using TEM management actions."},responseHeaders);
