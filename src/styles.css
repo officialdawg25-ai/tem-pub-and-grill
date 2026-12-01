@@ -1602,25 +1602,11 @@
 
 
 
-/* Mobile scroll-story spacing: preserve artwork scale and panel footprint.
-   The image group gets more air below the copy; GSAP lifts it only for the final panel beat. */
+/* Hero scroll sequence: headline owns the upper space; artwork lifts decisively before panel reveal. */
 @media (max-width: 800px) {
-  .hero-story-copy {
-    top: 15%;
-    width: 88%;
-  }
-
-  .hero-products {
-    top: 51%;
-    width: 100%;
-    height: 68%;
-  }
+  .hero-story-copy { top: 12%; }
+  .hero-products { top: 57%; width: 100%; height: 68%; }
 }
-
 @media (max-width: 420px) {
-  .hero-products {
-    top: 51%;
-    width: 100%;
-    height: 68%;
-  }
+  .hero-products { top: 57%; width: 100%; height: 68%; }
 }
