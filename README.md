@@ -38,3 +38,7 @@ Public users can only read published catalogue/content. Private order records ar
 - Payment preference, if online payment is required
 
 No service-role key belongs in the browser. Production deployments and DNS changes require owner approval.
+
+
+## Bakery preview iteration
+The bakery preview presents seven curated bakery items, including individual brown and white bread loaves, and a scroll-led flour transition between the opening hero and bakery department. Bakery prices not supplied by the owner remain unconfirmed in the demo catalogue.
