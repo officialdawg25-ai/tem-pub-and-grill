@@ -533,21 +533,28 @@ function PublicSite() {
 
       {(publicEvents.length>0||publicPromotions.length>0)&&sectionVisible("whats-on")&&<section className="tem-public-listing" id="whats-on"><div className="tem-public-heading"><span className="section-kicker">WHAT'S ON AT TEM</span><h2>{copy("whats-on.heading","What's happening at TEM?")}</h2><p>{copy("whats-on.description","Owner-published events and promotions.")}</p></div><div className="tem-public-cards">{[...publicEvents.map(x=>({...x,kind:"EVENT"})),...publicPromotions.map(x=>({...x,kind:"PROMOTION"}))].map(item=><article key={item.kind+item.id}>{item.image_url&&<img src={item.image_url} alt={item.title}/>}<span>{item.kind}</span><h3>{item.title}</h3><p>{item.description}</p>{item.starts_at&&<small>{new Date(item.starts_at).toLocaleString("en-ZA")}</small>}</article>)}</div></section>}
       {publicGallery.length>0&&sectionVisible("gallery")&&<section className="tem-public-gallery" id="tem-gallery"><div className="tem-public-heading"><span className="section-kicker">A LOOK INSIDE TEM</span><h2>{copy("gallery.heading","The TEM experience.")}</h2><p>{copy("gallery.description","Moments, food and good company.")}</p></div><div className="tem-gallery-grid">{publicGallery.map(item=><figure key={item.id}><img src={item.image_url} alt={item.alt_text||item.title||"TEM gallery image"}/>{item.title&&<figcaption>{item.title}</figcaption>}</figure>)}</div></section>}
-      <section className="find-tem-section" style={{display:sectionVisible("find-tem")?"":"none"}} id="find-tem">
-        <div className="find-tem-copy">
+      <section className="find-tem-section find-tem-premium" style={{display:sectionVisible("find-tem")?"":"none"}} id="find-tem">
+        <div className="find-tem-copy find-tem-premium-copy">
           <span className="pub-kicker">06 / FIND TEM</span>
+          <span className="find-tem-eyebrow">THE WAY TO GOOD TIMES</span>
           <h2>{copy("location.heading","We will leave a light on.")}</h2>
-          <p>{copy("location.description","Come through and make yourself at home. Find our location and plan your visit.")}</p>
-          <div className="find-tem-details">
-            <span>LOCATION</span><strong>{displaySetting(settings?.address, "TEM address to be confirmed")}</strong>
+          <p>{copy("location.description","Good food, familiar faces and a place to unwind. Find your way to TEM.")}</p>
+          <div className="find-tem-details find-tem-premium-details">
+            <span>OUR AREA</span><strong>{settings?.address ? displaySetting(settings.address, "Mapale Village, Mopani") : "Mapale Village, Mopani"}</strong>
+            <span>PROVINCE</span><strong>Limpopo, South Africa</strong>
             <span>OPENING HOURS</span><strong>{displaySetting(settings?.opening_hours, "Hours to be confirmed")}</strong>
             {settings?.phone && <><span>CALL US</span><strong>{displaySetting(settings.phone, "Contact details to be confirmed")}</strong></>}
           </div>
-          {settings?.address ? <a className="pub-outline-link" href={"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(settings.address)} target="_blank" rel="noreferrer">GET DIRECTIONS <ArrowUpRight size={15}/></a> : <span className="pub-detail-pending">Directions will appear when TEM's address is confirmed.</span>}
+          <a className="pub-outline-link find-tem-directions" href="https://www.google.com/maps/dir/?api=1&destination=Mapale+Village%2C+Mopani%2C+Limpopo%2C+South+Africa" target="_blank" rel="noreferrer">GET DIRECTIONS <ArrowUpRight size={15}/></a>
+          <span className="find-tem-map-note">Exact pin coming soon · Google Maps</span>
         </div>
-        <div className="find-tem-map-art" aria-label="TEM location map pending owner address">
-          <div className="map-grid-lines"/><div className="map-road map-road-one"/><div className="map-road map-road-two"/><div className="map-road map-road-three"/>
-          <div className="map-pin"><span>TEM.</span><i/></div><span className="map-caption">YOUR NEXT GOOD MOMENT</span>
+        <div className="find-tem-map-panel">
+          <div className="find-tem-map-heading"><span>FIND US IN LIMPOPO</span><span className="find-tem-map-live"><i/> MAP PREVIEW</span></div>
+          <div className="find-tem-map-frame">
+            <iframe title="Map showing Mapale Village in Mopani, Limpopo" src="https://maps.google.com/maps?q=Mapale%20Village%2C%20Mopani%2C%20Limpopo%2C%20South%20Africa&t=&z=12&ie=UTF8&iwloc=&output=embed" loading="lazy" referrerPolicy="no-referrer-when-downgrade" allowFullScreen />
+            <div className="find-tem-map-overlay"><span className="find-tem-map-marker">T</span><span className="find-tem-map-label">TEM PUB &amp; GRILL<small>MAPALE VILLAGE · MOPANI</small></span></div>
+          </div>
+          <div className="find-tem-map-footer"><span>MAPALE VILLAGE, MOPANI</span><a href="https://www.google.com/maps/search/?api=1&query=Mapale+Village%2C+Mopani%2C+Limpopo%2C+South+Africa" target="_blank" rel="noreferrer">OPEN IN GOOGLE MAPS <ArrowUpRight size={13}/></a></div>
         </div>
       </section>
 
