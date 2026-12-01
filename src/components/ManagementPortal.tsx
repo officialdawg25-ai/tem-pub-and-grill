@@ -60,9 +60,11 @@ export default function ManagementPortal(){
  const query=new URLSearchParams(window.location.search);
  const hashParams=new URLSearchParams(window.location.hash.replace(/^#/,""));
  const authType=query.get("type")||hashParams.get("type")||"";
+ const authTypes=["invite","recovery","signup","email"];
+ const hasAuthPayload=[query,hashParams].some(params=>["code","token_hash","access_token","refresh_token","error","error_code"].some(key=>params.has(key)));
  const portal:"admin"|"staff"=path.startsWith("/staff")||query.get("portal")==="staff"||hashParams.get("portal")==="staff"?"staff":"admin";
- const passwordAction=["invite","recovery","signup"].includes(authType);
- const isPasswordSetupPath=path.startsWith("/set-password")||path==="/auth/callback"||passwordAction||(Boolean(query.get("code"))&&(passwordAction||path==="/set-password"));
+ const passwordAction=authTypes.includes(authType);
+ const isPasswordSetupPath=path.startsWith("/set-password")||path==="/auth/callback"||hasAuthPayload||passwordAction;
  const authRedirectOrigin=window.location.hostname.endsWith(".tem-pub-and-grill-preview.pages.dev")?"https://feature-bakery-cinematic-dep.tem-pub-and-grill-preview.pages.dev":window.location.origin;
  const [email,setEmail]=useState("");const [password,setPassword]=useState("");const [message,setMessage]=useState("Sign in with your TEM account.");
  const [passwordSetupMode,setPasswordSetupMode]=useState(isPasswordSetupPath);const [newPassword,setNewPassword]=useState("");const [confirmNewPassword,setConfirmNewPassword]=useState("");const [forgotPasswordMode,setForgotPasswordMode]=useState(false);const [bootstrapAvailable,setBootstrapAvailable]=useState(false);const [bootstrapConfigured,setBootstrapConfigured]=useState(false);const [bootstrapMode,setBootstrapMode]=useState(false);const [bootstrapEmail,setBootstrapEmail]=useState("");const [bootstrapName,setBootstrapName]=useState("");const [bootstrapToken,setBootstrapToken]=useState("");
@@ -96,9 +98,9 @@ export default function ManagementPortal(){
  useEffect(()=>{if(!supabase)return;let mounted=true;const client=supabase;
   const finishPasswordCallback=async()=>{
    const tokenHash=query.get("token_hash")||hashParams.get("token_hash");
-   if(tokenHash&&["invite","recovery","signup"].includes(authType)){
+   if(tokenHash&&["invite","recovery","signup","email"].includes(authType)){
     setPasswordSetupMode(true);setMessage("Verifying your secure TEM invitation or password link…");
-    const {data,error}=await client.auth.verifyOtp({token_hash:tokenHash,type:authType as "invite"|"recovery"|"signup"});
+    const {data,error}=await client.auth.verifyOtp({token_hash:tokenHash,type:authType as "invite"|"recovery"|"signup"|"email"});
     if(!mounted)return;
     if(error||!data.user){setMessage("This TEM link is invalid, expired or already used. Request a fresh invitation or password link, then open the newest email.");return;}
     setUser(data.user);setPasswordSetupMode(true);
