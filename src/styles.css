@@ -1541,3 +1541,7 @@
 
 .tem-bootstrap-link{display:inline-flex;align-items:center;justify-content:center;padding:12px;border:1px solid #d8cbbd;background:transparent;color:#8a603d;font:inherit;font-size:10px;cursor:pointer}
 .tem-login-form h2{margin:0;font-size:20px;font-weight:500}.tem-login-form>p{margin:0;color:#84776a;font-size:10px;line-height:1.7}
+
+.tem-notification-log{display:grid;gap:5px;margin:10px 0;padding:10px 12px;background:#f5f0e9;border-left:2px solid #a77b52}
+.tem-notification-log b{font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:#6e5945}
+.tem-notification-log small{font-size:9px;line-height:1.5;color:#887969;overflow-wrap:anywhere}
