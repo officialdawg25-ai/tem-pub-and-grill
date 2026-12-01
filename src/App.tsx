@@ -558,7 +558,7 @@ function PublicSite() {
 }
 
 export default function App() {
-  const path = window.location.pathname.replace(/\\/+$/, "") || "/";
+  const path = window.location.pathname.replace(/\/+$/, "") || "/";
   if (path === "/admin" || path === "/staff") return <OwnerStaffPortal />;
   return <PublicSite />;
 }
