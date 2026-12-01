@@ -52,6 +52,16 @@ export default function App() {
   const sectionVisible = (key:string) => siteSections[key] !== false;
   const copy = (key:string, fallback:string) => siteContent[key]?.content || fallback;
   const media = (key:string, fallback:string) => siteContent[key]?.media_url || fallback;
+  useEffect(() => {
+    const title = siteContent["seo.title"]?.content;
+    const description = siteContent["seo.description"]?.content;
+    if (title) document.title = title;
+    if (description) {
+      let meta = document.querySelector('meta[name="description"]');
+      if (!meta) { meta = document.createElement("meta"); meta.setAttribute("name","description"); document.head.appendChild(meta); }
+      meta.setAttribute("content",description);
+    }
+  }, [siteContent]);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -329,12 +339,12 @@ export default function App() {
       <header className="site-header">
         <a className="wordmark" href="#" aria-label="TEM home">TEM<span className="wordmark-period">.</span><small>PUB & GRILL</small></a>
         <nav className={mobileOpen ? "main-nav is-open" : "main-nav"}>
-          <a href="#grill-menu" onClick={() => setMobileOpen(false)}>Kitchen &amp; Grill</a>
-          <a href="#bakery-story" onClick={() => setMobileOpen(false)}>The Bakery</a>
-          <a href="#bakery-collection" onClick={() => setMobileOpen(false)}>All bakery products</a>
-          <a href="#tem-pub" onClick={() => setMobileOpen(false)}>TEM Pub</a>
-          <a href="#find-tem" onClick={() => setMobileOpen(false)}>Find TEM</a>
-          <a href="#event-enquiries" onClick={() => setMobileOpen(false)}>Events</a>
+          <a href="#grill-menu" onClick={() => setMobileOpen(false)}>{copy("nav.kitchen","Kitchen & Grill")}</a>
+          <a href="#bakery-story" onClick={() => setMobileOpen(false)}>{copy("nav.bakery","The Bakery")}</a>
+          <a href="#bakery-collection" onClick={() => setMobileOpen(false)}>{copy("nav.bakery_all","All bakery products")}</a>
+          <a href="#tem-pub" onClick={() => setMobileOpen(false)}>{copy("nav.pub","TEM Pub")}</a>
+          <a href="#find-tem" onClick={() => setMobileOpen(false)}>{copy("nav.location","Find TEM")}</a>
+          <a href="#event-enquiries" onClick={() => setMobileOpen(false)}>{copy("nav.events","Events")}</a>
         </nav>
         <div className="header-actions">
           <button className="bag-button" onClick={() => setCartOpen(true)} aria-label="Open basket"><ShoppingBag size={17}/><span>Basket</span><b>{itemCount}</b></button>
