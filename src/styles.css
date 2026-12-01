@@ -1143,3 +1143,98 @@
     transform:none;
   }
 }
+
+
+/* User-approved layout correction: keep all three TEM feature columns on one
+   horizontal row at every viewport width, including phones. */
+.pub-transition-features{
+  display:grid !important;
+  grid-template-columns:repeat(3,minmax(0,1fr)) !important;
+  grid-template-rows:clamp(360px,38vw,500px) !important;
+  grid-auto-flow:column;
+  align-items:stretch;
+  overflow:visible;
+}
+.pub-transition-features>.pub-feature{
+  grid-column:auto !important;
+  grid-row:1 !important;
+  min-width:0;
+}
+@media(max-width:900px){
+  .pub-transition-features{
+    grid-template-columns:repeat(3,minmax(0,1fr)) !important;
+    grid-template-rows:clamp(300px,54vw,390px) !important;
+    gap:8px;
+  }
+  .pub-transition-features .pub-feature>div{
+    left:clamp(7px,1.8vw,14px);
+    right:clamp(7px,1.5vw,12px);
+    bottom:12px;
+  }
+  .pub-transition-features .pub-feature h3{
+    font-size:clamp(12px,2.5vw,22px);
+    line-height:1.02;
+    overflow-wrap:anywhere;
+  }
+  .pub-transition-features .pub-feature h4{
+    font-size:clamp(11px,2vw,17px);
+  }
+  .pub-transition-features .pub-feature p{
+    font-size:clamp(8px,1.4vw,11px);
+    line-height:1.4;
+  }
+  .pub-transition-features .pub-feature>div span{
+    font-size:clamp(6px,1vw,8px);
+    letter-spacing:.1em;
+  }
+  .pub-transition-features .pub-feature-event .event-enquiry-links a{
+    font-size:clamp(5px,.85vw,7px);
+    gap:3px;
+  }
+}
+@media(max-width:600px){
+  .pub-transition-features{
+    grid-template-columns:repeat(3,minmax(0,1fr)) !important;
+    grid-template-rows:clamp(280px,78vw,350px) !important;
+    gap:6px;
+    padding:32px 3% 48px;
+  }
+  .pub-transition-features .pub-feature>div{
+    left:7px;
+    right:6px;
+    bottom:10px;
+  }
+  .pub-transition-features .pub-feature h3{
+    font-size:clamp(10px,3vw,15px);
+    line-height:1.02;
+    letter-spacing:-.035em;
+  }
+  .pub-transition-features .pub-feature h4{
+    margin-top:6px;
+    font-size:clamp(9px,2.7vw,13px);
+  }
+  .pub-transition-features .pub-feature p{
+    margin-top:6px;
+    font-size:clamp(7px,2vw,9px);
+    line-height:1.35;
+  }
+  .pub-transition-features .pub-feature>div span{
+    font-size:clamp(5px,1.55vw,7px);
+    line-height:1.35;
+    letter-spacing:.06em;
+  }
+  .pub-transition-features .pub-feature-event .event-enquiry-links{
+    gap:4px;
+    margin-top:7px;
+  }
+  .pub-transition-features .pub-feature-event .event-enquiry-links a{
+    padding:5px 0;
+    font-size:clamp(4px,1.3vw,6px);
+    letter-spacing:.02em;
+  }
+  .pub-transition-features .pub-feature-event .event-enquiry-links svg{
+    width:9px;
+    height:9px;
+    flex:none;
+  }
+}
