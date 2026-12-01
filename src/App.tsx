@@ -147,16 +147,16 @@ function PublicSite() {
         .to(chipsFilm, { currentTime: 7.8, duration: .72, ease: "none" }, 1.54)
         .to(lines[2], { autoAlpha: 1, y: 0, duration: .3 }, 1.56)
         .to(lines[2], { autoAlpha: 0, y: -8, duration: .2 }, 2.12)
-        // Keep the 57% resting position; after the final headline fades, move
-        // the full-size composition upward to clear a separate zone for the panel.
-        // Animate top rather than transform-y so translate(-50%, -50%) stays intact.
+        // Wait for the final wording to finish fading before moving the artwork.
+        // The 57% CSS position remains the starting/resting position on mobile.
+        // Move the full-size composition upward, preserving its scale and centering.
         .to(hero.querySelector<HTMLElement>(".hero-products"), {
-          top: () => window.innerWidth <= 800 ? "35%" : "38%",
-          duration: .62,
+          top: () => window.innerWidth <= 800 ? "24%" : "38%",
+          duration: .72,
           ease: "power2.inOut"
-        }, 2.12)
-        // Reveal the panel only after the artwork has completed its upward move.
-        .to(price, { autoAlpha: 1, y: 0, duration: .55 }, 2.76);
+        }, 2.32)
+        // Only reveal the panel after the upward movement has finished.
+        .to(price, { autoAlpha: 1, y: 0, duration: .55 }, 3.04);
     }, hero);
     return () => context.revert();
   }, []);
