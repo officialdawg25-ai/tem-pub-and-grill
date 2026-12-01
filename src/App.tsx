@@ -603,12 +603,12 @@ function PublicSite() {
           </nav>
           <div className="tem-footer-column tem-footer-contact">
             <h3>GET IN TOUCH</h3>
-            {settings?.phone ? <a href={"tel:"+String(settings.phone).replace(/[^+\d]/g,"")}>Call {settings.phone}</a> : null}
-            {settings?.email ? <a href={"mailto:"+settings.email}>Email TEM</a> : null}
-            {settings?.whatsapp_number ? <a href={"https://wa.me/"+String(settings.whatsapp_number).replace(/\D/g,"")+"?text="+encodeURIComponent("Hi TEM, I'd like to get in touch.")} target="_blank" rel="noreferrer">Chat on WhatsApp <ArrowUpRight size={12}/></a> : null}
+            {settings?.phone ? <a href={"tel:"+displaySetting(settings.phone,"").replace(/[^+\d]/g,"")}>Call {displaySetting(settings.phone,"Contact TEM")}</a> : null}
+            {settings?.email ? <a href={"mailto:"+displaySetting(settings.email,"")}>Email TEM</a> : null}
+            {settings?.whatsapp_number ? <a href={"https://wa.me/"+displaySetting(settings.whatsapp_number,"").replace(/\D/g,"")+"?text="+encodeURIComponent("Hi TEM, I'd like to get in touch.")} target="_blank" rel="noreferrer">Chat on WhatsApp <ArrowUpRight size={12}/></a> : null}
             <a href="https://www.google.com/maps/dir/?api=1&destination=Mapale+Village%2C+Mopani%2C+Limpopo%2C+South+Africa" target="_blank" rel="noreferrer">Get directions <ArrowUpRight size={12}/></a>
-            <span>{settings?.address || "Mapale Village, Mopani, Limpopo"}</span>
-            <span>{settings?.opening_hours || "Opening hours to be confirmed"}</span>
+            <span>{displaySetting(settings?.address,"Mapale Village, Mopani, Limpopo")}</span>
+            <span>{displaySetting(settings?.opening_hours,"Opening hours to be confirmed")}</span>
           </div>
         </div>
         <div className="tem-footer-bottom">
