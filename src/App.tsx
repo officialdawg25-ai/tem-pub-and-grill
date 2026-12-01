@@ -28,6 +28,14 @@ function displaySetting(value: unknown, fallback: string): string {
   return fallback;
 }
 
+function SectionBackgroundMedia({url,alt}:{url:string|null|undefined;alt?:string|null}) {
+  if (!url) return null;
+  const isVideo = /\\.(mp4|webm)(?:[?#].*)?$/i.test(url);
+  return <div className="tem-section-background-media" aria-hidden="true">
+    {isVideo ? <video src={url} autoPlay muted loop playsInline preload="metadata" /> : <img src={url} alt={alt||""} loading="lazy" />}
+  </div>;
+}
+
 function PublicSite() {
   const [products, setProducts] = useState<Product[]>(hasSupabaseConfig ? [] : demoProducts);
   const [cart, setCart] = useState<CartLine[]>(() => {
@@ -373,7 +381,8 @@ function PublicSite() {
 <div className="hero-side-note">A LOCAL FAVOURITE IN THE MAKING <span>—</span> TEM PUB &amp; GRILL</div><div className="hero-bottom"><span>01 / TEM</span><span>GOOD FOOD · GOOD COMPANY</span><span>KEEP SCROLLING ↓</span></div>
 </section></div>
 
-      <section className="grill-menu-section" style={{display:sectionVisible("grill-menu")?"":"none"}} id="grill-menu" aria-labelledby="grill-menu-title">
+      <section className={"grill-menu-section"+(siteContent["grill.background_media"]?.media_url?" tem-has-background":"")} style={{display:sectionVisible("grill-menu")?"":"none"}} id="grill-menu" aria-labelledby="grill-menu-title">
+        <SectionBackgroundMedia url={siteContent["grill.background_media"]?.media_url} alt={siteContent["grill.background_media"]?.media_alt}/>
         <div className="grill-menu-heading">
           <div><span className="section-kicker">{copy("grill.eyebrow","01 / TEM KITCHEN & GRILL")}</span><h2 id="grill-menu-title">{copy("grill.heading","The fire is on. Find your plate.")}</h2></div>
           <p>{copy("grill.description","From pork and beef to flame-grilled chicken, wings, pap and golden fries. Explore the kitchen menu and build your order.")}</p>
@@ -443,7 +452,8 @@ function PublicSite() {
         </div>
       </section>
 
-      <section className="bakery-collection" style={{display:sectionVisible("bakery-collection")?"":"none"}} id="bakery-collection">
+      <section className={"bakery-collection"+(siteContent["bakery.collection_background_media"]?.media_url?" tem-has-background":"")} style={{display:sectionVisible("bakery-collection")?"":"none"}} id="bakery-collection">
+        <SectionBackgroundMedia url={siteContent["bakery.collection_background_media"]?.media_url} alt={siteContent["bakery.collection_background_media"]?.media_alt}/>
         <div className="bakery-collection-heading">
           <div>
             <span className="section-kicker">THE TEM BAKERY COLLECTION</span>
@@ -533,7 +543,8 @@ function PublicSite() {
 
       {(publicEvents.length>0||publicPromotions.length>0)&&sectionVisible("whats-on")&&<section className="tem-public-listing" id="whats-on"><div className="tem-public-heading"><span className="section-kicker">WHAT'S ON AT TEM</span><h2>{copy("whats-on.heading","What's happening at TEM?")}</h2><p>{copy("whats-on.description","Owner-published events and promotions.")}</p></div><div className="tem-public-cards">{[...publicEvents.map(x=>({...x,kind:"EVENT"})),...publicPromotions.map(x=>({...x,kind:"PROMOTION"}))].map(item=><article key={item.kind+item.id}>{item.image_url&&<img src={item.image_url} alt={item.title}/>}<span>{item.kind}</span><h3>{item.title}</h3><p>{item.description}</p>{item.starts_at&&<small>{new Date(item.starts_at).toLocaleString("en-ZA")}</small>}</article>)}</div></section>}
       {publicGallery.length>0&&sectionVisible("gallery")&&<section className="tem-public-gallery" id="tem-gallery"><div className="tem-public-heading"><span className="section-kicker">A LOOK INSIDE TEM</span><h2>{copy("gallery.heading","The TEM experience.")}</h2><p>{copy("gallery.description","Moments, food and good company.")}</p></div><div className="tem-gallery-grid">{publicGallery.map(item=><figure key={item.id}><img src={item.image_url} alt={item.alt_text||item.title||"TEM gallery image"}/>{item.title&&<figcaption>{item.title}</figcaption>}</figure>)}</div></section>}
-      <section className="find-tem-section find-tem-premium" style={{display:sectionVisible("find-tem")?"":"none"}} id="find-tem">
+      <section className={"find-tem-section find-tem-premium"+(siteContent["location.background_media"]?.media_url?" tem-has-background":"")} style={{display:sectionVisible("find-tem")?"":"none"}} id="find-tem">
+        <SectionBackgroundMedia url={siteContent["location.background_media"]?.media_url} alt={siteContent["location.background_media"]?.media_alt}/>
         <div className="find-tem-copy find-tem-premium-copy">
           <span className="pub-kicker">06 / FIND TEM</span>
           <span className="find-tem-eyebrow">THE WAY TO GOOD TIMES</span>
