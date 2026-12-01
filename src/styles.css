@@ -1265,7 +1265,7 @@
   min-height:560px;
 }
 .pub-transition-reveal{
-  top:72% !important;
+  top:calc(72% + 30px) !important;
 }
 .pub-transition-features{
   position:relative !important;
@@ -1309,7 +1309,7 @@
     min-height:510px;
   }
   .pub-transition-reveal{
-    top:70% !important;
+    top:calc(70% + 30px) !important;
   }
   .pub-transition-features{
     grid-template-columns:repeat(3,minmax(0,1fr)) !important;
