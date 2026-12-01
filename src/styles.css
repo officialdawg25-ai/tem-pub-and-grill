@@ -1647,3 +1647,16 @@
   .hero-price-category small{font-size:4.5px}
   .hero-price-category a{font-size:5.5px}
 }
+
+
+/* Keep the hero menu panel precisely centred on narrow screens. */
+@media(max-width:800px){
+  .hero-price-reveal{
+    left:50%;
+    right:auto;
+    width:calc(100% - 28px);
+    max-width:520px;
+    box-sizing:border-box;
+    translate:-50% 0;
+  }
+}
