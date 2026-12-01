@@ -430,18 +430,22 @@ export default function App() {
           </div>
           <div className="pub-transition-footer"><span>TEM PUB &amp; GRILL</span><span>THE PUB — GOOD COMPANY</span><span>COME ON IN ↓</span></div>
         </div>
-        <div className="pub-feature-grid pub-transition-features" aria-label="The TEM Pub experience">
-          <article className="pub-feature pub-feature-main">
-            <img src="https://images.unsplash.com/photo-1514933651103-005eec06c04b?auto=format&fit=crop&w=1800&q=88" alt="A warmly lit pub where friends can meet and spend time together" loading="lazy"/>
-            <div><h3>Your people.<br/>Your kind of place.</h3></div>
-          </article>
+        <div className="pub-feature-grid pub-transition-features" aria-label="Two ways to enjoy the TEM Pub">
           <article className="pub-feature pub-feature-pool">
             <img src="https://images.pexels.com/photos/7403848/pexels-photo-7403848.jpeg?auto=compress&cs=tinysrgb&w=1600" alt="Friends playing billiards around a pool table with cues and balls" loading="lazy"/>
-            <div><span>THE GAME IS ON</span><h3>Rack 'em up.</h3><p>Good company and a little friendly competition.</p></div>
+            <div>
+              <span>YOUR PEOPLE. YOUR KIND OF PLACE.</span>
+              <h3>Rack 'em up.</h3>
+              <p>THE GAME IS ON · Good company and a little friendly competition.</p>
+            </div>
           </article>
           <article className="pub-feature pub-feature-social">
             <img src="https://images.unsplash.com/photo-1514362545857-3bc16c4c7d1b?auto=format&fit=crop&w=1200&q=85" alt="Drinks served in a warmly lit social setting" loading="lazy"/>
-            <div><span>THE MOMENT</span><h3>Here's to being here.</h3></div>
+            <div>
+              <span>THE MOMENT</span>
+              <h3>Here's to being here.</h3>
+              <p>Drinks served in a warmly lit social setting.</p>
+            </div>
           </article>
         </div>
       </section>
