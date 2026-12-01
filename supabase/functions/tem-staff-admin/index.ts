@@ -42,7 +42,8 @@ Deno.serve(async(req:Request)=>{
  const name=typeof body.display_name==="string"?body.display_name.trim().slice(0,100):"";
  const role=body.role==="manager"?"manager":body.role==="staff"?"staff":null;
  if(!/^\S+@\S+\.\S+$/.test(email)||!name||!role)return reply(400,{error:"Enter a valid email, display name and permitted role."},responseHeaders);
- const redirectTo=requestOrigin.replace(/\/$/,"")+"/set-password?portal="+(role==="staff"?"staff":"admin");
+ const redirectOrigin=requestOrigin.endsWith(".tem-pub-and-grill-preview.pages.dev")?"https://feature-bakery-cinematic-dep.tem-pub-and-grill-preview.pages.dev":requestOrigin;
+ const redirectTo=redirectOrigin.replace(/\/$/,"")+"/set-password?portal="+(role==="staff"?"staff":"admin");
  const {data:invite,error:inviteError}=await admin.auth.admin.inviteUserByEmail(email,{redirectTo,data:{display_name:name}});
  if(inviteError||!invite.user)return reply(400,{error:inviteError?.message||"Could not send the invitation. Check the Auth email delivery configuration."},responseHeaders);
  const {error:insertError}=await admin.from("staff_members").insert({user_id:invite.user.id,role,display_name:name,is_active:true});
