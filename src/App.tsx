@@ -45,6 +45,8 @@ export default function App() {
   const [paymentNotice, setPaymentNotice] = useState("");
   const [activeGrillCategory, setActiveGrillCategory] = useState("all");
   const [siteContent, setSiteContent] = useState<Record<string, {content:string;media_url:string|null;media_alt:string|null}>>({});
+  const [siteSections, setSiteSections] = useState<Record<string, boolean>>({});
+  const sectionVisible = (key:string) => siteSections[key] !== false;
   const copy = (key:string, fallback:string) => siteContent[key]?.content || fallback;
   const media = (key:string, fallback:string) => siteContent[key]?.media_url || fallback;
 
@@ -267,10 +269,11 @@ export default function App() {
     let active = true;
     async function loadMenu() {
       if (!supabase) { setMenuLoading(false); return; }
-      const [menuResult, settingsResult, contentResult] = await Promise.all([
+      const [menuResult, settingsResult, contentResult, sectionResult] = await Promise.all([
         supabase.from("products").select("id,name,description,price,image_url,is_demo,categories(slug)").eq("is_published", true).eq("is_available", true).order("sort_order"),
         supabase.from("business_settings").select("business_name,tagline,phone,whatsapp_number,email,address,opening_hours,orders_enabled,collection_enabled,delivery_enabled").eq("id", 1).maybeSingle(),
         supabase.from("site_content").select("content_key,content,media_url,media_alt").eq("is_published", true),
+        supabase.from("site_sections").select("section_key,is_enabled"),
       ]);
       if (!active) return;
       if (!menuResult.error && menuResult.data?.length) {
@@ -284,6 +287,7 @@ export default function App() {
       }
       if (!settingsResult.error && settingsResult.data) setSettings(settingsResult.data);
       if (!contentResult.error && contentResult.data) setSiteContent(Object.fromEntries(contentResult.data.map((row:any)=>[row.content_key,{content:row.content||"",media_url:row.media_url||null,media_alt:row.media_alt||null}])));
+      if (!sectionResult.error && sectionResult.data) setSiteSections(Object.fromEntries(sectionResult.data.map((row:any)=>[row.section_key,Boolean(row.is_enabled)])));
       setMenuLoading(false);
     }
     void loadMenu();
@@ -339,8 +343,8 @@ export default function App() {
         </div>
       </header>
 
-      <div className="hero-scroll-track"><section className="hero" aria-label="TEM Pub and Grill featured combination">
-<div className="hero-image"/><div className="hero-scene hero-scene-cola"/><div className="hero-scene hero-scene-bread"/><video className="hero-chips-film" src="/assets/tem-chips.mp4" muted playsInline preload="auto" aria-hidden="true"/><div className="hero-shade"/>
+      <div className="hero-scroll-track" style={{display:sectionVisible("hero")?"":"none"}}><section className="hero" aria-label="TEM Pub and Grill featured combination">
+<div className="hero-image"/><div className="hero-scene hero-scene-cola"/><div className="hero-scene hero-scene-bread"/><video className="hero-chips-film" src={media("hero.background_video","/assets/tem-chips.mp4")} muted playsInline preload="auto" aria-hidden="true"/><div className="hero-shade"/>
 <div className="hero-opening" data-hero-opening><span className="hero-opening-kicker">{copy("hero.eyebrow","THE KITCHEN IS ON · TEM PUB & GRILL")}</span><h1>{copy("hero.title","Made over fire.")}</h1><span className="hero-opening-line">{copy("hero.subline","STRAIGHT FROM THE GRILL. SERVED WITH CHARACTER.")}</span><span className="hero-scroll-cue">SCROLL TO DISCOVER <i>↓</i></span></div>
 <div className="hero-story-copy"><p data-story-line="one">Pork &amp; beef.<br/><em>Fire-kissed favourites.</em></p><p data-story-line="two">Chicken from the grill.<br/><em>Cooked for the craving.</em></p><p data-story-line="three">Wings, pap &amp; golden fries.<br/><em>Make it a proper TEM plate.</em></p></div>
 <div className="hero-products" aria-label="TEM grilled food"><img className="hero-product hero-product-cola" src={media("hero.story_pork","https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=1400&q=90")} alt="Charcoal-grilled beef and pork"/><img className="hero-product hero-product-bread" src={media("hero.story_chicken","https://images.unsplash.com/photo-1598103442097-8b74394b95c6?auto=format&fit=crop&w=1200&q=90")} alt="Golden flame-grilled chicken"/></div>
@@ -348,7 +352,7 @@ export default function App() {
 <div className="hero-side-note">A LOCAL FAVOURITE IN THE MAKING <span>—</span> TEM PUB &amp; GRILL</div><div className="hero-bottom"><span>01 / TEM</span><span>GOOD FOOD · GOOD COMPANY</span><span>KEEP SCROLLING ↓</span></div>
 </section></div>
 
-      <section className="grill-menu-section" id="grill-menu" aria-labelledby="grill-menu-title">
+      <section className="grill-menu-section" style={{display:sectionVisible("grill-menu")?"":"none"}} id="grill-menu" aria-labelledby="grill-menu-title">
         <div className="grill-menu-heading">
           <div><span className="section-kicker">01 / TEM KITCHEN &amp; GRILL</span><h2 id="grill-menu-title">{copy("grill.heading","The fire is on. Find your plate.")}</h2></div>
           <p>{copy("grill.description","From pork and beef to flame-grilled chicken, wings, pap and golden fries. Explore the kitchen menu and build your order.")}</p>
@@ -371,7 +375,7 @@ export default function App() {
         <div className="grill-menu-footer"><span>TEM PUB &amp; GRILL</span><button type="button" onClick={()=>setCartOpen(true)}>VIEW YOUR BASKET <ShoppingBag size={15}/></button></div>
       </section>
 
-      <section className="bakery-transition" aria-label="A cinematic transition from the grill into the bakery">
+      <section className="bakery-transition" style={{display:sectionVisible("bakery-transition")?"":"none"}} aria-label="A cinematic transition from the grill into the bakery">
         <div className="bakery-transition-stage">
           <div className="bakery-transition-copy">
             <span>02 / A CHANGE OF CRAFT</span>
@@ -388,7 +392,7 @@ export default function App() {
         </div>
       </section>
 
-      <section className="bakery-story-track" id="bakery-story" aria-label="TEM Bakery product story">
+      <section className="bakery-story-track" style={{display:sectionVisible("bakery-story")?"":"none"}} id="bakery-story" aria-label="TEM Bakery product story">
         <div className="bakery-story-stage">
           <div className="bakery-story-brand">
             <span>03 / THE BAKERY</span>
@@ -418,7 +422,7 @@ export default function App() {
         </div>
       </section>
 
-      <section className="bakery-collection" id="bakery-collection">
+      <section className="bakery-collection" style={{display:sectionVisible("bakery-collection")?"":"none"}} id="bakery-collection">
         <div className="bakery-collection-heading">
           <div>
             <span className="section-kicker">THE TEM BAKERY COLLECTION</span>
@@ -451,7 +455,7 @@ export default function App() {
         </div>
       </section>
 
-      <section className="pub-transition" id="pub-transition" aria-label="A toast into TEM Pub">
+      <section className="pub-transition" style={{display:sectionVisible("pub-transition")?"":"none"}} id="pub-transition" aria-label="A toast into TEM Pub">
         <div className="pub-transition-stage">
           <div className="pub-drop-camera">
             <div className="pub-toast-scene" aria-hidden="true">
@@ -472,7 +476,7 @@ export default function App() {
           </div>
           <div className="pub-feature-grid pub-transition-features" aria-label="Three ways to enjoy TEM Pub and Grill">
           <article className="pub-feature pub-feature-pool">
-            <img src="https://images.pexels.com/photos/7403848/pexels-photo-7403848.jpeg?auto=compress&cs=tinysrgb&w=1600" alt="Friends playing billiards around a pool table with cues and balls" loading="lazy"/>
+            <img src={media("pub.pool_image","https://images.pexels.com/photos/7403848/pexels-photo-7403848.jpeg?auto=compress&cs=tinysrgb&w=1600")} alt={siteContent["pub.pool_image"]?.media_alt||"Friends playing billiards around a pool table with cues and balls"} loading="lazy"/>
             <div>
               <h3>Your people.<br/>Your kind of place.</h3>
               <span>THE GAME IS ON</span>
@@ -481,7 +485,7 @@ export default function App() {
             </div>
           </article>
           <article className="pub-feature pub-feature-social">
-            <img src="https://images.unsplash.com/photo-1514362545857-3bc16c4c7d1b?auto=format&fit=crop&w=1200&q=85" alt="Drinks served in a warmly lit social setting" loading="lazy"/>
+            <img src={media("pub.drinks_image","https://images.unsplash.com/photo-1514362545857-3bc16c4c7d1b?auto=format&fit=crop&w=1200&q=85")} alt={siteContent["pub.drinks_image"]?.media_alt||"Drinks served in a warmly lit social setting"} loading="lazy"/>
             <div>
               <span>THE MOMENT</span>
               <h3>Here's to being here.</h3>
@@ -489,7 +493,7 @@ export default function App() {
             </div>
           </article>
           <article className="pub-feature pub-feature-event" id="event-enquiries">
-            <img src="https://images.unsplash.com/photo-1511795409834-ef04bbd61622?auto=format&fit=crop&w=1500&q=88" alt="A gathering prepared for a special event at TEM" loading="lazy"/>
+            <img src={media("pub.events_image","https://images.unsplash.com/photo-1511795409834-ef04bbd61622?auto=format&fit=crop&w=1500&q=88")} alt={siteContent["pub.events_image"]?.media_alt||"A gathering prepared for a special event at TEM"} loading="lazy"/>
             <div>
               <span>HOST AN EVENT</span>
               <h3>Got an occasion<br/>in mind?</h3>
@@ -506,7 +510,7 @@ export default function App() {
         </div>
       </section>
 
-      <section className="find-tem-section" id="find-tem">
+      <section className="find-tem-section" style={{display:sectionVisible("find-tem")?"":"none"}} id="find-tem">
         <div className="find-tem-copy">
           <span className="pub-kicker">06 / FIND TEM</span>
           <h2>We'll leave<br/><em>a light on.</em></h2>
