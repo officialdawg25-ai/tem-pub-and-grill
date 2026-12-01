@@ -579,6 +579,15 @@ function PublicSite() {
       </section>
 
       <footer className="site-footer bakery-footer tem-complete-footer" aria-label="TEM Pub and Grill footer">
+        <div className="tem-footer-quickbar">
+          <span>QUICK LINKS</span>
+          <nav aria-label="Quick links">
+            <a href="#event-enquiries">Events &amp; Enquiries</a>
+            <a href="#find-tem">Find TEM</a>
+            <a href="#find-tem">Opening Hours</a>
+            <button type="button" onClick={()=>setCartOpen(true)}>Your Basket <ShoppingBag size={13}/></button>
+          </nav>
+        </div>
         <div className="tem-footer-main">
           <div className="tem-footer-brand">
             <a className="wordmark footer-mark" href="#top" aria-label="TEM Pub and Grill home">TEM<span className="wordmark-period">.</span><small>PUB &amp; GRILL</small></a>
@@ -593,13 +602,6 @@ function PublicSite() {
             <a href="#tem-pub">TEM Pub</a>
             {publicEvents.length>0||publicPromotions.length>0 ? <a href="#whats-on">What’s On</a> : null}
             {publicGallery.length>0 ? <a href="#tem-gallery">Gallery</a> : null}
-          </nav>
-          <nav className="tem-footer-column" aria-label="Quick links">
-            <h3>QUICK LINKS</h3>
-            <a href="#event-enquiries">Events &amp; Enquiries</a>
-            <a href="#find-tem">Find TEM</a>
-            <a href="#find-tem">Opening Hours</a>
-            <button type="button" onClick={()=>setCartOpen(true)}>Your Basket <ShoppingBag size={13}/></button>
           </nav>
           <div className="tem-footer-column tem-footer-contact">
             <h3>GET IN TOUCH</h3>
