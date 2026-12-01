@@ -273,6 +273,7 @@ export default function App() {
           id: row.id, name: row.name, description: row.description || "",
           price: Number(row.price), category: ["bakery","kitchen","braai","tavern"].includes(row.categories?.slug) ? row.categories.slug : "kitchen",
           image: row.image_url || "", is_demo: Boolean(row.is_demo),
+          menuGroup: /pork/i.test(row.name) ? "pork" : /beef|steak/i.test(row.name) ? "beef" : /chicken/i.test(row.name) ? "chicken" : /wing/i.test(row.name) ? "wings" : /pap|fries|chips/i.test(row.name) ? "sides" : undefined,
         })) as Product[];
         setProducts(mapped);
       }
@@ -348,7 +349,7 @@ export default function App() {
         </div>
         <div className="grill-menu-toolbar">
           <div className="grill-category-tabs" role="group" aria-label="Filter grill menu">
-            {([{id:"all",label:"All favourites"},{id:"pork",label:"Pork"},{id:"beef",label:"Beef"},{id:"chicken",label:"Chicken"},{id:"wings",label:"Wings"},{id:"sides",label:"Pap &amp; fries"}] as const).map(category => <button type="button" key={category.id} className={activeGrillCategory===category.id?"is-active":""} aria-pressed={activeGrillCategory===category.id} onClick={()=>setActiveGrillCategory(category.id)}>{category.label}</button>)}
+            {([{id:"all",label:"All favourites"},{id:"pork",label:"Pork"},{id:"beef",label:"Beef"},{id:"chicken",label:"Chicken"},{id:"wings",label:"Wings"},{id:"sides",label:"Pap & fries"}] as const).map(category => <button type="button" key={category.id} className={activeGrillCategory===category.id?"is-active":""} aria-pressed={activeGrillCategory===category.id} onClick={()=>setActiveGrillCategory(category.id)}>{category.label}</button>)}
           </div>
           <span className="grill-menu-count">{visibleGrillProducts.length} MENU CONCEPTS</span>
         </div>
@@ -356,7 +357,7 @@ export default function App() {
           <div className="grill-product-grid">
             {visibleGrillProducts.map((product,index) => <article className="grill-product-card" key={product.id}>
               <div className="grill-product-image"><img src={product.image} alt={product.name} loading="lazy"/><span>0{index+1}</span></div>
-              <div className="grill-product-info"><div className="grill-product-meta"><span>{product.menuGroup?.toUpperCase() || "KITCHEN"}</span><strong>{product.is_demo || product.price<=0 ? "PRICE TBC" : money(product.price)}</strong></div><h3>{product.name}</h3><p>{product.description}</p><button type="button" className="grill-add-button" disabled={product.is_demo || product.price<=0} onClick={()=>add(product)}>{product.is_demo || product.price<=0 ? "Awaiting confirmed price" : <>Add to basket <Plus size={15}/></>}</button></div>
+              <div className="grill-product-info"><div className="grill-product-meta"><span>{product.menuGroup?.toUpperCase() || "KITCHEN"}</span><strong>{product.is_demo || product.price<=0 ? "PRICE TBC" : money(product.price)}</strong></div><h3>{product.name}</h3><p>{product.description}</p><button type="button" className="grill-add-button" disabled={!product.is_demo && product.price<=0} onClick={()=>add(product)}>{product.is_demo ? <>Add to preview basket <Plus size={15}/></> : product.price<=0 ? "Awaiting confirmed price" : <>Add to basket <Plus size={15}/></>}</button></div>
             </article>)}
           </div>
         )}
