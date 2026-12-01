@@ -46,7 +46,7 @@ const contentFields = [
  ["pub","pub.drinks_image","Drinks feature image",""],
  ["pub","pub.events_title","Events feature title","Got an occasion in mind?"],
  ["pub","pub.events_description","Events feature description","Make it a TEM occasion. Tell us what you're planning and our team can help you explore the possibilities."],
- ["location","location.heading","Location heading","We'll leave a light on."],
+ ["location","location.heading","Location heading","We will leave a light on."],
  ["location","location.description","Location description","Good food, familiar faces and a place to unwind. Find your way to TEM."],
  ["location","location.background_media","Find TEM background media",""],
  ["footer","footer.tagline","Footer tagline","Good food. Good company. Good times."]
