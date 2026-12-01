@@ -286,7 +286,6 @@ export default function App() {
             <article className="bakery-scene" data-bakery-scene key={product.id}>
               <div className="bakery-scene-visual">
                 <img src={product.image} alt={product.name} loading={index === 0 ? "eager" : "lazy"} />
-                <span className="bakery-image-index">0{index + 1} / 0{bakeryProducts.length}</span>
               </div>
               <div className="bakery-scene-copy">
                 <span className="bakery-scene-kicker">THE TEM BAKERY <i>—</i> MADE FRESH</span>
