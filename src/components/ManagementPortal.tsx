@@ -95,7 +95,7 @@ export default function ManagementPortal(){
  async function bootstrapOwner(e:FormEvent){e.preventDefault();if(!supabase)return;setLoading(true);setMessage("Creating the first owner invitation…");const {data,error}=await supabase.functions.invoke("tem-owner-bootstrap",{body:{action:"claim",email:bootstrapEmail.trim(),display_name:bootstrapName.trim(),token:bootstrapToken}});setLoading(false);if(error||data?.error){setMessage(data?.error||error?.message||"Owner setup failed.");return;}setMessage(data.message||"First owner registered.");setBootstrapMode(false);setBootstrapAvailable(false);setBootstrapToken("");}
  useEffect(()=>{if(!supabase)return;let mounted=true;const client=supabase;
   const finishPasswordCallback=async()=>{
-   const tokenHash=query.get("token_hash");
+   const tokenHash=query.get("token_hash")||hashParams.get("token_hash");
    if(tokenHash&&["invite","recovery","signup"].includes(authType)){
     setPasswordSetupMode(true);setMessage("Verifying your secure TEM invitation or password link…");
     const {data,error}=await client.auth.verifyOtp({token_hash:tokenHash,type:authType as "invite"|"recovery"|"signup"});
