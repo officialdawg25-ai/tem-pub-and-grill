@@ -1602,12 +1602,11 @@
 
 
 
-/* Hero scroll sequence: keep the full-size food composition high from the outset.
-   Its 68% height is preserved; the scroll timeline then lifts it further for the panel. */
+/* Preserve the established mobile hero artwork position. */
 @media (max-width: 800px) {
   .hero-story-copy { top: 12%; }
-  .hero-products { top: 39%; width: 100%; height: 68%; }
+  .hero-products { top: 57%; width: 100%; height: 68%; }
 }
 @media (max-width: 420px) {
-  .hero-products { top: 39%; width: 100%; height: 68%; }
+  .hero-products { top: 57%; width: 100%; height: 68%; }
 }
