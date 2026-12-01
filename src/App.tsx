@@ -1,27 +1,17 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { ArrowRight, ArrowUpRight, Clock3, MapPin, Menu, Minus, Plus, ShoppingBag, Sparkles, X } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Menu, Minus, Plus, ShoppingBag, X } from "lucide-react";
 import { hasSupabaseConfig, supabase } from "./lib/supabase";
 import { demoProducts, type Product } from "./data/demo";
 import CheckoutForm from "./components/CheckoutForm";
-import ProductDetailDialog from "./components/ProductDetailDialog";
 import DemoCheckoutForm from "./components/DemoCheckoutForm";
 
 type CartLine = { product: Product; quantity: number };
-type Category = "all" | "bakery" | "kitchen" | "braai" | "tavern";
-const categories: { id: Category; label: string; number: string }[] = [
-  { id: "all", label: "Everything", number: "00" },
-  { id: "bakery", label: "TEM Bakery", number: "01" },
-  { id: "kitchen", label: "TEM Kitchen", number: "02" },
-  { id: "braai", label: "TEM Grill", number: "03" },
-];
 const money = (value: number) => new Intl.NumberFormat("en-ZA", { style: "currency", currency: "ZAR", maximumFractionDigits: 0 }).format(value);
 
 export default function App() {
   const [products, setProducts] = useState<Product[]>(demoProducts);
-  const [category, setCategory] = useState<Category>("all");
-  const [activeStore, setActiveStore] = useState<"restaurant" | null>(null);
   const [cart, setCart] = useState<CartLine[]>(() => {
     try {
       const saved = window.localStorage.getItem("tem-cart-v1");
@@ -112,52 +102,42 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    const section = document.querySelector<HTMLElement>("#experience");
-    if (!section) return;
+    const track = document.querySelector<HTMLElement>("#bakery-story");
+    if (!track) return;
+    const scenes = gsap.utils.toArray<HTMLElement>("[data-bakery-scene]", track);
+    if (!scenes.length) return;
     gsap.registerPlugin(ScrollTrigger);
-    let motion: ReturnType<typeof gsap.matchMedia> | undefined;
     const context = gsap.context(() => {
-      motion = gsap.matchMedia();
+      const motion = gsap.matchMedia();
       motion.add("(prefers-reduced-motion: no-preference)", () => {
-        const heading = gsap.timeline({
-          scrollTrigger: { trigger: section, start: "top 76%", once: true }
+        gsap.set(scenes, { autoAlpha: 0, y: 28 });
+        gsap.set(scenes[0], { autoAlpha: 1, y: 0 });
+        const story = gsap.timeline({
+          scrollTrigger: {
+            trigger: track,
+            start: "top top",
+            end: "bottom bottom",
+            scrub: 0.65,
+            invalidateOnRefresh: true,
+          },
         });
-        heading
-          .from("[data-experience-kicker]", { y: 14, autoAlpha: 0, duration: 0.55, ease: "power2.out" })
-          .from("[data-experience-heading]", { y: 34, autoAlpha: 0, duration: 0.85, ease: "power3.out" }, "-=0.18")
-          .from("[data-experience-aside]", { y: 18, autoAlpha: 0, duration: 0.65, ease: "power2.out" }, "-=0.48");
-
-        gsap.from("[data-experience-card]", {
-          y: 52, autoAlpha: 0, duration: 0.85, stagger: 0.14, ease: "power3.out",
-          scrollTrigger: { trigger: ".experience-gallery", start: "top 78%", once: true }
-        });
-
-        gsap.utils.toArray<HTMLElement>("[data-experience-card]").forEach((card) => {
-          const photo = card.querySelector<HTMLElement>("[data-experience-image]");
-          if (photo) gsap.fromTo(photo, { scale: 1.1, yPercent: -2 }, {
-            scale: 1, yPercent: 2, ease: "none",
-            scrollTrigger: { trigger: card, start: "top bottom", end: "bottom top", scrub: 0.9 }
-          });
+        scenes.forEach((scene, index) => {
+          if (index > 0) {
+            story.to(scene, { autoAlpha: 1, y: 0, duration: 0.55, ease: "power2.out" }, index);
+          }
+          if (index < scenes.length - 1) {
+            story.to(scene, { autoAlpha: 0, y: -22, duration: 0.45, ease: "power2.inOut" }, index + 0.58);
+          }
         });
       });
-    }, section);
-    return () => { motion?.revert(); context.revert(); };
+      ScrollTrigger.refresh();
+    }, track);
+    return () => context.revert();
   }, []);
 
   useEffect(() => {
     try { window.localStorage.setItem("tem-cart-v1", JSON.stringify(cart)); } catch { /* Storage may be unavailable; cart remains usable in memory. */ }
   }, [cart]);
-
-  useEffect(() => {
-    const handlePopState = () => setActiveStore(window.history.state?.temStore ?? null);
-    window.addEventListener("popstate", handlePopState);
-    return () => window.removeEventListener("popstate", handlePopState);
-  }, []);
-
-  function openStore(store: "restaurant") {
-    window.history.pushState({ ...(window.history.state || {}), temStore: store }, "", "#store-" + store);
-    setActiveStore(store);
-  }
 
   useEffect(() => {
     let active = true;
@@ -184,7 +164,10 @@ export default function App() {
     return () => { active = false; };
   }, []);
 
-  const filtered = useMemo(() => category === "all" ? products : products.filter(p => p.category === category), [category, products]);
+  const bakeryProducts = useMemo(() => {
+    const publishedBakery = products.filter(product => product.category === "bakery");
+    return publishedBakery.length ? publishedBakery : demoProducts.filter(product => product.category === "bakery");
+  }, [products]);
   const itemCount = cart.reduce((sum, line) => sum + line.quantity, 0);
   const subtotal = cart.reduce((sum, line) => sum + line.product.price * line.quantity, 0);
   const isPreviewBasket = cart.some(line => line.product.is_demo) || !settings?.orders_enabled || (!settings?.collection_enabled && !settings?.delivery_enabled);
@@ -208,10 +191,8 @@ export default function App() {
       <header className="site-header">
         <a className="wordmark" href="#" aria-label="TEM home">TEM<span className="wordmark-period">.</span><small>PUB & GRILL</small></a>
         <nav className={mobileOpen ? "main-nav is-open" : "main-nav"}>
-          <a href="#experience" onClick={() => setMobileOpen(false)}>The experience</a>
-          <a href="#menu" onClick={() => setMobileOpen(false)}>Menu</a>
-          <a href="#story" onClick={() => setMobileOpen(false)}>Our story</a>
-          <a href="#visit" onClick={() => setMobileOpen(false)}>Find us</a>
+          <a href="#bakery-story" onClick={() => setMobileOpen(false)}>The Bakery</a>
+          <a href="#bakery-collection" onClick={() => setMobileOpen(false)}>All bakery products</a>
         </nav>
         <div className="header-actions">
           <button className="bag-button" onClick={() => setCartOpen(true)} aria-label="Open basket"><ShoppingBag size={17}/><span>Basket</span><b>{itemCount}</b></button>
@@ -228,44 +209,79 @@ export default function App() {
 <div className="hero-side-note">A LOCAL FAVOURITE IN THE MAKING <span>—</span> TEM PUB &amp; GRILL</div><div className="hero-bottom"><span>01 / TEM</span><span>GOOD FOOD · GOOD COMPANY</span><span>KEEP SCROLLING ↓</span></div>
 </section></div>
 
-      <section className="intro-section" id="experience">
-        <div className="section-kicker experience-kicker" data-experience-kicker>01 — THE TEM EXPERIENCE</div>
-        <div className="experience-heading">
-          <h2 data-experience-heading>One place.<br/><em>Many reasons</em><br/>to stay.</h2>
-          <div className="experience-aside" data-experience-aside>
-            <span>THREE WAYS TO EXPERIENCE TEM</span>
-            <div className="experience-aside-rule" />
-            <p>Bakery <i>／</i> Kitchen <i>／</i> Tavern</p>
+      <section className="bakery-story-track" id="bakery-story" aria-label="TEM Bakery product story">
+        <div className="bakery-story-stage">
+          <div className="bakery-story-brand">
+            <span>02 / TEM DEPARTMENTS</span>
+            <span>THE BAKERY</span>
           </div>
-        </div>
-        <div className="restaurant-discovery-grid">
-          <button data-experience-card className="restaurant-discovery-card" onClick={() => openStore("restaurant")} aria-label="Explore TEM Pub and Grill restaurant">
-            <div className="restaurant-discovery-photo" data-experience-image />
-            <div className="restaurant-discovery-copy">
-              <span className="restaurant-discovery-kicker">FEATURED RESTAURANT · 01</span>
-              <h3>TEM <em>Pub &amp; Grill</em></h3>
-              <p>One destination for the bakery, kitchen, grill and the tavern atmosphere.</p><span className="restaurant-discovery-location">{settings?.address || "Location details to be confirmed"}</span>
-              <div className="restaurant-discovery-meta">
-                <span>BAKERY</span><span>KITCHEN</span><span>GRILL</span><span>TAVERN</span>
+          {bakeryProducts.map((product, index) => (
+            <article className="bakery-scene" data-bakery-scene key={product.id}>
+              <div className="bakery-scene-visual">
+                <img src={product.image} alt={product.name} loading={index === 0 ? "eager" : "lazy"} />
+                <span className="bakery-image-index">0{index + 1} / 0{bakeryProducts.length}</span>
               </div>
-              <div className="restaurant-discovery-enter"><b>Explore the restaurant</b><i><ArrowUpRight/></i></div>
-            </div>
-          </button>
+              <div className="bakery-scene-copy">
+                <span className="bakery-scene-kicker">TEM BAKERY <i>—</i> FRESHLY MADE</span>
+                <span className="bakery-scene-number">0{index + 1}</span>
+                <h2>{product.name}</h2>
+                <p>{product.description}</p>
+                <div className="bakery-product-detail">
+                  <span>{product.id.includes("scones") || product.id.includes("white-bread") || product.id.includes("brown-bread") ? "PACK OF FIVE" : product.id.includes("yellow-bread") ? "LOAF" : "BAKERY FAVOURITE"}</span>
+                  <strong>{product.price > 0 ? money(product.price) : "PRICE TO BE CONFIRMED"}</strong>
+                </div>
+                <button className="bakery-add-button" type="button" disabled={product.price <= 0} onClick={() => add(product)}>
+                  {product.price > 0 ? <>Add to basket <Plus size={16}/></> : <>Availability &amp; price to be confirmed</>}
+                </button>
+              </div>
+            </article>
+          ))}
+          <div className="bakery-story-progress"><span>SCROLL TO EXPLORE</span><i/></div>
         </div>
-        {activeStore && <Storefront products={products} liveCatalogue={liveCatalogue} menuLoading={menuLoading} settings={settings} onClose={() => window.history.back()} onAdd={add} money={money} />}
       </section>
 
-      <section className="menu-section" id="menu">
-        <div className="menu-heading"><div><div className="section-kicker">02 — SOMETHING FOR THE TABLE</div><h2>Made to be<br/><em>remembered.</em></h2></div><p>Take a look at what a TEM menu could feel like. The owner will supply the final menu, prices and availability before launch.</p></div>
-        <div className="menu-controls"><div className="category-tabs">{categories.map(c => <button key={c.id} className={category === c.id ? "category-tab active" : "category-tab"} onClick={() => setCategory(c.id)}><span>{c.number}</span>{c.label}</button>)}</div><span className="menu-count">{menuLoading ? "LOADING MENU" : filtered.length.toString().padStart(2,"0") + " ITEMS"}</span></div>
-        {!liveCatalogue && <div className="demo-notice"><Sparkles size={15}/><span>CONCEPT MENU — names, images and prices are illustrative, not confirmed TEM offerings.</span></div>}
-        <div className="product-grid">{filtered.map((product,index) => <article className="product-card" key={product.id}><div className="product-photo"><img src={product.image} alt="" loading="lazy"/><span className="product-number">0{index+1}</span><button className="add-product" onClick={() => add(product)} aria-label={"Add " + product.name + " to basket"}><Plus size={18}/></button></div><div className="product-meta"><span>{product.category.toUpperCase()}</span><span>{product.is_demo ? "DEMO ITEM" : "TEM MENU"}</span></div><div className="product-title-row"><h3>{product.name}</h3><strong>{money(product.price)}</strong></div><p>{product.description}</p></article>)}</div>
-        <div className="menu-footnote">{liveCatalogue ? "Live menu supplied by TEM · prices shown in South African rand." : "Illustrative pricing in South African rand · final details subject to owner approval."}</div>
+      <section className="bakery-collection" id="bakery-collection">
+        <div className="bakery-collection-heading">
+          <div>
+            <span className="section-kicker">THE TEM BAKERY COLLECTION</span>
+            <h2>Good things,<br/><em>freshly made.</em></h2>
+          </div>
+          <p>Explore the bakery selection in one place. Choose a favourite, see its pack size and add available products to your basket.</p>
+        </div>
+        {!liveCatalogue && <p className="bakery-demo-note">DEMO CATALOGUE · Confirmed prices supplied so far are shown. Muffin pricing is still to be confirmed.</p>}
+        {menuLoading ? <div className="bakery-loading" role="status">Preparing the bakery collection…</div> : (
+          <div className="bakery-product-grid">
+            {bakeryProducts.map((product, index) => (
+              <article className="bakery-product-card" key={product.id}>
+                <div className="bakery-card-image">
+                  <img src={product.image} alt={product.name} loading="lazy"/>
+                  <span>0{index + 1}</span>
+                </div>
+                <div className="bakery-card-meta"><span>BAKERY</span><span>{product.id.includes("scones") || product.id.includes("white-bread") || product.id.includes("brown-bread") ? "5 PER PACK" : product.id.includes("yellow-bread") ? "LOAF" : "PRICE TBC"}</span></div>
+                <div className="bakery-card-title"><h3>{product.name}</h3><strong>{product.price > 0 ? money(product.price) : "TBC"}</strong></div>
+                <p>{product.description}</p>
+                <button type="button" className="bakery-card-add" disabled={product.price <= 0} onClick={() => add(product)}>
+                  {product.price > 0 ? <>Add to basket <Plus size={15}/></> : "Price to be confirmed"}
+                </button>
+              </article>
+            ))}
+          </div>
+        )}
+        <div className="bakery-collection-foot">
+          <span>TEM. PUB &amp; GRILL</span>
+          <span>{bakeryProducts.length} BAKERY PRODUCTS <i>·</i> PRICES IN ZAR</span>
+        </div>
       </section>
 
-      <section className="quote-section" id="story"><div className="quote-mark">“</div><p>It's never just about what's on the plate. It's about who you're sharing it with.</p><span>THE TEM WAY OF THINKING</span></section>
-      <section className="visit-section" id="visit"><div className="visit-copy"><div className="section-kicker light">03 — YOUR TABLE IS WAITING</div><h2>Make yourself<br/><em>at home.</em></h2><p>Whether you're stopping by for a bite, picking up something freshly made or planning a get-together, we'd love to welcome you.</p><div className="visit-details"><div><MapPin/><span><b>Find TEM</b><small>{settings?.address || "Location details to be confirmed by the owner"}</small></span></div><div><Clock3/><span><b>Opening hours</b><small>Hours to be confirmed</small></span></div></div><a className="button button-ivory" href={settings?.whatsapp_number ? "https://wa.me/" + String(settings.whatsapp_number).replace(/[^0-9]/g,"") : "#"}>Enquire about TEM <ArrowUpRight size={16}/></a><small className="contact-note">Contact details will be connected after owner verification.</small></div><div className="visit-image"><div className="visit-image-overlay"><span>GOOD FOOD</span><span>GOOD COMPANY</span><span>GOOD TIMES</span></div></div></section>
-      <footer className="site-footer"><a className="wordmark footer-mark" href="#">TEM<span className="wordmark-period">.</span><small>PUB & GRILL</small></a><p>More than a Tavern.</p><div className="footer-bottom"><span>© {new Date().getFullYear()} TEM PUB & GRILL</span><span>AN EXPERIENCE BY NOCTRA HOURS</span><a href="/manage">OWNER ACCESS <ArrowUpRight size={12}/></a></div></footer>
+      <footer className="site-footer bakery-footer">
+        <a className="wordmark footer-mark" href="#">TEM<span className="wordmark-period">.</span><small>PUB &amp; GRILL</small></a>
+        <p>Good food. Good company.</p>
+        <div className="footer-bottom">
+          <span>© {new Date().getFullYear()} TEM PUB &amp; GRILL</span>
+          <span>{settings?.address || "A TEM experience"}</span>
+          <a href="/manage">OWNER ACCESS <ArrowUpRight size={12}/></a>
+        </div>
+      </footer>
 
       {itemCount > 0 && !cartOpen && <button className="mobile-cart-summary" onClick={() => setCartOpen(true)} aria-label={"Open basket with " + itemCount + " items"}><span><ShoppingBag size={17}/><b>{itemCount} {itemCount === 1 ? "item" : "items"}</b></span><strong>{money(subtotal)}</strong><ArrowRight size={17}/></button>}
       {cartOpen && <div className="drawer-backdrop" onMouseDown={e => {if(e.target===e.currentTarget)setCartOpen(false);}}><aside className="cart-drawer"><div className="drawer-head"><div><span className="section-kicker">YOUR SELECTION</span><h2>The basket <em>({itemCount})</em></h2></div><button className="icon-button" onClick={() => setCartOpen(false)} aria-label="Close basket"><X/></button></div>
@@ -275,61 +291,6 @@ export default function App() {
   );
 }
 
-
-function Storefront({products,liveCatalogue,menuLoading,settings,onClose,onAdd,money}:{products:Product[];liveCatalogue:boolean;menuLoading:boolean;settings:any;onClose:()=>void;onAdd:(product:Product,quantity?:number)=>void;money:(value:number)=>string}) {
-  const [aisle,setAisle]=useState("all");
-  const [selectedProduct,setSelectedProduct]=useState<Product|null>(null);
-  const departments=[
-    {id:"all",label:"Everything"},
-    {id:"bakery",label:"Bakery"},
-    {id:"kitchen",label:"Kitchen"},
-    {id:"braai",label:"Grill"},
-  ];
-  const visible=aisle==="all"?products.filter(p=>p.category!=="tavern"):products.filter(p=>p.category===aisle);
-  const address=settings?.address || "Location details to be confirmed";
-  const contact=settings?.phone || settings?.whatsapp_number || "";
-  const hoursLabel=settings?.opening_hours && Object.keys(settings.opening_hours).length
-    ? Object.entries(settings.opening_hours).map(([day,hours]) => {
-        if(typeof hours==="string") return day+": "+hours;
-        if(hours && typeof hours==="object") {
-          const value=hours as Record<string,unknown>;
-          const range=[value.open,value.close].filter(Boolean).join("–");
-          return day+": "+(range || "Hours to be confirmed");
-        }
-        return day+": Hours to be confirmed";
-      }).join(" · ")
-    : "To be confirmed";
-  const hasOrdering=Boolean(settings?.orders_enabled && (settings?.collection_enabled || settings?.delivery_enabled));
-  return <section className="storefront-interior" role="dialog" aria-modal="true" aria-label="TEM Pub and Grill restaurant">
-    <div className="storefront-topbar"><button onClick={onClose} className="store-back"><ArrowRight size={15}/> BACK TO DISCOVERY</button><span>TEM <i>/</i> PUB &amp; GRILL</span><span className="store-open-label"><b/> RESTAURANT STOREFRONT</span></div>
-    <div className="store-interior-hero store-interior-restaurant" style={{backgroundImage:"linear-gradient(90deg,rgba(20,17,14,.86),rgba(20,17,14,.18)),url(https://images.unsplash.com/photo-1514933651103-005eec06c04b?auto=format&fit=crop&w=1800&q=90)"}}>
-      <div className="store-interior-copy"><span className="store-interior-kicker">THE TEM EXPERIENCE</span><h2>TEM <em>Pub &amp; Grill</em></h2><p className="store-interior-subtitle">One place. Many reasons to stay.</p><p>Explore the bakery counter, kitchen favourites and grill selection, all within one TEM experience.</p><span className="store-door-label">WELCOME IN <span>↓</span></span></div>
-      <div className="store-interior-side">GOOD FOOD <i>—</i> GOOD COMPANY <i>—</i> GOOD TIMES</div>
-    </div>
-    <div className="store-identity-strip">
-      <div><span className="section-kicker">FIND TEM</span><b>{address}</b></div>
-      <div><span className="section-kicker">OPENING HOURS</span><b>{hoursLabel}</b></div>
-      <div><span className="section-kicker">ORDERING</span><b>{hasOrdering ? "Online ordering available" : "Ordering options awaiting confirmation"}</b></div>
-      {contact && <div><span className="section-kicker">CONTACT</span><b>{contact}</b></div>}
-    </div>
-    <div className="store-catalogue">
-      <div className="store-section-heading"><div><span className="section-kicker">THE TEM MENU</span><h3>Find your <em>favourite.</em></h3></div><p>Browse the published selection. Product details, prices and availability are supplied through TEM's catalogue.</p></div>
-      <div className="store-aisles" role="tablist" aria-label="Menu departments">{departments.map(d=><button type="button" role="tab" aria-selected={aisle===d.id} key={d.id} className={aisle===d.id?"active":""} onClick={()=>setAisle(d.id)}>{d.label}</button>)}</div>
-      {!liveCatalogue&&<div className="demo-notice"><Sparkles size={15}/> CONCEPT CATALOGUE — illustrative goods, imagery and prices only.</div>}
-      {menuLoading?<div className="store-empty" role="status">Preparing the menu…</div>:visible.length?<div className="store-product-grid">{visible.map((p,i)=><article className="store-product" key={p.id}>
-        <button type="button" className="store-product-open" onClick={()=>setSelectedProduct(p)} aria-label={"View details for "+p.name}>
-          <div className="store-product-image"><img src={p.image} alt={p.name} loading="lazy"/><span>{String(i+1).padStart(2,"0")}</span><i>VIEW DETAILS</i></div>
-          <div className="store-product-meta"><span>{p.category==="braai"?"THE GRILL":p.category.toUpperCase()}</span><span>{p.is_demo?"CONCEPT ITEM":"TEM CATALOGUE"}</span></div>
-          <div className="store-product-title"><h4>{p.name}</h4><b>{money(p.price)}</b></div><p>{p.description}</p>
-        </button>
-        <button className="store-product-add" type="button" onClick={()=>setSelectedProduct(p)} aria-label={"Choose "+p.name+" and add to basket"}><Plus size={17}/> Add to basket</button>
-      </article>)}</div>:<div className="store-empty"><span>THE MENU IS BEING PREPARED</span><h4>Good things are on their way.</h4><p>{aisle==="all"?"TEM's verified menu will appear here once the owner supplies the final catalogue.":"No published products are currently available in this department."}</p></div>}
-      <div className="store-endnote">TEM PUB &amp; GRILL <span>·</span> {visible.length} {visible.length===1?"ITEM":"ITEMS"} <span>·</span> PRICES IN ZAR</div>
-    </div>
-    <div className="store-identity-footer"><span>TEM. PUB &amp; GRILL</span><span>GOOD FOOD. GOOD COMPANY. GOOD TIMES.</span><button onClick={onClose}>RETURN TO TEM <ArrowUpRight size={14}/></button></div>
-    {selectedProduct && <ProductDetailDialog product={selectedProduct} money={money} onClose={()=>setSelectedProduct(null)} onAdd={(product,quantity)=>{onAdd(product,quantity);setSelectedProduct(null);}} />}
-  </section>;
-}
 
 function ManagementPortal() {
   const [email,setEmail]=useState("");
