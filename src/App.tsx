@@ -375,7 +375,7 @@ export default function App() {
       </section>
 
       <section className="bakery-transition" style={{display:sectionVisible("bakery-transition")?"":"none"}} aria-label="A cinematic transition from the grill into the bakery">
-        <div className="bakery-transition-stage">
+        <div className="bakery-transition-stage" style={siteContent["bakery.transition_heading"]?.media_url?{backgroundImage:"url("+siteContent["bakery.transition_heading"].media_url+")"}:undefined}>
           <div className="bakery-transition-copy">
             <span>02 / A CHANGE OF CRAFT</span>
             <h2>{copy("bakery.transition_heading","From the fire. Into the flour.")}</h2>
@@ -455,7 +455,7 @@ export default function App() {
       </section>
 
       <section className="pub-transition" style={{display:sectionVisible("pub-transition")?"":"none"}} id="pub-transition" aria-label="A toast into TEM Pub">
-        <div className="pub-transition-stage">
+        <div className="pub-transition-stage" style={siteContent["pub.intro_heading"]?.media_url?{backgroundImage:"url("+siteContent["pub.intro_heading"].media_url+")"}:undefined}>
           <div className="pub-drop-camera">
             <div className="pub-toast-scene" aria-hidden="true">
               <div className="pub-atmosphere-light"/>
