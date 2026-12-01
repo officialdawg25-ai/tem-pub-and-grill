@@ -1649,14 +1649,15 @@
 }
 
 
-/* Keep the hero menu panel precisely centred on narrow screens. */
+/* Centre the hero menu panel using equal insets, independent of GSAP transforms. */
 @media(max-width:800px){
   .hero-price-reveal{
-    left:50%;
-    right:auto;
-    width:calc(100% - 28px);
+    left:14px;
+    right:14px;
+    width:auto;
     max-width:520px;
     box-sizing:border-box;
-    translate:-50% 0;
+    translate:none;
+    transform:translateY(24px);
   }
 }
