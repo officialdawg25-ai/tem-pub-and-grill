@@ -359,3 +359,102 @@
 .demo-checkout-reviewed h3{font-family:var(--serif);font-size:25px;font-weight:500;margin:0}
 .demo-checkout-reviewed h3 em{color:var(--copper)}
 .demo-checkout-reviewed p{font-size:10px;line-height:1.8;color:#81766b;margin:0 0 5px}
+
+
+/* TEM Bakery department — cinematic product story and complete collection */
+.site-header .main-nav{gap:clamp(18px,3vw,37px)}
+.bakery-story-track{position:relative;height:510svh;min-height:3300px;background:#211b15;color:#f4eee5;isolation:isolate}
+.bakery-story-stage{position:sticky;top:0;height:100svh;min-height:620px;overflow:hidden;background:radial-gradient(ellipse at 72% 48%,rgba(180,112,55,.19),transparent 43%),linear-gradient(115deg,#211b15,#3a291d 58%,#211b15)}
+.bakery-story-stage:before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.24;background:linear-gradient(90deg,transparent 49.9%,rgba(231,195,155,.15) 50%,transparent 50.1%),repeating-linear-gradient(0deg,transparent 0 89px,rgba(255,255,255,.025) 90px)}
+.bakery-story-brand{position:absolute;z-index:4;top:34px;left:7.2%;right:7.2%;display:flex;justify-content:space-between;color:#d4b99e;font-size:8px;letter-spacing:.22em}
+.bakery-scene{position:absolute;inset:0;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(320px,.75fr);align-items:center;gap:clamp(36px,7vw,110px);padding:90px 10% 76px;visibility:hidden;opacity:0;will-change:transform,opacity}
+.bakery-scene:first-of-type{visibility:visible;opacity:1}
+.bakery-scene-visual{height:min(68vh,650px);min-height:350px;position:relative;overflow:hidden;background:#493426;box-shadow:0 28px 90px rgba(0,0,0,.24)}
+.bakery-scene-visual:after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(25,17,12,.28),transparent 40%),linear-gradient(90deg,rgba(25,17,12,.12),transparent 40%)}
+.bakery-scene-visual img{width:100%;height:100%;object-fit:cover;display:block;transform:scale(1.025)}
+.bakery-image-index{position:absolute;z-index:2;left:22px;bottom:20px;color:#fff;font-size:8px;letter-spacing:.2em}
+.bakery-scene-copy{max-width:500px;padding:12px 0}
+.bakery-scene-kicker{display:flex;align-items:center;gap:10px;color:#d5ae84;font-size:8px;letter-spacing:.22em}
+.bakery-scene-kicker i{font-style:normal;color:#8e6a4b}
+.bakery-scene-number{display:block;margin-top:42px;color:#a88a6e;font-family:Arial,Helvetica,sans-serif;font-size:10px;letter-spacing:.2em}
+.bakery-scene-copy h2{margin:14px 0 18px;font-family:Arial,Helvetica,sans-serif;font-size:clamp(42px,5.5vw,78px);line-height:.98;letter-spacing:-.065em;font-weight:500;color:#f4eee5}
+.bakery-scene-copy>p{max-width:390px;margin:0;color:#d0c0ae;font-size:12px;line-height:1.95}
+.bakery-product-detail{display:flex;align-items:center;justify-content:space-between;gap:20px;margin-top:34px;padding:17px 0;border-top:1px solid rgba(240,220,199,.24);border-bottom:1px solid rgba(240,220,199,.24)}
+.bakery-product-detail span{font-size:8px;letter-spacing:.18em;color:#c1a58a}
+.bakery-product-detail strong{font-size:18px;font-weight:500;color:#e4bd94}
+.bakery-add-button{display:flex;align-items:center;justify-content:space-between;gap:20px;width:100%;max-width:290px;margin-top:22px;padding:14px 16px;border:1px solid rgba(231,205,178,.55);background:transparent;color:#f4eee5;font-size:10px;letter-spacing:.04em;transition:background .25s,color .25s,border-color .25s}
+.bakery-add-button:not(:disabled):hover{background:#d2a77e;border-color:#d2a77e;color:#211b15}
+.bakery-add-button:disabled{cursor:not-allowed;border-color:rgba(231,205,178,.2);color:#aa9886}
+.bakery-story-progress{position:absolute;z-index:5;left:7.2%;right:7.2%;bottom:24px;display:flex;align-items:center;gap:18px;color:#bda58e;font-size:7px;letter-spacing:.2em}
+.bakery-story-progress i{height:1px;flex:1;background:linear-gradient(90deg,#c9986d,rgba(201,152,109,.12))}
+.bakery-collection{padding:clamp(80px,10vw,140px) 9.5% 70px;background:#f2ece3;color:#24211e}
+.bakery-collection-heading{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,.55fr);align-items:end;gap:60px;padding-bottom:42px;border-bottom:1px solid rgba(36,33,30,.16)}
+.bakery-collection-heading h2{margin:22px 0 0;font-family:Arial,Helvetica,sans-serif;font-size:clamp(55px,7vw,96px);font-weight:500;line-height:.94;letter-spacing:-.07em}
+.bakery-collection-heading h2 em{font-style:normal;color:#b77c47}
+.bakery-collection-heading>p{max-width:350px;margin:0 0 6px;color:#766b60;font-size:11px;line-height:1.9}
+.bakery-demo-note{margin:22px 0 0;color:#92714f;font-size:8px;letter-spacing:.12em;line-height:1.7}
+.bakery-loading{padding:70px 0;text-align:center;color:#86786a;font-size:11px}
+.bakery-product-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:42px 18px;padding-top:42px}
+.bakery-product-card{min-width:0}
+.bakery-card-image{position:relative;height:clamp(210px,25vw,340px);overflow:hidden;background:#dfd2c2}
+.bakery-card-image img{width:100%;height:100%;display:block;object-fit:cover;transition:transform .7s cubic-bezier(.2,.7,.2,1)}
+.bakery-product-card:hover .bakery-card-image img{transform:scale(1.045)}
+.bakery-card-image>span{position:absolute;left:15px;top:15px;color:white;font-size:8px;letter-spacing:.16em;text-shadow:0 1px 8px #0008}
+.bakery-card-meta{display:flex;justify-content:space-between;gap:8px;margin-top:17px;color:#987f68;font-size:7px;letter-spacing:.16em}
+.bakery-card-title{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-top:10px}
+.bakery-card-title h3{margin:0;font-size:clamp(16px,1.7vw,21px);font-weight:500;letter-spacing:-.035em}
+.bakery-card-title strong{white-space:nowrap;font-size:12px;font-weight:600}
+.bakery-product-card>p{max-width:340px;margin:9px 0 0;color:#81766b;font-size:10px;line-height:1.8}
+.bakery-card-add{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;margin-top:17px;padding:12px 0;border:0;border-top:1px solid rgba(36,33,30,.18);background:none;color:#24211e;text-align:left;font-size:9px;letter-spacing:.05em}
+.bakery-card-add:not(:disabled):hover{color:#a66e3e}
+.bakery-card-add:disabled{color:#9c9185;cursor:not-allowed}
+.bakery-collection-foot{display:flex;justify-content:space-between;gap:20px;margin-top:75px;padding-top:19px;border-top:1px solid rgba(36,33,30,.16);color:#8a7c6e;font-size:7px;letter-spacing:.18em}
+.bakery-collection-foot i{font-style:normal;color:#b77c47;padding:0 5px}
+.bakery-footer{margin-top:0}
+@media(max-width:850px){
+ .bakery-story-track{height:500svh;min-height:3000px}
+ .bakery-scene{grid-template-columns:minmax(0,1fr) minmax(0,.9fr);gap:28px;padding-left:7%;padding-right:7%}
+ .bakery-scene-visual{height:58vh;min-height:300px}
+ .bakery-scene-copy h2{font-size:clamp(38px,6vw,58px)}
+ .bakery-scene-number{margin-top:26px}
+ .bakery-collection{padding-left:7%;padding-right:7%}
+ .bakery-product-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:34px 15px}
+}
+@media(max-width:600px){
+ .bakery-story-track{height:470svh;min-height:2750px}
+ .bakery-story-stage{min-height:620px}
+ .bakery-story-brand{top:22px;left:6%;right:6%;font-size:6px;letter-spacing:.16em}
+ .bakery-scene{grid-template-columns:1fr;grid-template-rows:minmax(0,43vh) auto;align-content:center;gap:20px;padding:70px 7% 60px}
+ .bakery-scene-visual{height:43vh;min-height:235px;max-height:390px}
+ .bakery-scene-copy{padding:0}
+ .bakery-scene-kicker{font-size:7px}
+ .bakery-scene-number{margin-top:15px;font-size:8px}
+ .bakery-scene-copy h2{font-size:clamp(35px,10vw,48px);margin:8px 0 10px}
+ .bakery-scene-copy>p{font-size:10px;line-height:1.65}
+ .bakery-product-detail{margin-top:15px;padding:11px 0}
+ .bakery-product-detail strong{font-size:15px}
+ .bakery-add-button{margin-top:12px;padding:11px 13px;font-size:9px}
+ .bakery-story-progress{left:7%;right:7%;bottom:13px;font-size:6px}
+ .bakery-collection{padding:76px 7% 42px}
+ .bakery-collection-heading{grid-template-columns:1fr;gap:22px;padding-bottom:28px}
+ .bakery-collection-heading h2{font-size:clamp(49px,13vw,67px);margin-top:16px}
+ .bakery-collection-heading>p{font-size:10px}
+ .bakery-product-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 11px;padding-top:28px}
+ .bakery-card-image{height:190px}
+ .bakery-card-meta{font-size:6px;letter-spacing:.1em}
+ .bakery-card-title{display:block}
+ .bakery-card-title h3{font-size:16px}
+ .bakery-card-title strong{display:block;margin-top:6px;font-size:11px}
+ .bakery-product-card>p{font-size:9px}
+ .bakery-card-add{font-size:8px}
+ .bakery-collection-foot{margin-top:48px;flex-wrap:wrap;font-size:6px}
+ .bakery-footer .footer-bottom{gap:12px;flex-wrap:wrap}
+}
+@media(prefers-reduced-motion:reduce){
+ .bakery-scene{visibility:visible;opacity:1;position:relative;transform:none!important}
+ .bakery-story-track{height:auto;min-height:0}
+ .bakery-story-stage{position:relative;height:auto;min-height:0;padding:70px 0 40px;overflow:visible}
+ .bakery-scene{display:grid;inset:auto;grid-template-columns:1fr;gap:20px;padding:30px 7%}
+ .bakery-scene-visual{height:300px}
+ .bakery-story-progress{display:none}
+}
