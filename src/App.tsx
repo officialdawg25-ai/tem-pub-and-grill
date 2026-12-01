@@ -431,9 +431,7 @@ export default function App() {
               <p>Bring your people. Find your corner. Stay for another story.</p>
             </div>
           </div>
-          <div className="pub-transition-footer"><span>TEM PUB &amp; GRILL</span><span>THE PUB — GOOD COMPANY</span><span>COME ON IN ↓</span></div>
-        </div>
-        <div className="pub-feature-grid pub-transition-features" aria-label="Three ways to enjoy TEM Pub and Grill">
+          <div className="pub-feature-grid pub-transition-features" aria-label="Three ways to enjoy TEM Pub and Grill">
           <article className="pub-feature pub-feature-pool">
             <img src="https://images.pexels.com/photos/7403848/pexels-photo-7403848.jpeg?auto=compress&cs=tinysrgb&w=1600" alt="Friends playing billiards around a pool table with cues and balls" loading="lazy"/>
             <div>
@@ -464,6 +462,8 @@ export default function App() {
               </div>
             </div>
           </article>
+        </div>
+          <div className="pub-transition-footer"><span>TEM PUB &amp; GRILL</span><span>THE PUB — GOOD COMPANY</span><span>COME ON IN ↓</span></div>
         </div>
       </section>
 
