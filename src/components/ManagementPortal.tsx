@@ -93,19 +93,19 @@ export default function ManagementPortal(){
 
  useEffect(()=>{if(!supabase||portal!=="admin"||user)return;let active=true;void supabase.functions.invoke("tem-owner-bootstrap",{body:{action:"status"}}).then(({data,error})=>{if(active&&!error&&data){setBootstrapAvailable(Boolean(data.available));setBootstrapConfigured(Boolean(data.token_configured));}});return()=>{active=false;};},[portal,user]);
  async function bootstrapOwner(e:FormEvent){e.preventDefault();if(!supabase)return;setLoading(true);setMessage("Creating the first owner invitation…");const {data,error}=await supabase.functions.invoke("tem-owner-bootstrap",{body:{action:"claim",email:bootstrapEmail.trim(),display_name:bootstrapName.trim(),token:bootstrapToken}});setLoading(false);if(error||data?.error){setMessage(data?.error||error?.message||"Owner setup failed.");return;}setMessage(data.message||"First owner registered.");setBootstrapMode(false);setBootstrapAvailable(false);setBootstrapToken("");}
- useEffect(()=>{if(!supabase)return;let mounted=true;
+ useEffect(()=>{if(!supabase)return;let mounted=true;const client=supabase;
   const finishPasswordCallback=async()=>{
    const tokenHash=query.get("token_hash");
    if(tokenHash&&["invite","recovery","signup"].includes(authType)){
     setPasswordSetupMode(true);setMessage("Verifying your secure TEM invitation or password link…");
-    const {data,error}=await supabase.auth.verifyOtp({token_hash:tokenHash,type:authType as "invite"|"recovery"|"signup"});
+    const {data,error}=await client.auth.verifyOtp({token_hash:tokenHash,type:authType as "invite"|"recovery"|"signup"});
     if(!mounted)return;
     if(error||!data.user){setMessage("This TEM link is invalid, expired or already used. Request a fresh invitation or password link, then open the newest email.");return;}
     setUser(data.user);setPasswordSetupMode(true);
     window.history.replaceState({}, "",portal==="staff"?"/set-password?portal=staff":"/set-password?portal=admin");
     return;
    }
-   const {data,error}=await supabase.auth.getSession();
+   const {data,error}=await client.auth.getSession();
    if(!mounted)return;
    if(data.session){
     if(isPasswordSetupPath){setUser(data.session.user);setPasswordSetupMode(true);setMessage("Your link is verified. Create and confirm your TEM password to continue.");}
