@@ -1594,3 +1594,5 @@
 .bakery-collection.tem-has-background .bakery-card-add:disabled{color:#a99b8c}
 .bakery-collection.tem-has-background .bakery-collection-foot{border-color:rgba(255,255,255,.2)}
 @media(prefers-reduced-motion:reduce){.tem-section-background-media video{display:none}}
+
+.tem-staff-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}.tem-staff-actions button{white-space:nowrap}.tem-login-form .tem-text-button{justify-self:start;text-align:left;padding:4px 0;background:transparent;border:0;color:#9a8068;font-size:13px;cursor:pointer}.tem-login-form .tem-text-button:hover{text-decoration:underline}
