@@ -70,7 +70,14 @@ export default function App() {
       gsap.set([cola, bread, chipsFilm, price, bgCola, bgBread, ...lines], { autoAlpha: 0 });
       gsap.set(cola, { x: 80, y: 0, scale: .82, rotate: 8 });
       gsap.set(bread, { x: 360, y: 0, scale: .78, rotate: 14 });
-      gsap.set(chipsFilm, { currentTime: 0 });
+      // Do not seek a video before metadata is available; some mobile browsers throw
+      // InvalidStateError here and can interrupt the entire app's startup effects.
+      const resetHeroVideo = () => {
+        if (chipsFilm.readyState < 1) return;
+        try { chipsFilm.currentTime = 0; } catch { /* Browser is not ready to seek yet. */ }
+      };
+      if (chipsFilm.readyState >= 1) resetHeroVideo();
+      else chipsFilm.addEventListener("loadedmetadata", resetHeroVideo, { once: true });
       const refreshHeroOnMetadata = () => ScrollTrigger.refresh();
       chipsFilm.addEventListener("loadedmetadata", refreshHeroOnMetadata, { once: true });
       gsap.set(lines, { y: 12 });
