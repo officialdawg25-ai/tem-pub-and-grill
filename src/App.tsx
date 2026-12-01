@@ -166,7 +166,8 @@ export default function App() {
     const glasses = section?.querySelectorAll<HTMLElement>(".pub-glass");
     const drop = section?.querySelector<HTMLElement>(".pub-drop");
     const glow = section?.querySelector<HTMLElement>(".pub-drop-glow");
-    if (!section || !scene || !glasses || glasses.length < 2 || !drop || !glow) return;
+    const features = section?.querySelector<HTMLElement>(".pub-transition-features");
+    if (!section || !scene || !glasses || glasses.length < 2 || !drop || !glow || !features) return;
     gsap.registerPlugin(ScrollTrigger);
     const context = gsap.context(() => {
       const motion = gsap.matchMedia();
@@ -175,6 +176,7 @@ export default function App() {
         gsap.set(glasses[1], { x: 90, rotate: 13 });
         gsap.set(drop, { autoAlpha: 0, y: -15, scale: .65 });
         gsap.set(glow, { autoAlpha: 0, scale: .3 });
+        gsap.set(features, { autoAlpha: 0, y: 50 });
         gsap.set(".pub-drop-camera", { y: 0 });
         const play = () => {
           if (section.dataset.played === "true") return;
@@ -188,7 +190,8 @@ export default function App() {
             .to(glow, { autoAlpha: 1, scale: 1, duration: .25 }, 1.34)
             .to(".pub-drop-camera", { y: -430, duration: 1.8, ease: "power1.in" }, 1.34)
             .to(glow, { autoAlpha: 0, scale: 2, duration: .35 }, 2.95)
-            .to(".pub-transition-reveal", { autoAlpha: 1, y: 0, duration: .8, ease: "power3.out" }, 2.9);
+            .to(".pub-transition-reveal", { autoAlpha: 1, y: 0, duration: .8, ease: "power3.out" }, 2.9)
+            .to(features, { autoAlpha: 1, y: 0, duration: .9, ease: "power3.out" }, 3.15);
         };
         const observer = new IntersectionObserver(([entry]) => {
           if (entry.isIntersecting) { play(); observer.disconnect(); }
@@ -197,7 +200,7 @@ export default function App() {
         return () => observer.disconnect();
       });
       motion.add("(prefers-reduced-motion: reduce)", () => {
-        gsap.set([glasses, drop, glow, ".pub-transition-reveal"], { clearProps: "all" });
+        gsap.set([glasses, drop, glow, ".pub-transition-reveal", features], { clearProps: "all" });
       });
     }, section);
     return () => context.revert();
@@ -312,7 +315,7 @@ export default function App() {
           <a href="#bakery-collection" onClick={() => setMobileOpen(false)}>All bakery products</a>
           <a href="#tem-pub" onClick={() => setMobileOpen(false)}>TEM Pub</a>
           <a href="#find-tem" onClick={() => setMobileOpen(false)}>Find TEM</a>
-          <a href="#tem-events" onClick={() => setMobileOpen(false)}>Events</a>
+          <a href="#event-enquiries" onClick={() => setMobileOpen(false)}>Events</a>
         </nav>
         <div className="header-actions">
           <button className="bag-button" onClick={() => setCartOpen(true)} aria-label="Open basket"><ShoppingBag size={17}/><span>Basket</span><b>{itemCount}</b></button>
@@ -430,7 +433,7 @@ export default function App() {
           </div>
           <div className="pub-transition-footer"><span>TEM PUB &amp; GRILL</span><span>THE PUB — GOOD COMPANY</span><span>COME ON IN ↓</span></div>
         </div>
-        <div className="pub-feature-grid pub-transition-features" aria-label="Two ways to enjoy the TEM Pub">
+        <div className="pub-feature-grid pub-transition-features" aria-label="Three ways to enjoy TEM Pub and Grill">
           <article className="pub-feature pub-feature-pool">
             <img src="https://images.pexels.com/photos/7403848/pexels-photo-7403848.jpeg?auto=compress&cs=tinysrgb&w=1600" alt="Friends playing billiards around a pool table with cues and balls" loading="lazy"/>
             <div>
@@ -446,6 +449,19 @@ export default function App() {
               <span>THE MOMENT</span>
               <h3>Here's to being here.</h3>
               <p>Drinks served in a warmly lit social setting.</p>
+            </div>
+          </article>
+          <article className="pub-feature pub-feature-event" id="event-enquiries">
+            <img src="https://images.unsplash.com/photo-1511795409834-ef04bbd61622?auto=format&fit=crop&w=1500&q=88" alt="A gathering prepared for a special event at TEM" loading="lazy"/>
+            <div>
+              <span>HOST AN EVENT</span>
+              <h3>Got an occasion<br/>in mind?</h3>
+              <p>Make it a TEM occasion. Tell us what you're planning and our team can help you explore the possibilities.</p>
+              <div className="event-enquiry-links">
+                {settings?.whatsapp_number ? <a href={"https://wa.me/"+String(settings.whatsapp_number).replace(/\D/g,"")+"?text="+encodeURIComponent("Hi TEM, I'd like to enquire about hosting an event.")} target="_blank" rel="noreferrer">ENQUIRE ON WHATSAPP <ArrowUpRight size={15}/></a> : null}
+                {settings?.email ? <a href={"mailto:"+settings.email+"?subject="+encodeURIComponent("TEM event enquiry")}>SEND AN EVENT ENQUIRY <ArrowUpRight size={15}/></a> : null}
+                {!settings?.whatsapp_number && !settings?.email ? <span>Event enquiry contact details will appear here once confirmed by TEM.</span> : null}
+              </div>
             </div>
           </article>
         </div>
@@ -466,22 +482,6 @@ export default function App() {
         <div className="find-tem-map-art" aria-label="TEM location map pending owner address">
           <div className="map-grid-lines"/><div className="map-road map-road-one"/><div className="map-road map-road-two"/><div className="map-road map-road-three"/>
           <div className="map-pin"><span>TEM.</span><i/></div><span className="map-caption">YOUR NEXT GOOD MOMENT</span>
-        </div>
-      </section>
-
-      <section className="tem-events-section" id="tem-events">
-        <div className="tem-events-heading"><div><span className="pub-kicker">07 / WHAT'S ON AT TEM</span><h2>Good times<br/><em>have a date.</em></h2></div><p>From get-togethers to special occasions, this is where TEM moments come to life.</p></div>
-        <div className="tem-events-layout">
-          <div className="tem-event-visual"><img src="https://images.unsplash.com/photo-1511795409834-ef04bbd61622?auto=format&fit=crop&w=1500&q=88" alt="A lively gathering prepared for a special event" loading="lazy"/><div><span>THE TEM SOCIAL CALENDAR</span><strong>Make it a TEM occasion.</strong></div></div>
-          <div className="tem-event-enquiry" id="event-enquiries">
-            <span>PLAN SOMETHING WITH US</span><h3>Got an occasion<br/>in mind?</h3>
-            <p>Tell us what you're planning and our team can help you explore the possibilities.</p>
-            <div className="event-enquiry-links">
-              {settings?.whatsapp_number ? <a href={"https://wa.me/"+String(settings.whatsapp_number).replace(/\D/g,"")+"?text="+encodeURIComponent("Hi TEM, I'd like to enquire about hosting an event.")} target="_blank" rel="noreferrer">ENQUIRE ON WHATSAPP <ArrowUpRight size={15}/></a> : null}
-              {settings?.email ? <a href={"mailto:"+settings.email+"?subject="+encodeURIComponent("TEM event enquiry")}>SEND AN EVENT ENQUIRY <ArrowUpRight size={15}/></a> : null}
-              {!settings?.whatsapp_number && !settings?.email ? <span>Event enquiry contact details will appear here once confirmed by TEM.</span> : null}
-            </div>
-          </div>
         </div>
       </section>
 
