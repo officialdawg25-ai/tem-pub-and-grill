@@ -145,7 +145,13 @@ export default function App() {
     const context = gsap.context(() => {
       const motion = gsap.matchMedia();
       motion.add("(prefers-reduced-motion: no-preference)", () => {
-        gsap.set(scenes, { autoAlpha: 0, y: 28 });
+        gsap.set(scenes, { autoAlpha: 0, y: 34 });
+        scenes.forEach((scene) => {
+          const image = scene.querySelector<HTMLElement>(".bakery-scene-visual img");
+          const copy = scene.querySelectorAll<HTMLElement>(".bakery-scene-kicker, .bakery-scene-number, h2, p, .bakery-product-detail, .bakery-add-button");
+          if (image) gsap.set(image, { scale: 1.12 });
+          gsap.set(copy, { autoAlpha: 0, y: 26 });
+        });
         gsap.set(scenes[0], { autoAlpha: 1, y: 0 });
         const story = gsap.timeline({
           scrollTrigger: {
@@ -157,13 +163,21 @@ export default function App() {
           },
         });
         scenes.forEach((scene, index) => {
+          const image = scene.querySelector<HTMLElement>(".bakery-scene-visual img");
+          const copy = scene.querySelectorAll<HTMLElement>(".bakery-scene-kicker, .bakery-scene-number, h2, p, .bakery-product-detail, .bakery-add-button");
           if (index > 0) {
-            story.to(scene, { autoAlpha: 1, y: 0, duration: 0.55, ease: "power2.out" }, index);
+            story.to(scene, { autoAlpha: 1, y: 0, duration: 0.42, ease: "power2.out" }, index);
           }
+          story.to(copy, { autoAlpha: 1, y: 0, duration: 0.42, stagger: 0.075, ease: "power3.out" }, index + (index === 0 ? 0.02 : 0.08));
+          if (image) story.to(image, { scale: 1, duration: 1.1, ease: "none" }, index);
           if (index < scenes.length - 1) {
-            story.to(scene, { autoAlpha: 0, y: -22, duration: 0.45, ease: "power2.inOut" }, index + 0.58);
+            story.to(scene, { autoAlpha: 0, y: -22, duration: 0.38, ease: "power2.inOut" }, index + 0.72);
           }
         });
+      });
+      motion.add("(prefers-reduced-motion: reduce)", () => {
+        gsap.set(scenes, { clearProps: "all" });
+        scenes.forEach((scene) => gsap.set(scene.querySelectorAll("*"), { clearProps: "all" }));
       });
       ScrollTrigger.refresh();
     }, track);
