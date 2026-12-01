@@ -81,7 +81,7 @@ export default function ManagementPortal(){
   if(!supabase)return;setBusy(true);
   const [o,p,c,s,sc,e,pr,g,st,ss]=await Promise.all([
    supabase.from("orders").select("id,order_number,customer_name,customer_phone,customer_email,fulfilment_method,delivery_address,customer_note,status,payment_status,total,currency,created_at,order_items(name,quantity,unit_price,line_total)").order("created_at",{ascending:false}).limit(100),
-   supabase.from("products").select("id,category_id,slug,name,description,price,image_url,is_available,is_published,sort_order").order("sort_order"),
+   supabase.from("products").select("id,category_id,slug,name,description,price,portion_label,image_url,is_available,is_published,sort_order").order("sort_order"),
    supabase.from("categories").select("id,slug,name").order("sort_order"),
    supabase.from("business_settings").select("*").eq("id",1).maybeSingle(),
    supabase.from("site_content").select("*").order("section").order("content_key"),
