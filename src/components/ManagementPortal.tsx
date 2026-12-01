@@ -9,6 +9,14 @@ type ContentRow = {content_key:string;section:string;label:string;content:string
 type Category = {id:string;slug:string;name:string;description?:string|null;sort_order?:number;is_published?:boolean};
 
 const contentFields = [
+ ["seo","seo.title","Browser page title","TEM Pub & Grill | Kitchen, Bakery & Pub"],
+ ["seo","seo.description","Search description","Discover TEM Pub & Grill, explore the kitchen and bakery menu, and find your next good moment."],
+ ["navigation","nav.kitchen","Kitchen navigation label","Kitchen & Grill"],
+ ["navigation","nav.bakery","Bakery navigation label","The Bakery"],
+ ["navigation","nav.bakery_all","Bakery collection navigation label","All bakery products"],
+ ["navigation","nav.pub","Pub navigation label","TEM Pub"],
+ ["navigation","nav.location","Location navigation label","Find TEM"],
+ ["navigation","nav.events","Events navigation label","Events"],
  ["hero","hero.eyebrow","Hero eyebrow","THE KITCHEN IS ON · TEM PUB & GRILL"],
  ["hero","hero.title","Hero headline","Made over fire."],
  ["hero","hero.subline","Hero supporting line","STRAIGHT FROM THE GRILL. SERVED WITH CHARACTER."],
