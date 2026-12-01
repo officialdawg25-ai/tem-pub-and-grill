@@ -137,6 +137,49 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    const section = document.querySelector<HTMLElement>("#pub-transition");
+    const scene = section?.querySelector<HTMLElement>(".pub-toast-scene");
+    const glasses = section?.querySelectorAll<HTMLElement>(".pub-glass");
+    const drop = section?.querySelector<HTMLElement>(".pub-drop");
+    const glow = section?.querySelector<HTMLElement>(".pub-drop-glow");
+    if (!section || !scene || !glasses || glasses.length < 2 || !drop || !glow) return;
+    gsap.registerPlugin(ScrollTrigger);
+    const context = gsap.context(() => {
+      const motion = gsap.matchMedia();
+      motion.add("(prefers-reduced-motion: no-preference)", () => {
+        gsap.set(glasses[0], { x: -90, rotate: -13 });
+        gsap.set(glasses[1], { x: 90, rotate: 13 });
+        gsap.set(drop, { autoAlpha: 0, y: -15, scale: .65 });
+        gsap.set(glow, { autoAlpha: 0, scale: .3 });
+        gsap.set(".pub-drop-camera", { y: 0 });
+        const play = () => {
+          if (section.dataset.played === "true") return;
+          section.dataset.played = "true";
+          const tl = gsap.timeline();
+          tl.to(glasses[0], { x: 0, rotate: 0, duration: .72, ease: "power3.out" }, 0)
+            .to(glasses[1], { x: 0, rotate: 0, duration: .72, ease: "power3.out" }, 0)
+            .to(scene.querySelector(".pub-toast-caption"), { autoAlpha: 1, y: 0, duration: .55 }, .35)
+            .to(drop, { autoAlpha: 1, y: 0, scale: 1, duration: .22, ease: "power2.out" }, 1.12)
+            .to(drop, { y: 480, duration: 1.8, ease: "power1.in" }, 1.34)
+            .to(glow, { autoAlpha: 1, scale: 1, duration: .25 }, 1.34)
+            .to(".pub-drop-camera", { y: -430, duration: 1.8, ease: "power1.in" }, 1.34)
+            .to(glow, { autoAlpha: 0, scale: 2, duration: .35 }, 2.95)
+            .to(".pub-transition-reveal", { autoAlpha: 1, y: 0, duration: .8, ease: "power3.out" }, 2.9);
+        };
+        const observer = new IntersectionObserver(([entry]) => {
+          if (entry.isIntersecting) { play(); observer.disconnect(); }
+        }, { threshold: .32 });
+        observer.observe(section);
+        return () => observer.disconnect();
+      });
+      motion.add("(prefers-reduced-motion: reduce)", () => {
+        gsap.set([glasses, drop, glow, ".pub-transition-reveal"], { clearProps: "all" });
+      });
+    }, section);
+    return () => context.revert();
+  }, []);
+
+  useEffect(() => {
     const track = document.querySelector<HTMLElement>("#bakery-story");
     if (!track) return;
     const scenes = gsap.utils.toArray<HTMLElement>("[data-bakery-scene]", track);
@@ -243,6 +286,9 @@ export default function App() {
         <nav className={mobileOpen ? "main-nav is-open" : "main-nav"}>
           <a href="#bakery-story" onClick={() => setMobileOpen(false)}>The Bakery</a>
           <a href="#bakery-collection" onClick={() => setMobileOpen(false)}>All bakery products</a>
+          <a href="#tem-pub" onClick={() => setMobileOpen(false)}>TEM Pub</a>
+          <a href="#find-tem" onClick={() => setMobileOpen(false)}>Find TEM</a>
+          <a href="#tem-events" onClick={() => setMobileOpen(false)}>Events</a>
         </nav>
         <div className="header-actions">
           <button className="bag-button" onClick={() => setCartOpen(true)} aria-label="Open basket"><ShoppingBag size={17}/><span>Basket</span><b>{itemCount}</b></button>
@@ -339,9 +385,88 @@ export default function App() {
         </div>
       </section>
 
+      <section className="pub-transition" id="pub-transition" aria-label="A toast into TEM Pub">
+        <div className="pub-transition-stage">
+          <div className="pub-drop-camera">
+            <div className="pub-toast-scene" aria-hidden="true">
+              <div className="pub-atmosphere-light"/>
+              <div className="pub-hand pub-hand-left"/>
+              <div className="pub-hand pub-hand-right"/>
+              <div className="pub-glass pub-glass-left"><span className="pub-drink-fill"/><i/></div>
+              <div className="pub-glass pub-glass-right"><span className="pub-drink-fill"/><i/></div>
+              <div className="pub-drop"/>
+              <div className="pub-drop-glow"/>
+              <p className="pub-toast-caption">GOOD FRIENDS. GOOD TIMES.</p>
+            </div>
+            <div className="pub-transition-reveal">
+              <span>04 / THE SOCIAL SIDE OF TEM</span>
+              <h2>Make room<br/><em>for good times.</em></h2>
+              <p>Bring your people. Find your corner. Stay for another story.</p>
+            </div>
+          </div>
+          <div className="pub-transition-footer"><span>TEM PUB &amp; GRILL</span><span>THE PUB — GOOD COMPANY</span><span>COME ON IN ↓</span></div>
+        </div>
+      </section>
+
+      <section className="tem-pub-section" id="tem-pub">
+        <div className="tem-pub-intro">
+          <span className="pub-kicker">05 / THE TEM PUB</span>
+          <h2>Not just a place.<br/><em>A place to belong.</em></h2>
+          <p>Catch up over a drink, challenge your friends to a game, and make an ordinary day feel like an occasion.</p>
+        </div>
+        <div className="pub-feature-grid">
+          <article className="pub-feature pub-feature-main">
+            <img src="https://images.unsplash.com/photo-1514933651103-005eec06c04b?auto=format&fit=crop&w=1800&q=88" alt="Warmly lit pub interior with a welcoming social atmosphere" loading="lazy"/>
+            <div><span>THE ATMOSPHERE</span><h3>Your people.<br/>Your kind of place.</h3></div>
+          </article>
+          <article className="pub-feature pub-feature-pool">
+            <img src="https://images.unsplash.com/photo-160 играть?auto=format&fit=crop&w=1200&q=85" alt="Friends enjoying a game of billiards" loading="lazy" onError={(e)=>{e.currentTarget.src="https://images.unsplash.com/photo-1606167668584-78701c57f13d?auto=format&fit=crop&w=1200&q=85";}}/>
+            <div><span>THE GAME IS ON</span><h3>Rack 'em up.</h3><p>Good company and a little friendly competition.</p></div>
+          </article>
+          <article className="pub-feature pub-feature-social">
+            <img src="https://images.unsplash.com/photo-1514362545857-3bc16c4c7d1b?auto=format&fit=crop&w=1200&q=85" alt="Drinks served in a warmly lit social setting" loading="lazy"/>
+            <div><span>THE MOMENT</span><h3>Here's to being here.</h3></div>
+          </article>
+        </div>
+      </section>
+
+      <section className="find-tem-section" id="find-tem">
+        <div className="find-tem-copy">
+          <span className="pub-kicker">06 / FIND TEM</span>
+          <h2>We'll leave<br/><em>a light on.</em></h2>
+          <p>Come through and make yourself at home. Find our location and plan your visit.</p>
+          <div className="find-tem-details">
+            <span>LOCATION</span><strong>{settings?.address || "TEM address to be confirmed"}</strong>
+            <span>OPENING HOURS</span><strong>{settings?.opening_hours || "Hours to be confirmed"}</strong>
+            {settings?.phone && <><span>CALL US</span><strong>{settings.phone}</strong></>}
+          </div>
+          {settings?.address ? <a className="pub-outline-link" href={"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(settings.address)} target="_blank" rel="noreferrer">GET DIRECTIONS <ArrowUpRight size={15}/></a> : <span className="pub-detail-pending">Directions will appear when TEM's address is confirmed.</span>}
+        </div>
+        <div className="find-tem-map-art" aria-label="TEM location map pending owner address">
+          <div className="map-grid-lines"/><div className="map-road map-road-one"/><div className="map-road map-road-two"/><div className="map-road map-road-three"/>
+          <div className="map-pin"><span>TEM.</span><i/></div><span className="map-caption">YOUR NEXT GOOD MOMENT</span>
+        </div>
+      </section>
+
+      <section className="tem-events-section" id="tem-events">
+        <div className="tem-events-heading"><div><span className="pub-kicker">07 / WHAT'S ON AT TEM</span><h2>Good times<br/><em>have a date.</em></h2></div><p>From get-togethers to special occasions, this is where TEM moments come to life.</p></div>
+        <div className="tem-events-layout">
+          <div className="tem-event-visual"><img src="https://images.unsplash.com/photo-1511795409834-ef04bbd61622?auto=format&fit=crop&w=1500&q=88" alt="A lively gathering prepared for a special event" loading="lazy"/><div><span>THE TEM SOCIAL CALENDAR</span><strong>Make it a TEM occasion.</strong></div></div>
+          <div className="tem-event-enquiry" id="event-enquiries">
+            <span>PLAN SOMETHING WITH US</span><h3>Got an occasion<br/>in mind?</h3>
+            <p>Tell us what you're planning and our team can help you explore the possibilities.</p>
+            <div className="event-enquiry-links">
+              {settings?.whatsapp_number ? <a href={"https://wa.me/"+String(settings.whatsapp_number).replace(/\D/g,"")+"?text="+encodeURIComponent("Hi TEM, I'd like to enquire about hosting an event.")} target="_blank" rel="noreferrer">ENQUIRE ON WHATSAPP <ArrowUpRight size={15}/></a> : null}
+              {settings?.email ? <a href={"mailto:"+settings.email+"?subject="+encodeURIComponent("TEM event enquiry")}>SEND AN EVENT ENQUIRY <ArrowUpRight size={15}/></a> : null}
+              {!settings?.whatsapp_number && !settings?.email ? <span>Event enquiry contact details will appear here once confirmed by TEM.</span> : null}
+            </div>
+          </div>
+        </div>
+      </section>
+
       <footer className="site-footer bakery-footer">
         <a className="wordmark footer-mark" href="#">TEM<span className="wordmark-period">.</span><small>PUB &amp; GRILL</small></a>
-        <p>Good food. Good company.</p>
+        <p>Good food. Good company. Good times.</p>
         <div className="footer-bottom">
           <span>© {new Date().getFullYear()} TEM PUB &amp; GRILL</span>
           <span>{settings?.address || "A TEM experience"}</span>
