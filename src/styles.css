@@ -458,3 +458,55 @@
  .bakery-scene-visual{height:300px}
  .bakery-story-progress{display:none}
 }
+
+
+/* TEM Bakery transition — the flour-clap bridge from grill to bakery */
+.bakery-transition{position:relative;height:185svh;min-height:1120px;background:#201a15;color:#f3ece2;isolation:isolate}
+.bakery-transition-stage{position:sticky;top:0;height:100svh;min-height:620px;overflow:hidden;display:grid;grid-template-columns:1fr 1fr;align-items:center;padding:clamp(48px,8vw,120px) 10%;background:radial-gradient(ellipse at 70% 50%,rgba(191,145,103,.22),transparent 38%),linear-gradient(120deg,#1b1713,#39291d 65%,#201a15)}
+.bakery-transition-stage:before{content:"";position:absolute;inset:0;opacity:.2;pointer-events:none;background:repeating-linear-gradient(0deg,transparent 0 95px,rgba(255,255,255,.035) 96px)}
+.bakery-transition-copy{position:relative;z-index:4;max-width:500px}
+.bakery-transition-copy>span,.bakery-transition-footer{font-size:8px;letter-spacing:.2em;color:#c8a783}
+.bakery-transition-copy h2{font-family:Arial,Helvetica,sans-serif;font-size:clamp(48px,6.4vw,88px);line-height:.94;letter-spacing:-.07em;font-weight:500;margin:25px 0;color:#f4eee5}
+.bakery-transition-copy h2 em{font-style:normal;color:#c99768}
+.bakery-transition-copy p{max-width:360px;color:#c9b9a8;font-size:12px;line-height:1.9}
+.flour-clap-scene{position:relative;height:min(65vh,580px);min-height:360px;display:grid;place-items:center;perspective:900px}
+.flour-hand{position:absolute;z-index:3;width:155px;height:210px;top:50%;margin-top:-105px;border-radius:58% 48% 42% 42%;background:linear-gradient(145deg,#c99d78,#946b4d 75%);box-shadow:inset 12px 8px 22px #f0c9a24d,0 20px 45px #0005;transform-origin:50% 85%;filter:drop-shadow(0 8px 14px #0005)}
+.flour-hand:before{content:"";position:absolute;width:62px;height:105px;top:-70px;left:10px;border-radius:30px 30px 16px 16px;background:linear-gradient(120deg,#d4aa85,#9b7354);box-shadow:42px 10px 0 -2px #b88a68,84px 19px 0 -5px #a97e5d,120px 43px 0 -9px #a77b5c}
+.flour-hand:after{content:"";position:absolute;width:88px;height:72px;right:-38px;top:34px;border-radius:50%;background:linear-gradient(130deg,#c89b77,#946b4d);transform:rotate(28deg)}
+.flour-hand-left{left:calc(50% - 155px);transform:rotate(-18deg)}
+.flour-hand-right{right:calc(50% - 155px);transform:scaleX(-1) rotate(-18deg)}
+.flour-hand i,.flour-hand b{display:none}
+.flour-cloud{position:absolute;z-index:2;width:min(65vw,540px);aspect-ratio:1;border-radius:50%;opacity:0;background:radial-gradient(circle,rgba(250,245,235,.98) 0 7%,rgba(238,226,207,.88) 17%,rgba(221,205,181,.58) 34%,rgba(215,198,173,.16) 55%,transparent 70%);filter:blur(10px);mix-blend-mode:screen}
+.flour-grain-field{position:absolute;z-index:4;inset:0;pointer-events:none}
+.flour-grain-field i{position:absolute;left:calc(50% + (var(--grain-x, 0) * 1px));top:50%;width:var(--grain-size,5px);height:var(--grain-size,5px);border-radius:50%;background:#f5eee2;box-shadow:0 0 12px #fff9;opacity:0}
+.flour-grain-field i:nth-child(1){--grain-x:-150;--grain-size:5px}.flour-grain-field i:nth-child(2){--grain-x:-125;--grain-size:9px}.flour-grain-field i:nth-child(3){--grain-x:-95;--grain-size:4px}.flour-grain-field i:nth-child(4){--grain-x:-72;--grain-size:7px}.flour-grain-field i:nth-child(5){--grain-x:-48;--grain-size:4px}.flour-grain-field i:nth-child(6){--grain-x:-24;--grain-size:10px}.flour-grain-field i:nth-child(7){--grain-x:0;--grain-size:6px}.flour-grain-field i:nth-child(8){--grain-x:24;--grain-size:8px}.flour-grain-field i:nth-child(9){--grain-x:50;--grain-size:4px}.flour-grain-field i:nth-child(10){--grain-x:76;--grain-size:9px}.flour-grain-field i:nth-child(11){--grain-x:102;--grain-size:5px}.flour-grain-field i:nth-child(12){--grain-x:128;--grain-size:7px}.flour-grain-field i:nth-child(13){--grain-x:-140;--grain-size:4px}.flour-grain-field i:nth-child(14){--grain-x:-112;--grain-size:6px}.flour-grain-field i:nth-child(15){--grain-x:-84;--grain-size:5px}.flour-grain-field i:nth-child(16){--grain-x:-56;--grain-size:8px}.flour-grain-field i:nth-child(17){--grain-x:-28;--grain-size:4px}.flour-grain-field i:nth-child(18){--grain-x:28;--grain-size:6px}.flour-grain-field i:nth-child(19){--grain-x:56;--grain-size:5px}.flour-grain-field i:nth-child(20){--grain-x:84;--grain-size:8px}.flour-grain-field i:nth-child(21){--grain-x:112;--grain-size:4px}.flour-grain-field i:nth-child(22){--grain-x:140;--grain-size:6px}.flour-grain-field i:nth-child(23){--grain-x:-5;--grain-size:3px}.flour-grain-field i:nth-child(24){--grain-x:8;--grain-size:4px}.flour-grain-field i:nth-child(25){--grain-x:-165;--grain-size:3px}.flour-grain-field i:nth-child(26){--grain-x:165;--grain-size:5px}.flour-grain-field i:nth-child(27){--grain-x:-42;--grain-size:3px}.flour-grain-field i:nth-child(28){--grain-x:42;--grain-size:3px}
+.bakery-transition-footer{position:absolute;z-index:5;left:7.2%;right:7.2%;bottom:25px;display:flex;justify-content:space-between;gap:16px;font-size:7px}
+.bakery-product-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:38px 16px}
+.bakery-card-image{height:clamp(170px,18vw,260px)}
+.bakery-card-title{align-items:flex-start}
+@media(max-width:1050px){.bakery-product-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:760px){
+ .bakery-transition{height:150svh;min-height:950px}
+ .bakery-transition-stage{grid-template-columns:1fr;grid-template-rows:auto 1fr;align-content:center;padding:90px 7% 70px}
+ .bakery-transition-copy{max-width:430px}
+ .bakery-transition-copy h2{font-size:clamp(46px,11vw,70px);margin:16px 0}
+ .bakery-transition-copy p{font-size:10px;max-width:310px}
+ .flour-clap-scene{height:43vh;min-height:280px}
+ .flour-hand{width:108px;height:150px;margin-top:-75px}
+ .flour-hand:before{width:43px;height:75px;top:-50px;left:7px;box-shadow:30px 7px 0 -2px #b88a68,59px 13px 0 -5px #a97e5d,85px 30px 0 -9px #a77b5c}
+ .flour-hand:after{width:62px;height:52px;right:-27px;top:25px}
+ .flour-hand-left{left:calc(50% - 108px)}.flour-hand-right{right:calc(50% - 108px)}
+ .flour-cloud{width:95vw}
+ .bakery-transition-footer{left:7%;right:7%;bottom:15px;font-size:6px}
+ .bakery-product-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 11px}
+ .bakery-card-image{height:190px}
+}
+@media(prefers-reduced-motion:reduce){
+ .bakery-transition{height:auto;min-height:0}
+ .bakery-transition-stage{position:relative;height:auto;min-height:0;padding:65px 7% 55px;grid-template-columns:1fr}
+ .bakery-transition-copy{margin-bottom:20px}
+ .flour-clap-scene{height:250px;min-height:250px}
+ .flour-hand-left{transform:translateX(-20px) rotate(-12deg)}.flour-hand-right{transform:scaleX(-1) translateX(-20px) rotate(-12deg)}
+ .flour-cloud{opacity:.65;transform:scale(1.2)}
+ .flour-grain-field{display:none}
+}
