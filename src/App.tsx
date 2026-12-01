@@ -30,7 +30,7 @@ function displaySetting(value: unknown, fallback: string): string {
 
 function SectionBackgroundMedia({url,alt}:{url:string|null|undefined;alt?:string|null}) {
   if (!url) return null;
-  const isVideo = /\\.(mp4|webm)(?:[?#].*)?$/i.test(url);
+  const isVideo = /\.(mp4|webm)(?:[?#].*)?$/i.test(url);
   return <div className="tem-section-background-media" aria-hidden="true">
     {isVideo ? <video src={url} autoPlay muted loop playsInline preload="metadata" /> : <img src={url} alt={alt||""} loading="lazy" />}
   </div>;
