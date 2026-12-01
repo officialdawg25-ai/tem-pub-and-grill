@@ -3,7 +3,7 @@ import { ArrowLeft, ArrowRight, ImagePlus, LogOut, Plus, RefreshCw, Save, Shield
 import { supabase } from "../lib/supabase";
 
 type Role = "owner" | "manager" | "staff";
-type Product = {id:string;category_id:string|null;slug:string;name:string;description:string;price:number;image_url:string|null;is_available:boolean;is_published:boolean;sort_order:number};
+type Product = {id:string;category_id:string|null;slug:string;name:string;description:string;price:number;portion_label?:string|null;image_url:string|null;is_available:boolean;is_published:boolean;sort_order:number};
 type Order = {id:string;order_number:string;customer_name:string;customer_phone:string;customer_email:string|null;fulfilment_method:string;delivery_address:string|null;customer_note:string|null;status:string;payment_status:string;total:number;currency:string;created_at:string;order_items:Array<{name:string;quantity:number;unit_price:number;line_total:number}>};
 type ContentRow = {content_key:string;section:string;label:string;content:string;media_url:string|null;media_alt:string|null;is_published:boolean};
 type Category = {id:string;slug:string;name:string};
@@ -99,9 +99,9 @@ export default function ManagementPortal(){
  },[role]);
 
  useEffect(()=>{if(user&&mfaStage==="none")void refresh();},[user,mfaStage,refresh]);
- useEffect(()=>{if(!supabase||!user||portal!=="staff"||mfaStage!=="none")return;
-  const channel=supabase.channel("tem-staff-orders").on("postgres_changes",{event:"*",schema:"public",table:"orders"},()=>void refresh()).subscribe();
-  return()=>{void supabase.removeChannel(channel);};
+ useEffect(()=>{const client=supabase;if(!client||!user||portal!=="staff"||mfaStage!=="none")return;
+  const channel=client.channel("tem-staff-orders").on("postgres_changes",{event:"*",schema:"public",table:"orders"},()=>void refresh()).subscribe();
+  return()=>{void client.removeChannel(channel);};
  },[user,portal,mfaStage,refresh]);
 
  async function signIn(e:FormEvent){e.preventDefault();if(!supabase)return;setLoading(true);setMessage("Checking your TEM access…");const {data,error}=await supabase.auth.signInWithPassword({email,password});if(error||!data.user)setMessage("Sign-in failed. Check your details or ask the owner to verify your account.");else await verifyUser(data.user);setLoading(false);}
