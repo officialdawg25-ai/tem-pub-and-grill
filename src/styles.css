@@ -765,3 +765,71 @@
   .bakery-card-title h3{font-size:10px}
   .bakery-product-card>p{font-size:7px}
 }
+
+
+/* Definitive mobile full-bleed bakery frame reset.
+   The earlier inset was being retained by the original scene pseudo-element
+   and the mobile scene's horizontal/vertical padding. */
+#bakery-story .bakery-scene .bakery-scene-visual,
+#bakery-story .bakery-scene .bakery-scene-visual:before,
+#bakery-story .bakery-scene .bakery-scene-visual:after{
+  border:0 !important;
+  outline:0 !important;
+  box-shadow:none !important;
+  border-radius:0 !important;
+}
+#bakery-story .bakery-scene .bakery-scene-visual:before,
+#bakery-story .bakery-scene .bakery-scene-visual:after{
+  content:none !important;
+  display:none !important;
+  background:none !important;
+}
+#bakery-story .bakery-scene .bakery-scene-visual img{
+  display:block !important;
+  width:100% !important;
+  height:100% !important;
+  margin:0 !important;
+  border:0 !important;
+  outline:0 !important;
+  box-shadow:none !important;
+  border-radius:0 !important;
+  object-fit:cover !important;
+}
+#bakery-story .bakery-scene .bakery-image-index{display:none !important}
+@media(max-width:600px){
+  #bakery-story .bakery-scene{
+    display:grid !important;
+    grid-template-columns:minmax(0,1fr) !important;
+    grid-template-rows:46svh auto !important;
+    align-content:start !important;
+    gap:20px !important;
+    padding:0 0 54px !important;
+  }
+  #bakery-story .bakery-scene .bakery-scene-visual{
+    position:relative !important;
+    left:50% !important;
+    width:100vw !important;
+    height:46svh !important;
+    min-height:280px !important;
+    max-height:none !important;
+    margin:0 0 0 -50vw !important;
+    padding:0 !important;
+    overflow:hidden !important;
+    background:transparent !important;
+  }
+  #bakery-story .bakery-scene .bakery-scene-copy{
+    width:auto !important;
+    max-width:none !important;
+    margin:0 7% !important;
+    padding:0 !important;
+  }
+  #bakery-story .bakery-scene .bakery-scene-kicker,
+  #bakery-story .bakery-scene .bakery-scene-number,
+  #bakery-story .bakery-scene .bakery-scene-copy h2,
+  #bakery-story .bakery-scene .bakery-scene-copy>p,
+  #bakery-story .bakery-scene .bakery-product-detail,
+  #bakery-story .bakery-scene .bakery-add-button{
+    margin-left:0;
+    margin-right:0;
+  }
+}
