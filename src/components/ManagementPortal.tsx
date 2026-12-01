@@ -159,7 +159,7 @@ export default function ManagementPortal(){
   ]);
   if(o.error)setNotice("Orders: "+o.error.message);else setOrders((o.data||[]) as Order[]);
   if(p.error)setNotice("Products: "+p.error.message);else setProducts((p.data||[]) as Product[]);
-  if(!nl.error)setNotificationLogs(nl.data||[]);if(!c.error)setCategories(c.data||[]);if(!s.error){setSettings(s.data);setSettingsDraft(s.data);setOpeningHoursText(JSON.stringify(s.data?.opening_hours||{},null,2));}
+  if(!nl.error)setNotificationLogs(nl.data||[]);if(!c.error)setCategories(c.data||[]);if(!s.error){setSettings(s.data);setSettingsDraft((current:any)=>current??s.data);setOpeningHoursText(current=>current==="{}"?JSON.stringify(s.data?.opening_hours||{},null,2):current);}
   if(!sc.error)setContentRows(sc.data||[]);if(!e.error)setEvents(e.data||[]);if(!pr.error)setPromotions(pr.data||[]);if(!g.error)setGallery(g.data||[]);if(!st.error)setStaff(st.data||[]);if(!ss.error)setSections(ss.data||[]);
   setBusy(false);
  },[role]);
