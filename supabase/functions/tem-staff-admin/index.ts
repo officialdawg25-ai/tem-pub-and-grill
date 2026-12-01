@@ -18,6 +18,8 @@ Deno.serve(async(req:Request)=>{
  const authClient=createClient(url,anonKey,{auth:{persistSession:false,autoRefreshToken:false}});
  const {data:authData,error:authError}=await authClient.auth.getUser(token);
  if(authError||!authData.user)return reply(401,{error:"Your session is invalid or expired."},responseHeaders);
+ const {data:claimsData,error:claimsError}=await authClient.auth.getClaims(token);
+ if(claimsError||claimsData?.claims?.aal!=="aal2")return reply(403,{error:"Complete authenticator verification before using TEM management actions."},responseHeaders);
  const admin=createClient(url,serviceKey,{auth:{persistSession:false,autoRefreshToken:false}});
  const {data:actor,error:actorError}=await admin.from("staff_members").select("role,is_active").eq("user_id",authData.user.id).maybeSingle();
  if(actorError||!actor?.is_active||actor.role!=="owner")return reply(403,{error:"Only the TEM owner can invite staff or managers."},responseHeaders);
