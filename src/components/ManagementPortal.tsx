@@ -58,9 +58,11 @@ const slugify=(s:string)=>s.toLowerCase().trim().replace(/[^a-z0-9]+/g,"-").repl
 export default function ManagementPortal(){
  const path=window.location.pathname;
  const query=new URLSearchParams(window.location.search);
- const portal:"admin"|"staff"=path.startsWith("/staff")||query.get("portal")==="staff"?"staff":"admin";
  const hashParams=new URLSearchParams(window.location.hash.replace(/^#/,""));
- const isPasswordSetupPath=path.startsWith("/set-password")||["recovery","invite"].includes(hashParams.get("type")||"");
+ const authType=query.get("type")||hashParams.get("type")||"";
+ const portal:"admin"|"staff"=path.startsWith("/staff")||query.get("portal")==="staff"||hashParams.get("portal")==="staff"?"staff":"admin";
+ const passwordAction=["invite","recovery","signup"].includes(authType);
+ const isPasswordSetupPath=path.startsWith("/set-password")||path==="/auth/callback"||passwordAction||(Boolean(query.get("code"))&&(passwordAction||path==="/set-password"));
  const authRedirectOrigin=window.location.hostname.endsWith(".tem-pub-and-grill-preview.pages.dev")?"https://feature-bakery-cinematic-dep.tem-pub-and-grill-preview.pages.dev":window.location.origin;
  const [email,setEmail]=useState("");const [password,setPassword]=useState("");const [message,setMessage]=useState("Sign in with your TEM account.");
  const [passwordSetupMode,setPasswordSetupMode]=useState(isPasswordSetupPath);const [newPassword,setNewPassword]=useState("");const [confirmNewPassword,setConfirmNewPassword]=useState("");const [forgotPasswordMode,setForgotPasswordMode]=useState(false);const [bootstrapAvailable,setBootstrapAvailable]=useState(false);const [bootstrapConfigured,setBootstrapConfigured]=useState(false);const [bootstrapMode,setBootstrapMode]=useState(false);const [bootstrapEmail,setBootstrapEmail]=useState("");const [bootstrapName,setBootstrapName]=useState("");const [bootstrapToken,setBootstrapToken]=useState("");
@@ -92,8 +94,41 @@ export default function ManagementPortal(){
  useEffect(()=>{if(!supabase||portal!=="admin"||user)return;let active=true;void supabase.functions.invoke("tem-owner-bootstrap",{body:{action:"status"}}).then(({data,error})=>{if(active&&!error&&data){setBootstrapAvailable(Boolean(data.available));setBootstrapConfigured(Boolean(data.token_configured));}});return()=>{active=false;};},[portal,user]);
  async function bootstrapOwner(e:FormEvent){e.preventDefault();if(!supabase)return;setLoading(true);setMessage("Creating the first owner invitation…");const {data,error}=await supabase.functions.invoke("tem-owner-bootstrap",{body:{action:"claim",email:bootstrapEmail.trim(),display_name:bootstrapName.trim(),token:bootstrapToken}});setLoading(false);if(error||data?.error){setMessage(data?.error||error?.message||"Owner setup failed.");return;}setMessage(data.message||"First owner registered.");setBootstrapMode(false);setBootstrapAvailable(false);setBootstrapToken("");}
  useEffect(()=>{if(!supabase)return;let mounted=true;
-  void supabase.auth.getSession().then(({data})=>{if(!mounted||!data.session)return;if(isPasswordSetupPath){setUser(data.session.user);setPasswordSetupMode(true);}else void verifyUser(data.session.user);});
-  const {data:listener}=supabase.auth.onAuthStateChange((event,session)=>{if(mounted&&session){if(isPasswordSetupPath&&(event==="SIGNED_IN"||event==="INITIAL_SESSION"||event==="PASSWORD_RECOVERY")){setUser(session.user);setPasswordSetupMode(true);}else if(isPasswordSetupPath&&event==="USER_UPDATED"){setUser(session.user);}else if(!isPasswordSetupPath)void verifyUser(session.user);}else if(mounted){setUser(null);setRole(null);setMfaStage("none");}});
+  const finishPasswordCallback=async()=>{
+   const tokenHash=query.get("token_hash");
+   if(tokenHash&&["invite","recovery","signup"].includes(authType)){
+    setPasswordSetupMode(true);setMessage("Verifying your secure TEM invitation or password link…");
+    const {data,error}=await supabase.auth.verifyOtp({token_hash:tokenHash,type:authType as "invite"|"recovery"|"signup"});
+    if(!mounted)return;
+    if(error||!data.user){setMessage("This TEM link is invalid, expired or already used. Request a fresh invitation or password link, then open the newest email.");return;}
+    setUser(data.user);setPasswordSetupMode(true);
+    window.history.replaceState({}, "",portal==="staff"?"/set-password?portal=staff":"/set-password?portal=admin");
+    return;
+   }
+   const {data,error}=await supabase.auth.getSession();
+   if(!mounted)return;
+   if(data.session){
+    if(isPasswordSetupPath){setUser(data.session.user);setPasswordSetupMode(true);setMessage("Your link is verified. Create and confirm your TEM password to continue.");}
+    else void verifyUser(data.session.user);
+   }else if(isPasswordSetupPath){
+    setPasswordSetupMode(true);
+    setMessage(error?.message||"The secure link could not be verified. It may have expired or already been used. Request a new link and open the latest email.");
+   }
+  };
+  void finishPasswordCallback();
+  const {data:listener}=supabase.auth.onAuthStateChange((event,session)=>{
+   if(!mounted)return;
+   if(session&&isPasswordSetupPath&&["SIGNED_IN","INITIAL_SESSION","PASSWORD_RECOVERY"].includes(event)){
+    setUser(session.user);setPasswordSetupMode(true);
+    if(event!=="INITIAL_SESSION")setMessage("Your link is verified. Create and confirm your TEM password to continue.");
+   }else if(session&&isPasswordSetupPath&&event==="USER_UPDATED"){
+    setUser(session.user);
+   }else if(session&&!isPasswordSetupPath){
+    void verifyUser(session.user);
+   }else if(!session){
+    setUser(null);setRole(null);setMfaStage("none");
+   }
+  });
   return()=>{mounted=false;listener.subscription.unsubscribe();};
  },[verifyUser]);
 
