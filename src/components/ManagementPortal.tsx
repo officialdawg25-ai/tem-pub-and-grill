@@ -80,25 +80,56 @@ export default function ManagementPortal(){
  const [workspaceReady,setWorkspaceReady]=useState(false);
 
  const verifyUser=useCallback(async(current:any)=>{
-  if(!supabase)return;
-  const {data,error}=await supabase.from("staff_members").select("role,is_active,display_name").eq("user_id",current.id).maybeSingle();
-  if(error||!data?.is_active){await supabase.auth.signOut();setUser(null);setRole(null);setMessage("This account does not have active TEM access. Ask the owner for an invitation.");return;}
-  if(portal==="admin"&&!["owner","manager"].includes(data.role)){await supabase.auth.signOut();setUser(null);setRole(null);setMessage("This account is not authorised for the Owner Admin Portal. Use the Staff Portal.");return;}
-  setUser(current);setRole(data.role);setDisplayName(data.display_name||current.email||"TEM team member");
-  const {data:assurance}=await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
-  if(assurance?.currentLevel==="aal2"){setMfaStage("none");return;}
-  const {data:factors}=await supabase.auth.mfa.listFactors();
-  const verified=(factors?.totp||[]).find((f:any)=>f.status==="verified");
-  const pending=(factors?.totp||[]).find((f:any)=>f.status!=="verified");
-  if(verified){setFactorId(verified.id);setMfaStage("verify");}
-  else if(pending){
-   setFactorId(pending.id);setMfaStage("enrol");
-   try{const raw=window.sessionStorage.getItem("tem-mfa-setup:"+current.id);const saved=raw?JSON.parse(raw):null;
-    if(saved?.factorId===pending.id&&saved?.qr&&saved?.secret){setQr(saved.qr);setSecret(saved.secret);setMessage("Your existing authenticator setup is ready. Use the same QR/manual key and enter the current six-digit code.");}
-    else{setQr("");setSecret("");setMessage("A previous setup was interrupted. Generate a fresh setup key to continue.");}
-   }catch{setQr("");setSecret("");setMessage("A previous setup was interrupted. Generate a fresh setup key to continue.");}
-  }
-  else{setFactorId("");setQr("");setSecret("");setMfaStage("enrol");setMessage("Connect your authenticator app, then enter its six-digit code below.");}
+  if(!supabase||!current?.id)return;
+  setLoading(true);
+  setMessage("Checking your TEM account and authenticator status…");
+  try{
+   const {data:member,error:memberError}=await supabase.from("staff_members").select("role,is_active,display_name").eq("user_id",current.id).maybeSingle();
+   if(memberError)throw new Error("TEM access could not be checked: "+memberError.message);
+   if(!member?.is_active){
+    await supabase.auth.signOut();setUser(null);setRole(null);setFactorId("");setQr("");setSecret("");setMfaStage("none");
+    setMessage("This account does not have active TEM access. Ask the owner for an invitation.");return;
+   }
+   if(portal==="admin"&&!["owner","manager"].includes(member.role)){
+    await supabase.auth.signOut();setUser(null);setRole(null);setFactorId("");setQr("");setSecret("");setMfaStage("none");
+    setMessage("This account is not authorised for the Owner Admin Portal. Use the Staff Portal.");return;
+   }
+   setUser(current);setRole(member.role);setDisplayName(member.display_name||current.email||"TEM team member");
+   const {data:assurance,error:assuranceError}=await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+   if(assuranceError)throw new Error("Authenticator assurance could not be checked: "+assuranceError.message);
+   if(assurance?.currentLevel==="aal2"){
+    setFactorId("");setQr("");setSecret("");setMfaStage("none");setMessage("");return;
+   }
+   const {data:factors,error:factorError}=await supabase.auth.mfa.listFactors();
+   if(factorError)throw new Error("Your registered authenticators could not be loaded: "+factorError.message);
+   const totp=factors?.totp||[];
+   const verified=totp.find((factor:any)=>factor.status==="verified");
+   if(verified){
+    setFactorId(verified.id);setQr("");setSecret("");setCode("");setMfaStage("verify");
+    setMessage("Your TEM authenticator is already registered. Enter the current six-digit time-based code from the existing TEM entry. Do not generate another key.");return;
+   }
+   const pending=totp.find((factor:any)=>factor.status!=="verified");
+   if(pending){
+    setFactorId(pending.id);setMfaStage("enrol");
+    try{
+     const raw=window.sessionStorage.getItem("tem-mfa-setup:"+current.id);
+     const saved=raw?JSON.parse(raw):null;
+     if(saved?.factorId===pending.id&&saved?.qr&&saved?.secret){
+      setQr(saved.qr);setSecret(saved.secret);setMessage("Your original pending setup has been restored. Keep the same TEM entry in your authenticator app and enter its current six-digit code.");
+     }else{
+      setQr("");setSecret("");setMessage("TEM found an unfinished authenticator setup, but its original setup key is unavailable in this browser session. Select Generate authenticator key to replace it safely.");
+     }
+    }catch{
+     setQr("");setSecret("");setMessage("TEM found an unfinished authenticator setup, but its setup details could not be read. Select Generate authenticator key to replace it safely.");
+    }
+    return;
+   }
+   setFactorId("");setQr("");setSecret("");setCode("");setMfaStage("enrol");
+   setMessage("No authenticator is registered yet. Generate a setup key, add TEM to your authenticator app, then enter its current six-digit code.");
+  }catch(error:any){
+   setFactorId("");setQr("");setSecret("");setMfaStage("enrol");
+   setMessage("TEM could not finish checking authenticator status: "+(error?.message||"Unexpected error")+". Use the retry button to check again; no new authenticator has been created.");
+  }finally{setLoading(false);}
  },[portal]);
 
  useEffect(()=>{if(!supabase||portal!=="admin"||user)return;let active=true;void supabase.functions.invoke("tem-owner-bootstrap",{body:{action:"status"}}).then(({data,error})=>{if(active&&!error&&data){setBootstrapAvailable(Boolean(data.available));setBootstrapConfigured(Boolean(data.token_configured));}});return()=>{active=false;};},[portal,user]);
@@ -179,34 +210,57 @@ export default function ManagementPortal(){
   setLoading(true);setMessage("Checking your existing authenticator setup…");
   try{
    const {data:factors,error:listError}=await supabase.auth.mfa.listFactors();
-   if(listError)throw listError;
-   const verified=(factors?.totp||[]).find((f:any)=>f.status==="verified");
-   if(verified){setFactorId(verified.id);setQr("");setSecret("");setMfaStage("verify");setMessage("Your TEM authenticator is already registered. Enter the current six-digit code from that same authenticator entry.");return;}
-   const pending=(factors?.totp||[]).find((f:any)=>f.status!=="verified");
+   if(listError)throw new Error("Could not check registered authenticators: "+listError.message);
+   const totp=factors?.totp||[];
+   const verified=totp.find((factor:any)=>factor.status==="verified");
+   if(verified){
+    setFactorId(verified.id);setQr("");setSecret("");setCode("");setMfaStage("verify");
+    setMessage("A verified TEM authenticator already exists. Enter the current six-digit code from that existing entry.");return;
+   }
+   const pending=totp.find((factor:any)=>factor.status!=="verified");
    if(pending){
     try{
      const raw=window.sessionStorage.getItem("tem-mfa-setup:"+user.id);
      const saved=raw?JSON.parse(raw):null;
      if(saved?.factorId===pending.id&&saved?.qr&&saved?.secret){
       setFactorId(pending.id);setQr(saved.qr);setSecret(saved.secret);setCode("");setMfaStage("enrol");
-      setMessage("Restored your original setup. Do not add another TEM entry in your authenticator app; enter the current six-digit code from the entry you already scanned.");return;
+      setMessage("Restored your original pending setup. Do not add another TEM entry; enter the current six-digit code from the entry you already scanned.");return;
      }
-    }catch{/* A lost temporary setup key must be replaced, not guessed. */}
-    setMessage("The previous setup key is no longer available. Safely replacing the unfinished setup with one new key…");
+    }catch{/* Missing or unreadable ephemeral setup material is handled as an interrupted setup. */}
+    setMessage("The unfinished setup key is unavailable. Removing that unverified factor before creating a replacement…");
     const {error:removeError}=await supabase.auth.mfa.unenroll({factorId:pending.id});
-    if(removeError)throw removeError;
+    if(removeError)throw new Error("The unfinished authenticator could not be reset: "+removeError.message);
+    try{window.sessionStorage.removeItem("tem-mfa-setup:"+user.id);}catch{/* Ignore unavailable session storage. */}
    }
    const {data,error}=await supabase.auth.mfa.enroll({factorType:"totp",friendlyName:"TEM secure sign-in"});
-   if(error||!data)throw error||new Error("Supabase did not return a new authenticator setup.");
+   if(error||!data)throw new Error(error?.message||"Supabase did not return an authenticator setup.");
    const setup={factorId:data.id,qr:data.totp.qr_code,secret:data.totp.secret};
-   try{window.sessionStorage.setItem("tem-mfa-setup:"+user.id,JSON.stringify(setup));}catch{/* The key remains visible until this screen is closed. */}
+   try{window.sessionStorage.setItem("tem-mfa-setup:"+user.id,JSON.stringify(setup));}catch{/* The QR and manual key remain available in this screen. */}
    setFactorId(data.id);setQr(data.totp.qr_code);setSecret(data.totp.secret);setCode("");setMfaStage("enrol");
-   setMessage("A new setup key is ready. Remove any older unfinished TEM entry from your authenticator app, scan this QR code once, then enter a fresh six-digit code.");
+   setMessage(pending?"The previous unfinished factor was replaced. Remove the older TEM entry from your authenticator app, then scan this new QR code or enter the new manual key.":"Your TEM authenticator key is ready. Add it once to your authenticator app, then enter the current six-digit time-based code.");
   }catch(error:any){
-   setMessage("Authenticator setup could not continue: "+(error?.message||"Unexpected error")+". Your account has not been unlocked. Please try the setup button again.");
+   setMessage("Authenticator setup failed: "+(error?.message||"Unexpected error")+". Nothing has been unlocked. You can retry the setup button.");
   }finally{setLoading(false);}
  }
- async function verifyMfa(e:FormEvent){e.preventDefault();if(!supabase||!factorId)return;if(!/^\d{6}$/.test(code)){setMessage("Enter all six digits from your authenticator app.");return;}setLoading(true);setMessage("Verifying your authenticator code…");const {error}=await supabase.auth.mfa.challengeAndVerify({factorId,code:code.trim()});if(error){setMessage("That code was not accepted. Check that the authenticator entry is for TEM, wait for the next time-based code, and try again. ("+error.message+")");setLoading(false);return;}const {data:assurance}=await supabase.auth.mfa.getAuthenticatorAssuranceLevel();if(assurance?.currentLevel!=="aal2"){setMessage("The code was accepted, but secure verification has not completed. Please try the latest code again.");setLoading(false);return;}setMfaStage("none");setCode("");setQr("");setSecret("");try{if(user?.id)window.sessionStorage.removeItem("tem-mfa-setup:"+user.id);}catch{}setMessage("");setNotice("Authenticator verified. Your TEM portal is now unlocked.");setLoading(false);}
+ async function verifyMfa(e:FormEvent){
+  e.preventDefault();
+  if(!supabase||!factorId||loading)return;
+  const submittedCode=code.trim();
+  if(!/^\d{6}$/.test(submittedCode)){setMessage("Enter all six digits from your authenticator app.");return;}
+  setLoading(true);setMessage("Verifying your current authenticator code…");
+  try{
+   const {error}=await supabase.auth.mfa.challengeAndVerify({factorId,code:submittedCode});
+   if(error)throw new Error(error.message);
+   const {data:assurance,error:assuranceError}=await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+   if(assuranceError)throw new Error("The code was checked, but TEM could not confirm the secure session: "+assuranceError.message);
+   if(assurance?.currentLevel!=="aal2")throw new Error("The code was not confirmed at the required security level. Wait for the next time-based code and try again.");
+   setMfaStage("none");setCode("");setQr("");setSecret("");setFactorId("");
+   try{window.sessionStorage.removeItem("tem-mfa-setup:"+user?.id);}catch{/* Ignore unavailable session storage. */}
+   setMessage("");setNotice("Authenticator verified. Your TEM portal is now unlocked.");
+  }catch(error:any){
+   setMessage("Authenticator verification failed: "+(error?.message||"Unexpected error")+". Check that your phone's date and time are set automatically, then use the newest six-digit code and try again.");
+  }finally{setLoading(false);}
+ }
  async function signOut(){await supabase?.auth.signOut();setUser(null);setRole(null);setMfaStage("none");window.location.href="/";}
  async function upload(file:File){if(!supabase)return "";if(!["image/jpeg","image/png","image/webp","image/avif","image/gif","video/mp4","video/webm"].includes(file.type)){setNotice("Unsupported file type.");return "";}if(file.size>20*1024*1024){setNotice("Files must be 20 MB or smaller.");return "";}setUploading(true);const safe=file.name.replace(/[^a-zA-Z0-9._-]/g,"-");const path=Date.now()+"-"+crypto.randomUUID()+"-"+safe;const {error}=await supabase.storage.from("tem-site-media").upload(path,file,{contentType:file.type,upsert:false});setUploading(false);if(error){setNotice("Upload failed: "+error.message);return "";}const {data}=supabase.storage.from("tem-site-media").getPublicUrl(path);return data.publicUrl;}
  async function saveCategory(e:FormEvent){e.preventDefault();if(!supabase||!categoryDraft)return;const payload={slug:slugify(categoryDraft.slug||categoryDraft.name),name:categoryDraft.name.trim(),description:categoryDraft.description||null,sort_order:Number(categoryDraft.sort_order||0),is_published:Boolean(categoryDraft.is_published)};const result=categoryDraft.id?await supabase.from("categories").update(payload).eq("id",categoryDraft.id):await supabase.from("categories").insert(payload);if(result.error)setNotice(result.error.message);else{setCategoryDraft(null);setNotice("Menu category saved.");await refresh();}}
