@@ -1,0 +1,48 @@
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { createClient } from "npm:@supabase/supabase-js@2";
+const origin=Deno.env.get("TEM_ALLOWED_ORIGIN")??"*";
+const headers={"Access-Control-Allow-Origin":origin,"Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS","Content-Type":"application/json"};
+const reply=(status:number,body:Record<string,unknown>)=>new Response(JSON.stringify(body),{status,headers});
+const allowed:Record<string,string[]>={submitted:["received","confirmed","cancelled"],received:["confirmed","preparing","cancelled"],confirmed:["preparing","cancelled"],preparing:["ready","cancelled"],ready:["completed"],completed:[],cancelled:[]};
+const escapeHtml=(s:string)=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]||c));
+Deno.serve(async(req:Request)=>{
+ if(req.method==="OPTIONS")return new Response("ok",{headers});
+ if(req.method!=="POST")return reply(405,{error:"Method not allowed"});
+ const url=Deno.env.get("SUPABASE_URL"),serviceKey=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"),anonKey=Deno.env.get("SUPABASE_ANON_KEY");
+ if(!url||!serviceKey||!anonKey)return reply(503,{error:"Order operations are not configured."});
+ const token=(req.headers.get("Authorization")||"").replace(/^Bearer\s+/i,"");
+ if(!token)return reply(401,{error:"Sign in required."});
+ const auth=createClient(url,anonKey,{auth:{persistSession:false,autoRefreshToken:false}});
+ const {data:authData,error:authError}=await auth.auth.getUser(token);
+ if(authError||!authData.user)return reply(401,{error:"Your session is invalid or expired."});
+ const db=createClient(url,serviceKey,{auth:{persistSession:false,autoRefreshToken:false}});
+ const {data:member,error:memberError}=await db.from("staff_members").select("role,is_active").eq("user_id",authData.user.id).maybeSingle();
+ if(memberError||!member?.is_active||!["owner","manager","staff"].includes(member.role))return reply(403,{error:"You do not have permission to update TEM orders."});
+ let body:Record<string,unknown>;try{body=await req.json()}catch{return reply(400,{error:"Invalid request."});}
+ const orderId=typeof body.order_id==="string"?body.order_id:"",next=typeof body.status==="string"?body.status:"";
+ if(!/^[0-9a-f-]{36}$/i.test(orderId)||!Object.hasOwn(allowed,next))return reply(400,{error:"Invalid order or status."});
+ const {data:order,error:readError}=await db.from("orders").select("id,order_number,customer_name,customer_email,customer_phone,fulfilment_method,status,total,currency").eq("id",orderId).maybeSingle();
+ if(readError||!order)return reply(404,{error:"Order not found."});
+ if(!allowed[order.status]?.includes(next))return reply(409,{error:"This order status transition is not permitted."});
+ const {error:updateError}=await db.from("orders").update({status:next,updated_at:new Date().toISOString()}).eq("id",orderId);
+ if(updateError)return reply(500,{error:"Could not update order status."});
+ const {error:historyError}=await db.from("order_status_history").insert({order_id:orderId,from_status:order.status,to_status:next,changed_by:authData.user.id,note:"Updated by TEM "+member.role});
+ if(historyError)return reply(500,{error:"Order updated, but its history entry could not be saved. Notify the owner."});
+ let notification:{sent:boolean;reason:string}={sent:false,reason:"not_ready"};
+ if(next==="ready"){
+  const apiKey=Deno.env.get("RESEND_API_KEY"),from=Deno.env.get("TEM_NOTIFICATION_FROM");
+  if(!order.customer_email)notification={sent:false,reason:"no_email"};
+  else if(!apiKey||!from)notification={sent:false,reason:"email_provider_not_configured"};
+  else{
+   const subject=order.fulfilment_method==="collection"?"Your TEM order is ready for collection":"Your TEM order is ready";
+   const text="Hi "+order.customer_name+", your TEM Pub & Grill order "+order.order_number+" is ready. "+(order.fulfilment_method==="collection"?"You can now come and collect it.":"Our team will coordinate delivery with you.")+" Thank you for choosing TEM.";
+   try{
+    const response=await fetch("https://api.resend.com/emails",{method:"POST",headers:{"Authorization":"Bearer "+apiKey,"Content-Type":"application/json"},body:JSON.stringify({from,to:[order.customer_email],subject,text,html:"<p>Hi "+escapeHtml(order.customer_name)+",</p><p>Your TEM Pub &amp; Grill order <strong>"+escapeHtml(order.order_number)+"</strong> is ready. "+(order.fulfilment_method==="collection"?"You can now come and collect it.":"Our team will coordinate delivery with you.")+"</p><p>Thank you for choosing TEM.</p>"})});
+    const result=await response.json().catch(()=>({}));
+    if(response.ok){notification={sent:true,reason:"email_sent"};await db.from("order_notification_log").insert({order_id:orderId,status:next,channel:"email",recipient:order.customer_email,delivery_status:"sent",provider_reference:result.id||null});}
+    else{notification={sent:false,reason:"email_delivery_failed"};await db.from("order_notification_log").insert({order_id:orderId,status:next,channel:"email",recipient:order.customer_email,delivery_status:"failed",error_message:String(result.message||"Provider rejected notification").slice(0,500)});}
+   }catch(e){notification={sent:false,reason:"email_delivery_failed"};await db.from("order_notification_log").insert({order_id:orderId,status:next,channel:"email",recipient:order.customer_email,delivery_status:"failed",error_message:String(e).slice(0,500)});}
+  }
+ }
+ return reply(200,{ok:true,order_number:order.order_number,status:next,notification});
+});
