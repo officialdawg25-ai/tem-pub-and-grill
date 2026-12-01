@@ -310,7 +310,19 @@ function PublicSite() {
       setMenuLoading(false);
     }
     void loadMenu();
-    return () => { active = false; };
+    if (!supabase) return () => { active = false; };
+    const client = supabase;
+    const channel = client.channel("tem-public-site-sync")
+      .on("postgres_changes",{event:"*",schema:"public",table:"products"},()=>void loadMenu())
+      .on("postgres_changes",{event:"*",schema:"public",table:"categories"},()=>void loadMenu())
+      .on("postgres_changes",{event:"*",schema:"public",table:"business_settings"},()=>void loadMenu())
+      .on("postgres_changes",{event:"*",schema:"public",table:"site_content"},()=>void loadMenu())
+      .on("postgres_changes",{event:"*",schema:"public",table:"site_sections"},()=>void loadMenu())
+      .on("postgres_changes",{event:"*",schema:"public",table:"events"},()=>void loadMenu())
+      .on("postgres_changes",{event:"*",schema:"public",table:"promotions"},()=>void loadMenu())
+      .on("postgres_changes",{event:"*",schema:"public",table:"gallery_items"},()=>void loadMenu())
+      .subscribe();
+    return () => { active = false; void client.removeChannel(channel); };
   }, []);
 
   const bakeryProducts = useMemo(() => products.filter(product => product.category === "bakery" && !product.is_demo), [products]);
