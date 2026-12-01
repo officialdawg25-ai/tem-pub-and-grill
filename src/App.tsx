@@ -46,6 +46,9 @@ export default function App() {
   const [activeGrillCategory, setActiveGrillCategory] = useState("all");
   const [siteContent, setSiteContent] = useState<Record<string, {content:string;media_url:string|null;media_alt:string|null}>>({});
   const [siteSections, setSiteSections] = useState<Record<string, boolean>>({});
+  const [publicEvents, setPublicEvents] = useState<any[]>([]);
+  const [publicPromotions, setPublicPromotions] = useState<any[]>([]);
+  const [publicGallery, setPublicGallery] = useState<any[]>([]);
   const sectionVisible = (key:string) => siteSections[key] !== false;
   const copy = (key:string, fallback:string) => siteContent[key]?.content || fallback;
   const media = (key:string, fallback:string) => siteContent[key]?.media_url || fallback;
@@ -269,11 +272,14 @@ export default function App() {
     let active = true;
     async function loadMenu() {
       if (!supabase) { setMenuLoading(false); return; }
-      const [menuResult, settingsResult, contentResult, sectionResult] = await Promise.all([
+      const [menuResult, settingsResult, contentResult, sectionResult, eventsResult, promotionsResult, galleryResult] = await Promise.all([
         supabase.from("products").select("id,name,description,price,portion_label,image_url,is_demo,categories(slug)").eq("is_published", true).eq("is_available", true).order("sort_order"),
         supabase.from("business_settings").select("business_name,tagline,phone,whatsapp_number,email,address,opening_hours,orders_enabled,collection_enabled,delivery_enabled").eq("id", 1).maybeSingle(),
         supabase.from("site_content").select("content_key,content,media_url,media_alt").eq("is_published", true),
         supabase.from("site_sections").select("section_key,is_enabled"),
+        supabase.from("events").select("id,title,description,image_url,starts_at,ends_at").eq("is_published",true).order("starts_at"),
+        supabase.from("promotions").select("id,title,description,image_url,starts_at,ends_at").eq("is_published",true).order("starts_at"),
+        supabase.from("gallery_items").select("id,title,image_url,category,alt_text,sort_order").eq("is_published",true).order("sort_order"),
       ]);
       if (!active) return;
       if (!menuResult.error && menuResult.data?.length) {
@@ -288,6 +294,9 @@ export default function App() {
       if (!settingsResult.error && settingsResult.data) setSettings(settingsResult.data);
       if (!contentResult.error && contentResult.data) setSiteContent(Object.fromEntries(contentResult.data.map((row:any)=>[row.content_key,{content:row.content||"",media_url:row.media_url||null,media_alt:row.media_alt||null}])));
       if (!sectionResult.error && sectionResult.data) setSiteSections(Object.fromEntries(sectionResult.data.map((row:any)=>[row.section_key,Boolean(row.is_enabled)])));
+      if (!eventsResult.error) setPublicEvents(eventsResult.data||[]);
+      if (!promotionsResult.error) setPublicPromotions(promotionsResult.data||[]);
+      if (!galleryResult.error) setPublicGallery(galleryResult.data||[]);
       setMenuLoading(false);
     }
     void loadMenu();
@@ -510,6 +519,8 @@ export default function App() {
         </div>
       </section>
 
+      {(publicEvents.length>0||publicPromotions.length>0)&&sectionVisible("whats-on")&&<section className="tem-public-listing" id="whats-on"><div className="tem-public-heading"><span className="section-kicker">WHAT'S ON AT TEM</span><h2>{copy("whats-on.heading","What's happening at TEM?")}</h2><p>{copy("whats-on.description","Owner-published events and promotions.")}</p></div><div className="tem-public-cards">{[...publicEvents.map(x=>({...x,kind:"EVENT"})),...publicPromotions.map(x=>({...x,kind:"PROMOTION"}))].map(item=><article key={item.kind+item.id}>{item.image_url&&<img src={item.image_url} alt={item.title}/>}<span>{item.kind}</span><h3>{item.title}</h3><p>{item.description}</p>{item.starts_at&&<small>{new Date(item.starts_at).toLocaleString("en-ZA")}</small>}</article>)}</div></section>}
+      {publicGallery.length>0&&sectionVisible("gallery")&&<section className="tem-public-gallery" id="tem-gallery"><div className="tem-public-heading"><span className="section-kicker">A LOOK INSIDE TEM</span><h2>{copy("gallery.heading","The TEM experience.")}</h2><p>{copy("gallery.description","Moments, food and good company.")}</p></div><div className="tem-gallery-grid">{publicGallery.map(item=><figure key={item.id}><img src={item.image_url} alt={item.alt_text||item.title||"TEM gallery image"}/>{item.title&&<figcaption>{item.title}</figcaption>}</figure>)}</div></section>}
       <section className="find-tem-section" style={{display:sectionVisible("find-tem")?"":"none"}} id="find-tem">
         <div className="find-tem-copy">
           <span className="pub-kicker">06 / FIND TEM</span>
