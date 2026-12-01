@@ -1600,118 +1600,62 @@
 .tem-mfa-code-form{margin-top:18px}.tem-mfa-code-form input{letter-spacing:.28em;text-align:center;font-size:22px;font-weight:700}.tem-mfa-code-form button{width:100%}.tem-mfa-secret{display:grid;gap:6px;overflow-wrap:anywhere;padding:14px;background:#eee7dc;color:#332d27}.tem-mfa-secret span{font-size:10px;letter-spacing:.12em;text-transform:uppercase}.tem-mfa-secret b{font-size:13px;letter-spacing:.08em}.tem-mfa-message{margin-top:16px;color:var(--tem-muted,#777)}
 
 
-/* TEM hero spacing refinement — keep story, food imagery and reveal panel in distinct mobile zones */
+
+/* Mobile hero: preserve original image scale and reveal-panel dimensions.
+   Create separation with positioning and whitespace only. */
 @media (max-width: 800px) {
   .hero-story-copy {
-    top: clamp(132px, 16svh, 166px);
+    top: 17%;
     left: 50%;
-    width: min(88%, 560px);
-    padding: 0 8px;
+    width: 88%;
+    transform: translateX(-50%);
+    text-align: center;
   }
 
   .hero-story-copy p {
     width: 100%;
-    line-height: 1.2;
-    letter-spacing: -0.018em;
-    text-wrap: pretty;
+    line-height: 1.18;
+    letter-spacing: -0.025em;
   }
 
+  /* Keep the existing image group dimensions; shift the full composition down
+     so it sits comfortably below the copy. */
   .hero-products {
-    top: 49%;
-    bottom: auto;
+    top: 53%;
     left: 50%;
-    width: min(94%, 620px);
-    height: 39%;
+    width: 100%;
+    height: 68%;
+    bottom: auto;
     transform: translate(-50%, -50%);
   }
 
-  .hero-product-cola {
-    width: 35%;
-    max-height: 84%;
-    right: 2%;
-    top: 0;
-  }
-
-  .hero-product-bread {
-    width: 88%;
-    max-height: 82%;
-    left: 0;
-    bottom: 0;
-  }
-
-  .hero-product-chips {
-    width: 35%;
-    height: 33%;
-    left: 34%;
-    bottom: 0;
-  }
-
+  /* Keep the existing panel width, padding and type scale. Its entrance is
+     delayed in the scroll story so the imagery has its own moment first. */
   .hero-price-reveal {
     left: 50%;
     right: auto;
-    bottom: clamp(54px, 7svh, 72px);
-    width: min(88%, 560px);
-    padding: 16px 18px;
-  }
-
-  .hero-price-items {
-    margin: 13px 0 12px;
-    gap: 8px;
-  }
-
-  .hero-price-items b {
-    font-size: 10px;
-    line-height: 1.35;
-  }
-
-  .hero-price-items small {
-    font-size: 17px;
-    line-height: 1.2;
-  }
-
-  .hero-price-note {
-    margin-top: 10px;
-    line-height: 1.55;
-  }
-
-  .hero-bottom {
-    bottom: 15px;
+    bottom: 8%;
+    width: 88%;
+    padding: 14px 16px;
+    transform: translate(-50%, 24px);
   }
 }
 
 @media (max-width: 420px) {
   .hero-story-copy {
-    top: clamp(126px, 15.5svh, 150px);
+    top: 16.5%;
     width: 90%;
-  }
-
-  .hero-story-copy p {
-    font-size: clamp(22px, 6.1vw, 27px);
-    line-height: 1.22;
   }
 
   .hero-products {
-    top: 48%;
-    height: 37%;
-    width: 96%;
+    top: 52%;
+    width: 100%;
+    height: 68%;
   }
 
   .hero-price-reveal {
-    bottom: 62px;
+    bottom: 8%;
     width: 90%;
     padding: 14px 15px;
-  }
-
-  .hero-price-items {
-    gap: 6px;
-    margin: 11px 0;
-  }
-
-  .hero-price-items b {
-    font-size: 9px;
-  }
-
-  .hero-price-items small {
-    font-size: 16px;
   }
 }
