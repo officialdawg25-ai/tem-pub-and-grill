@@ -510,3 +510,217 @@
  .flour-cloud{opacity:.65;transform:scale(1.2)}
  .flour-grain-field{display:none}
 }
+
+
+/* Bakery story — warm editorial environment, generous scale and clear product hierarchy */
+.bakery-story-track{
+  height:560svh;
+  min-height:3900px;
+  color:#29231d;
+  background:#e7d8c4;
+}
+.bakery-story-stage{
+  background:
+    radial-gradient(ellipse at 78% 43%,rgba(239,174,99,.42),transparent 34%),
+    radial-gradient(ellipse at 13% 82%,rgba(176,124,76,.22),transparent 38%),
+    linear-gradient(112deg,#e8ddcd 0%,#d9c5aa 48%,#c9a77e 100%);
+  color:#29231d;
+}
+.bakery-story-stage:before{
+  opacity:.5;
+  background:
+    radial-gradient(ellipse at 50% 50%,transparent 45%,rgba(73,48,29,.11) 100%),
+    repeating-linear-gradient(0deg,transparent 0 7px,rgba(92,66,42,.035) 8px),
+    repeating-linear-gradient(90deg,rgba(255,255,255,.08) 0 1px,transparent 1px 110px);
+}
+.bakery-story-stage:after{
+  content:"";
+  position:absolute;
+  z-index:0;
+  inset:0;
+  pointer-events:none;
+  opacity:.24;
+  background-image:
+    radial-gradient(2px 2px at 12% 24%,#fff 45%,transparent 70%),
+    radial-gradient(1.5px 1.5px at 34% 76%,#fff 45%,transparent 70%),
+    radial-gradient(2px 2px at 72% 18%,#fff 45%,transparent 70%),
+    radial-gradient(1px 1px at 88% 63%,#fff 45%,transparent 70%);
+  background-size:180px 160px,230px 190px,210px 180px,160px 150px;
+}
+.bakery-story-brand{color:#72543a;z-index:8}
+.bakery-scene{
+  z-index:2;
+  grid-template-columns:minmax(0,1.16fr) minmax(340px,.84fr);
+  gap:clamp(48px,7vw,116px);
+  padding:clamp(88px,10vh,120px) 8.5% 82px;
+}
+.bakery-scene-visual{
+  height:min(76vh,760px);
+  min-height:440px;
+  background:#b18a61;
+  box-shadow:0 35px 90px rgba(73,47,25,.24),0 3px 10px rgba(255,255,255,.35);
+}
+.bakery-scene-visual:before{
+  content:"";
+  position:absolute;
+  z-index:1;
+  inset:14px;
+  border:1px solid rgba(255,247,233,.55);
+  pointer-events:none;
+}
+.bakery-scene-visual:after{
+  background:linear-gradient(0deg,rgba(28,20,14,.42),transparent 32%),linear-gradient(135deg,rgba(255,235,205,.12),transparent 42%);
+}
+.bakery-scene-visual img{transform:scale(1.08);filter:saturate(.92) contrast(1.02)}
+.bakery-image-index{left:32px;bottom:30px;color:#fff5e8;font-size:9px}
+.bakery-scene-copy{
+  position:relative;
+  max-width:560px;
+  padding:clamp(18px,3vw,42px) 0;
+}
+.bakery-scene-copy:before{
+  content:"FRESHLY MADE";
+  position:absolute;
+  z-index:-1;
+  right:-8px;
+  top:2%;
+  color:rgba(89,62,39,.075);
+  font-size:clamp(42px,6vw,88px);
+  font-weight:700;
+  letter-spacing:-.09em;
+  white-space:nowrap;
+  transform:rotate(-90deg) translateX(-100%);
+  transform-origin:top right;
+}
+.bakery-scene-kicker{
+  color:#805b38;
+  font-size:9px;
+  font-weight:600;
+  letter-spacing:.24em;
+}
+.bakery-scene-kicker i{color:#b17a4c}
+.bakery-scene-number{
+  margin-top:clamp(30px,5vh,64px);
+  color:#9b744e;
+  font-size:11px;
+}
+.bakery-scene-copy h2{
+  max-width:620px;
+  margin:18px 0 22px;
+  color:#29231d;
+  font-size:clamp(56px,7.1vw,112px);
+  line-height:.9;
+  letter-spacing:-.078em;
+  font-weight:500;
+}
+.bakery-scene-copy>p{
+  max-width:440px;
+  color:#645343;
+  font-size:clamp(13px,1.1vw,16px);
+  line-height:1.9;
+}
+.bakery-product-detail{
+  justify-content:flex-start;
+  gap:clamp(28px,5vw,76px);
+  margin-top:clamp(28px,5vh,54px);
+  padding:20px 0;
+  border-top:1px solid rgba(69,48,29,.25);
+  border-bottom:1px solid rgba(69,48,29,.25);
+}
+.bakery-product-detail span{color:#806344;font-size:9px}
+.bakery-product-detail strong{
+  color:#573c27;
+  font-size:clamp(18px,2vw,25px);
+  letter-spacing:-.035em;
+}
+.bakery-add-button{
+  max-width:340px;
+  margin-top:25px;
+  padding:17px 18px;
+  border:1px solid #5b422d;
+  background:#5b422d;
+  color:#fff7ec;
+  font-size:11px;
+  letter-spacing:.04em;
+  transition:background .25s,transform .25s,border-color .25s;
+}
+.bakery-add-button:not(:disabled):hover{
+  background:#a56f43;
+  border-color:#a56f43;
+  color:#fff;
+  transform:translateY(-2px);
+}
+.bakery-add-button:disabled{
+  border-color:rgba(91,66,45,.35);
+  background:rgba(255,248,237,.35);
+  color:#826b54;
+}
+.bakery-story-progress{color:#76583c}
+.bakery-story-progress i{background:linear-gradient(90deg,#9d7048,rgba(157,112,72,.15))}
+@media(max-width:850px){
+  .bakery-story-track{height:540svh;min-height:3600px}
+  .bakery-scene{
+    grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);
+    gap:28px;
+    padding-left:6%;
+    padding-right:6%;
+  }
+  .bakery-scene-visual{height:66vh;min-height:360px}
+  .bakery-scene-copy h2{font-size:clamp(46px,7vw,72px)}
+}
+@media(max-width:600px){
+  .bakery-story-track{height:490svh;min-height:0}
+  .bakery-story-stage{
+    height:100svh;
+    min-height:700px;
+    background:
+      radial-gradient(ellipse at 78% 25%,rgba(239,174,99,.38),transparent 36%),
+      linear-gradient(155deg,#e9dfd1 0%,#d9c5aa 60%,#c8a77f 100%);
+  }
+  .bakery-story-stage:before{
+    opacity:.38;
+    background:repeating-linear-gradient(0deg,transparent 0 6px,rgba(92,66,42,.035) 7px);
+  }
+  .bakery-story-brand{top:20px;left:7%;right:7%;font-size:7px;color:#765638}
+  .bakery-scene{
+    grid-template-columns:1fr;
+    grid-template-rows:minmax(245px,39svh) auto;
+    align-content:center;
+    gap:clamp(15px,2.2vh,22px);
+    padding:62px 7% 52px;
+  }
+  .bakery-scene-visual{
+    height:39svh;
+    min-height:245px;
+    max-height:355px;
+  }
+  .bakery-scene-visual:before{inset:9px}
+  .bakery-image-index{left:18px;bottom:17px;font-size:8px}
+  .bakery-scene-copy{max-width:none;padding:0}
+  .bakery-scene-copy:before{display:none}
+  .bakery-scene-kicker{font-size:7px;letter-spacing:.2em}
+  .bakery-scene-number{margin-top:12px;font-size:8px}
+  .bakery-scene-copy h2{
+    max-width:100%;
+    margin:7px 0 9px;
+    font-size:clamp(42px,11.5vw,58px);
+    line-height:.91;
+  }
+  .bakery-scene-copy>p{max-width:100%;font-size:11px;line-height:1.65}
+  .bakery-product-detail{
+    justify-content:space-between;
+    gap:16px;
+    margin-top:14px;
+    padding:10px 0;
+  }
+  .bakery-product-detail span{font-size:7px}
+  .bakery-product-detail strong{font-size:16px}
+  .bakery-add-button{max-width:none;margin-top:12px;padding:13px 14px;font-size:9px}
+  .bakery-story-progress{left:7%;right:7%;bottom:12px;font-size:6px}
+}
+@media(prefers-reduced-motion:reduce){
+  .bakery-story-track{height:auto;min-height:0}
+  .bakery-story-stage{height:auto;min-height:0}
+  .bakery-scene{padding:34px 7%}
+  .bakery-scene-visual{height:320px}
+}
