@@ -1686,3 +1686,15 @@
 .tem-footer-bottom>a{display:inline-flex;align-items:center;gap:6px;color:#c9a17e;white-space:nowrap}
 @media(max-width:900px){.tem-footer-main{grid-template-columns:1.2fr 1fr 1fr;row-gap:42px}.tem-footer-brand{grid-column:1/-1}.tem-footer-brand>p{margin:14px 0 10px}}
 @media(max-width:600px){.tem-complete-footer{padding:0 0 20px}.tem-footer-quickbar{padding:17px 7%;align-items:flex-start;gap:12px;flex-direction:column}.tem-footer-quickbar nav{justify-content:flex-start;flex-wrap:wrap;gap:8px 22px}.tem-footer-quickbar nav>a,.tem-footer-quickbar nav>button{font-size:10px}.tem-footer-main{padding:42px 7% 38px;grid-template-columns:1fr 1fr;gap:36px 22px;padding-bottom:38px}.tem-footer-brand{grid-column:1/-1}.tem-footer-brand .footer-mark{font-size:28px}.tem-footer-brand>p{font-size:16px}.tem-footer-column h3{font-size:8px;margin-bottom:7px}.tem-footer-column>a,.tem-footer-column>button{font-size:10px}.tem-footer-contact{grid-column:1/-1;padding-top:4px;border-top:1px solid rgba(255,255,255,.1)}.tem-footer-contact>span{max-width:100%}.tem-footer-bottom{align-items:flex-start;flex-direction:column;gap:12px;font-size:7px;line-height:1.6}.tem-footer-bottom>span:nth-child(2){display:block}}
+
+/* TEM admin content visibility and recent-change clarity */
+.tem-content-thumb{display:block;width:100%;height:118px;object-fit:cover;margin:10px 0;border:1px solid var(--line,#ded6cc);background:#e8e1d8}
+.tem-content-card{min-width:0;text-align:left}
+.tem-content-card>span{display:block;overflow-wrap:anywhere}
+.tem-change-panel{margin:18px 0}
+.tem-change-row{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:13px 0;border-top:1px solid var(--line,#e4ddd4)}
+.tem-change-row>div{display:grid;gap:4px;min-width:0}
+.tem-change-row b{font-size:13px;font-weight:600;color:var(--ink,#28231f)}
+.tem-change-row small,.tem-change-row time{font-size:11px;line-height:1.5;color:#82776d}
+.tem-change-row time{text-align:right;white-space:nowrap}
+@media(max-width:600px){.tem-content-thumb{height:96px}.tem-change-row{align-items:flex-start;flex-direction:column;gap:5px}.tem-change-row time{text-align:left;white-space:normal}}
