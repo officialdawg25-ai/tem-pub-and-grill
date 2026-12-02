@@ -97,6 +97,44 @@ function PublicSite() {
   }, []);
 
   useEffect(() => {
+    const header = document.querySelector<HTMLElement>(".site-header");
+    if (!header) return;
+    let previousY = window.scrollY;
+    let lastDirectionChange = 0;
+    const onScroll = () => {
+      const currentY = Math.max(0, window.scrollY);
+      const delta = currentY - previousY;
+      if (currentY < 36) {
+        header.classList.remove("is-scroll-down", "is-scroll-up");
+      } else if (Math.abs(delta) > 3) {
+        const now = performance.now();
+        if (now - lastDirectionChange > 70) {
+          header.classList.toggle("is-scroll-down", delta > 0);
+          header.classList.toggle("is-scroll-up", delta < 0);
+          lastDirectionChange = now;
+        }
+      }
+      previousY = currentY;
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    onScroll();
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  useEffect(() => {
+    const signature = document.querySelector<HTMLElement>(".tem-brand-signature");
+    if (!signature) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) {
+        signature.classList.add("is-visible");
+        observer.disconnect();
+      }
+    }, { threshold: 0.28 });
+    observer.observe(signature);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
     const track = document.querySelector<HTMLElement>(".hero-scroll-track");
     const hero = track?.querySelector<HTMLElement>(".hero");
     if (!track || !hero) return;
@@ -416,7 +454,7 @@ function PublicSite() {
         </nav>
         <div className="header-actions">
           <button className="bag-button" onClick={() => setCartOpen(true)} aria-label="Open basket"><ShoppingBag size={17}/><span>Basket</span><b>{itemCount}</b></button>
-          <button className="menu-toggle" onClick={() => setMobileOpen(!mobileOpen)} aria-label="Toggle navigation">{mobileOpen ? <X/> : <Menu/>}</button>
+          <button className="menu-toggle" onClick={() => setMobileOpen(!mobileOpen)} aria-label="Toggle quick access menu" aria-expanded={mobileOpen}>{mobileOpen ? <X/> : <Menu/>}</button>
         </div>
       </header>
 
@@ -658,6 +696,19 @@ function PublicSite() {
           <a href="/admin">OWNER ACCESS <ArrowUpRight size={12}/></a>
         </div>
       </footer>
+
+      <section className="tem-brand-signature" aria-label="TEM Pub and Grill brand signature">
+        <div className="tem-signature-inner">
+          <span className="tem-signature-overline">GOOD FOOD · GOOD COMPANY · GOOD TIMES</span>
+          <svg className="tem-signature-art" viewBox="0 0 1200 250" role="img" aria-labelledby="tem-signature-title">
+            <title id="tem-signature-title">TEM Pub and Grill</title>
+            <text className="tem-signature-main" x="600" y="166" textAnchor="middle">TEM</text>
+            <path className="tem-signature-rule" d="M250 194 H950" />
+            <text className="tem-signature-sub" x="600" y="226" textAnchor="middle">PUB &amp; GRILL</text>
+          </svg>
+          <span className="tem-signature-footnote">UNTIL THE NEXT GOOD TIME.</span>
+        </div>
+      </section>
 
       {itemCount > 0 && !cartOpen && <button className="mobile-cart-summary" onClick={() => setCartOpen(true)} aria-label={"Open basket with " + itemCount + " items"}><span><ShoppingBag size={17}/><b>{itemCount} {itemCount === 1 ? "item" : "items"}</b></span><strong>{money(subtotal)}</strong><ArrowRight size={17}/></button>}
       {cartOpen && <div className="drawer-backdrop" onMouseDown={e => {if(e.target===e.currentTarget)setCartOpen(false);}}><aside className="cart-drawer"><div className="drawer-head"><div><span className="section-kicker">YOUR SELECTION</span><h2>The basket <em>({itemCount})</em></h2></div><button className="icon-button" onClick={() => setCartOpen(false)} aria-label="Close basket"><X/></button></div>
