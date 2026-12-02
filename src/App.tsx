@@ -289,7 +289,7 @@ function PublicSite() {
       ScrollTrigger.refresh();
     }, track);
     return () => context.revert();
-  }, [bakeryStoryProducts]);
+  }, [products]);
 
   useEffect(() => {
     try { window.localStorage.setItem("tem-cart-v1", JSON.stringify(cart)); } catch { /* Storage may be unavailable; cart remains usable in memory. */ }
@@ -474,7 +474,7 @@ function PublicSite() {
         {bakeryProducts.some(product => product.is_demo) && <p className="bakery-demo-note">PREVIEW CATALOGUE · Supplied prices are reflected; product imagery and final availability remain subject to owner verification.</p> }
         {menuLoading ? <div className="bakery-loading" role="status">Preparing the bakery collection…</div> : (
           <div className="bakery-product-grid">
-            {bakeryProducts.map((product, index) => (
+            {bakeryProducts.map((product) => (
               <article className="bakery-product-card" key={product.id}>
                 <div className="bakery-card-image">
                   <img src={product.image} alt={product.name} loading="lazy"/>
@@ -496,7 +496,7 @@ function PublicSite() {
             <p>Planning an event, office breakfast or school gathering? Tell us what you need — from 200 muffins to a custom bakery order — and request a quote from TEM.</p>
           </div>
           <div className="bakery-bulk-actions">
-            {settings?.whatsapp_number ? <a href={"https://wa.me/"+String(settings.whatsapp_number).replace(/\\D/g,"")+"?text="+encodeURIComponent("Hi TEM Bakery, I'd like to request a quote for a bulk order of 200 muffins. Please let me know availability, lead time and pricing.")} target="_blank" rel="noreferrer">REQUEST A BULK QUOTE <ArrowUpRight size={15}/></a> : null}
+            {settings?.whatsapp_number ? <a href={"https://wa.me/"+String(settings.whatsapp_number).replace(/\D/g,"")+"?text="+encodeURIComponent("Hi TEM Bakery, I'd like to request a quote for a bulk order of 200 muffins. Please let me know availability, lead time and pricing.")} target="_blank" rel="noreferrer">REQUEST A BULK QUOTE <ArrowUpRight size={15}/></a> : null}
             {settings?.email ? <a href={"mailto:"+settings.email+"?subject="+encodeURIComponent("TEM Bakery bulk order quote")+"&body="+encodeURIComponent("Hello TEM Bakery,\n\nI'd like to request a quote for a bulk order of 200 muffins. Please let me know availability, lead time and pricing.\n\nThank you.")}>EMAIL AN ENQUIRY <ArrowUpRight size={15}/></a> : null}
             {!settings?.whatsapp_number && !settings?.email ? <span>Bulk-order enquiries will be available once TEM's contact details are confirmed.</span> : null}
           </div>
