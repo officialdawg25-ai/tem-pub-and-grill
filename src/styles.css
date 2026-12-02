@@ -1807,3 +1807,5 @@
  .bakery-bulk-actions a{font-size:7px}
  .bakery-collection-foot{margin-top:32px}
 }
+
+@media(prefers-reduced-motion:reduce){.bakery-story-track{height:auto;min-height:0}}
