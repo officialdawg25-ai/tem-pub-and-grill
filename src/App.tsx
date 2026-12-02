@@ -740,7 +740,9 @@ function PublicSite() {
           <nav className="tem-signature-socials" aria-label="TEM social media">
             {(["whatsapp","facebook","tiktok"] as const).map(platform => {
               const href = configuredSocialUrl(siteContent["social."+platform]?.content, platform);
-              return href ? <a key={platform} href={href} target="_blank" rel="noreferrer" aria-label={"TEM on "+(platform==="whatsapp"?"WhatsApp":platform==="facebook"?"Facebook":"TikTok")}><BrandSocialIcon platform={platform}/></a> : null;
+              return href
+                ? <a key={platform} href={href} target="_blank" rel="noreferrer" aria-label={"TEM on "+(platform==="whatsapp"?"WhatsApp":platform==="facebook"?"Facebook":"TikTok")}><BrandSocialIcon platform={platform}/></a>
+                : <span key={platform} className="is-unconfigured" aria-label={(platform==="whatsapp"?"WhatsApp":platform==="facebook"?"Facebook":"TikTok")+" profile not configured"} title="Add the official profile in Owner Admin → Website content"><BrandSocialIcon platform={platform}/></span>;
             })}
           </nav>
         </div>
