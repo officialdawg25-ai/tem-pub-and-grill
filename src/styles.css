@@ -1954,3 +1954,7 @@ main.site-shell>.site-footer.tem-complete-footer .tem-footer-bottom{
  .tem-brand-signature .tem-signature-sub,.tem-brand-signature .tem-signature-footnote{opacity:1;transform:none}
  .site-header .wordmark,.site-header .header-actions{transition:none}
 }
+
+/* Return the signature to the normal left-aligned header position on ascent. */
+.site-header.is-scroll-up .wordmark{position:relative;left:auto;top:auto;transform:none;white-space:nowrap}
+.site-header:not(.is-scroll-down) .wordmark{position:relative;left:auto;top:auto;transform:none}
