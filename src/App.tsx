@@ -307,9 +307,9 @@ function PublicSite() {
         if (!columns.length) return;
         gsap.fromTo(
           columns,
-          { x: (index) => index % 2 === 0 ? -18 : 18 },
+          { x: (index) => [-4, 5, 4][index] ?? 0 },
           {
-            x: (index) => index % 2 === 0 ? 10 : -10,
+            x: 0,
             ease: "none",
             scrollTrigger: {
               trigger: footer,
