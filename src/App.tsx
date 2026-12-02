@@ -289,7 +289,7 @@ function PublicSite() {
       ScrollTrigger.refresh();
     }, track);
     return () => context.revert();
-  }, [products]);
+  }, [bakeryStoryProducts]);
 
   useEffect(() => {
     try { window.localStorage.setItem("tem-cart-v1", JSON.stringify(cart)); } catch { /* Storage may be unavailable; cart remains usable in memory. */ }
@@ -343,6 +343,8 @@ function PublicSite() {
   }, []);
 
   const bakeryProducts = useMemo(() => products.filter(product => product.category === "bakery" && !product.is_demo), [products]);
+  // The cinematic story is intentionally capped at five featured products; the collection remains complete.
+  const bakeryStoryProducts = useMemo(() => bakeryProducts.slice(0, 5), [bakeryProducts]);
   const grillProducts = useMemo(() => products.filter(product => !product.is_demo && (product.category === "kitchen" || product.category === "braai")), [products]);
   const visibleGrillProducts = grillProducts.filter(product => activeGrillCategory === "all" || (activeGrillCategory === "pork-beef" ? product.menuGroup === "pork" || product.menuGroup === "beef" : product.menuGroup === activeGrillCategory));
   const itemCount = cart.reduce((sum, line) => sum + line.quantity, 0);
@@ -437,7 +439,7 @@ function PublicSite() {
             <span>{copy("bakery.story_label","03 / THE BAKERY")}</span>
             <span>FRESH FROM THE OVEN</span>
           </div>
-          {bakeryProducts.map((product, index) => (
+          {bakeryStoryProducts.map((product, index) => (
             <article className="bakery-scene" data-bakery-scene key={product.id}>
               <div className="bakery-scene-visual">
                 <img src={product.image} alt={product.name} loading={index === 0 ? "eager" : "lazy"} />
@@ -452,12 +454,11 @@ function PublicSite() {
                   <strong>{product.price > 0 ? money(product.price) : "PRICE TO BE CONFIRMED"}</strong>
                 </div>
                 <button className="bakery-add-button" type="button" disabled={product.price <= 0} onClick={() => add(product)}>
-                  {product.price > 0 ? <>Add to basket <Plus size={16}/></> : <>Availability &amp; price to be confirmed</>}
+                  Buy now
                 </button>
               </div>
             </article>
           ))}
-          <div className="bakery-story-progress"><span>SCROLL TO EXPLORE</span><i/></div>
         </div>
       </section>
 
@@ -477,18 +478,29 @@ function PublicSite() {
               <article className="bakery-product-card" key={product.id}>
                 <div className="bakery-card-image">
                   <img src={product.image} alt={product.name} loading="lazy"/>
-                  <span>0{index + 1}</span>
                 </div>
-                <div className="bakery-card-meta"><span>BAKERY</span><span>{product.id.includes("scones") ? "5 PER PACK" : product.id.includes("yellow-bread") ? "PER LOAF" : product.id.includes("white-bread") || product.id.includes("brown-bread") ? "EACH" : "PRICE TBC"}</span></div>
+                <div className="bakery-card-meta"><span>FRESH FROM TEM</span><span>{product.id.includes("scones") ? "5 PER PACK" : product.id.includes("yellow-bread") ? "PER LOAF" : product.id.includes("white-bread") || product.id.includes("brown-bread") ? "EACH" : "BAKERY FAVOURITE"}</span></div>
                 <div className="bakery-card-title"><h3>{product.name}</h3><strong>{product.price > 0 ? money(product.price) : "TBC"}</strong></div>
                 <p>{product.description}</p>
                 <button type="button" className="bakery-card-add" disabled={product.price <= 0} onClick={() => add(product)}>
-                  {product.price > 0 ? <>Add to basket <Plus size={15}/></> : "Price to be confirmed"}
+                  Buy now
                 </button>
               </article>
             ))}
           </div>
         )}
+        <aside className="bakery-bulk-enquiry" aria-labelledby="bakery-bulk-title">
+          <div className="bakery-bulk-copy">
+            <span className="bakery-bulk-kicker">MADE TO ORDER · BULK BAKING</span>
+            <h3 id="bakery-bulk-title">A bigger batch, made fresh.</h3>
+            <p>Planning an event, office breakfast or school gathering? Tell us what you need — from 200 muffins to a custom bakery order — and request a quote from TEM.</p>
+          </div>
+          <div className="bakery-bulk-actions">
+            {settings?.whatsapp_number ? <a href={"https://wa.me/"+String(settings.whatsapp_number).replace(/\\D/g,"")+"?text="+encodeURIComponent("Hi TEM Bakery, I'd like to request a quote for a bulk order of 200 muffins. Please let me know availability, lead time and pricing.")} target="_blank" rel="noreferrer">REQUEST A BULK QUOTE <ArrowUpRight size={15}/></a> : null}
+            {settings?.email ? <a href={"mailto:"+settings.email+"?subject="+encodeURIComponent("TEM Bakery bulk order quote")+"&body="+encodeURIComponent("Hello TEM Bakery,\n\nI'd like to request a quote for a bulk order of 200 muffins. Please let me know availability, lead time and pricing.\n\nThank you.")}>EMAIL AN ENQUIRY <ArrowUpRight size={15}/></a> : null}
+            {!settings?.whatsapp_number && !settings?.email ? <span>Bulk-order enquiries will be available once TEM's contact details are confirmed.</span> : null}
+          </div>
+        </aside>
         <div className="bakery-collection-foot">
           <span>TEM. PUB &amp; GRILL</span>
           <span>{bakeryProducts.length} BAKERY PRODUCTS <i>·</i> PRICES IN ZAR</span>
