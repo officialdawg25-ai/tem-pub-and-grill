@@ -255,7 +255,7 @@ function PublicSite() {
         gsap.set(scenes, { autoAlpha: 0, y: 34 });
         scenes.forEach((scene) => {
           const image = scene.querySelector<HTMLElement>(".bakery-scene-visual img");
-          const copy = scene.querySelectorAll<HTMLElement>(".bakery-scene-kicker, .bakery-scene-number, h2, p, .bakery-product-detail, .bakery-add-button");
+          const copy = scene.querySelectorAll<HTMLElement>(".bakery-scene-kicker, .bakery-scene-number, h2, p, .bakery-product-detail, .bakery-add-button, .bakery-bulk-inline");
           if (image) gsap.set(image, { scale: 1.12 });
           gsap.set(copy, { autoAlpha: 0, y: 26 });
         });
@@ -271,7 +271,7 @@ function PublicSite() {
         });
         scenes.forEach((scene, index) => {
           const image = scene.querySelector<HTMLElement>(".bakery-scene-visual img");
-          const copy = scene.querySelectorAll<HTMLElement>(".bakery-scene-kicker, .bakery-scene-number, h2, p, .bakery-product-detail, .bakery-add-button");
+          const copy = scene.querySelectorAll<HTMLElement>(".bakery-scene-kicker, .bakery-scene-number, h2, p, .bakery-product-detail, .bakery-add-button, .bakery-bulk-inline");
           if (index > 0) {
             story.to(scene, { autoAlpha: 1, y: 0, duration: 0.42, ease: "power2.out" }, index);
           }
@@ -456,6 +456,17 @@ function PublicSite() {
                 <button className="bakery-add-button" type="button" disabled={product.price <= 0} onClick={() => add(product)}>
                   Buy now
                 </button>
+                <aside className="bakery-bulk-inline" aria-label="Bakery bulk order enquiries">
+                  <div className="bakery-bulk-inline-copy">
+                    <span className="hero-price-kicker">TEM BAKERY · MADE TO ORDER</span>
+                    <h3>Making plans for a crowd?</h3>
+                    <p>From 200 muffins to a custom bake, ask us for a bulk-order quote.</p>
+                  </div>
+                  <div className="bakery-bulk-inline-actions">
+                    {settings?.whatsapp_number ? <a href={"https://wa.me/"+String(settings.whatsapp_number).replace(/\D/g,"")+"?text="+encodeURIComponent("Hi TEM Bakery, I'd like to request a quote for a bulk order of 200 muffins. Please let me know availability, lead time and pricing.")} target="_blank" rel="noreferrer">REQUEST A QUOTE <ArrowUpRight size={13}/></a> : settings?.email ? <a href={"mailto:"+settings.email+"?subject="+encodeURIComponent("TEM Bakery bulk order quote")+"&body="+encodeURIComponent("Hello TEM Bakery,\n\nI'd like to request a quote for a bulk order of 200 muffins. Please let me know availability, lead time and pricing.\n\nThank you.")}>REQUEST A QUOTE <ArrowUpRight size={13}/></a> : <span>Bulk enquiries opening soon</span>}
+                    {settings?.whatsapp_number && settings?.email ? <a className="bakery-bulk-email" href={"mailto:"+settings.email+"?subject="+encodeURIComponent("TEM Bakery bulk order quote")}>EMAIL INSTEAD</a> : null}
+                  </div>
+                </aside>
               </div>
             </article>
           ))}
@@ -489,18 +500,6 @@ function PublicSite() {
             ))}
           </div>
         )}
-        <aside className="bakery-bulk-enquiry" aria-labelledby="bakery-bulk-title">
-          <div className="bakery-bulk-copy">
-            <span className="bakery-bulk-kicker">MADE TO ORDER · BULK BAKING</span>
-            <h3 id="bakery-bulk-title">A bigger batch, made fresh.</h3>
-            <p>Planning an event, office breakfast or school gathering? Tell us what you need — from 200 muffins to a custom bakery order — and request a quote from TEM.</p>
-          </div>
-          <div className="bakery-bulk-actions">
-            {settings?.whatsapp_number ? <a href={"https://wa.me/"+String(settings.whatsapp_number).replace(/\D/g,"")+"?text="+encodeURIComponent("Hi TEM Bakery, I'd like to request a quote for a bulk order of 200 muffins. Please let me know availability, lead time and pricing.")} target="_blank" rel="noreferrer">REQUEST A BULK QUOTE <ArrowUpRight size={15}/></a> : null}
-            {settings?.email ? <a href={"mailto:"+settings.email+"?subject="+encodeURIComponent("TEM Bakery bulk order quote")+"&body="+encodeURIComponent("Hello TEM Bakery,\n\nI'd like to request a quote for a bulk order of 200 muffins. Please let me know availability, lead time and pricing.\n\nThank you.")}>EMAIL AN ENQUIRY <ArrowUpRight size={15}/></a> : null}
-            {!settings?.whatsapp_number && !settings?.email ? <span>Bulk-order enquiries will be available once TEM's contact details are confirmed.</span> : null}
-          </div>
-        </aside>
         <div className="bakery-collection-foot">
           <span>TEM. PUB &amp; GRILL</span>
           <span>{bakeryProducts.length} BAKERY PRODUCTS <i>·</i> PRICES IN ZAR</span>
