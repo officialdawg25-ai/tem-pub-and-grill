@@ -1393,19 +1393,20 @@
 .grill-product-image img{width:100%;height:100%;object-fit:cover;display:block;filter:saturate(.83);transition:transform .8s cubic-bezier(.2,.7,.2,1)}
 .grill-product-card:hover .grill-product-image img{transform:scale(1.045)}
 .grill-product-image>span{position:absolute;z-index:1;top:15px;left:16px;color:#fff;font-size:8px;letter-spacing:.16em}
-.grill-product-info{padding:20px 20px 22px}
-.grill-product-meta{display:flex;align-items:center;justify-content:space-between;gap:10px;color:#d2a16f;font-size:8px;letter-spacing:.16em}
-.grill-product-meta strong{font-weight:500;color:#e4c7aa}
-.grill-product-info h3{margin:13px 0 8px;color:#fff4e8;font-size:clamp(20px,2.2vw,28px);font-weight:500;letter-spacing:-.04em}
-.grill-product-info p{min-height:44px;margin:0;color:#bcae9f;font-size:11px;line-height:1.65}
-.grill-add-button{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:20px;padding:12px 0;border:0;border-top:1px solid rgba(226,203,180,.2);background:transparent;color:#f0c69f;font:inherit;font-size:9px;letter-spacing:.1em;text-align:left;cursor:pointer}
-.grill-add-button:disabled{color:#887a6d;cursor:not-allowed}
+.grill-product-info{padding:20px 20px 22px;display:flex;flex-direction:column;align-items:flex-start}
+.grill-product-meta{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;color:#d2a16f;font-size:8px;letter-spacing:.13em}
+.grill-product-info h3{margin:12px 0 5px;color:#fff4e8;font-size:clamp(19px,2vw,25px);font-weight:600;letter-spacing:-.035em;line-height:1.2}
+.grill-product-price{display:block;margin:0 0 10px;color:#f0c69f;font-size:clamp(19px,1.8vw,23px);font-weight:700;line-height:1.2;font-variant-numeric:tabular-nums}
+.grill-product-info p{min-height:48px;margin:0;color:#d0c2b4;font-size:12px;line-height:1.65}
+.grill-add-button{width:100%;min-height:44px;display:flex;align-items:center;justify-content:center;gap:10px;margin-top:18px;padding:12px 20px;border:1px solid #c18a59;border-radius:999px;background:#b77b45;color:#fff;font:inherit;font-size:10px;font-weight:700;letter-spacing:.09em;text-align:center;cursor:pointer;transition:background .22s,transform .22s,border-color .22s,box-shadow .22s}
+.grill-add-button:not(:disabled):hover{background:#ca925f;border-color:#ca925f;transform:translateY(-2px);box-shadow:0 8px 22px rgba(0,0,0,.2)}
+.grill-add-button:disabled{background:transparent;border-color:rgba(226,203,180,.25);color:#a99a8b;cursor:not-allowed;box-shadow:none}
 .grill-preview-note{max-width:1280px;margin:24px auto 0;color:#a99480;font-size:9px;line-height:1.7;letter-spacing:.04em}
 .grill-menu-footer{max-width:1280px;margin:40px auto 0;padding-top:18px;border-top:1px solid rgba(226,203,180,.2);display:flex;align-items:center;justify-content:space-between;color:#b9a18a;font-size:8px;letter-spacing:.18em}
 .grill-menu-footer button{display:inline-flex;align-items:center;gap:10px;border:0;background:transparent;color:#f0c69f;font:inherit;letter-spacing:inherit;cursor:pointer}
 .grill-menu-loading{padding:40px 0;color:#cbb9a7;text-align:center}
-@media(max-width:850px){.grill-menu-heading{grid-template-columns:1fr;gap:22px}.grill-product-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.grill-menu-toolbar{align-items:flex-start;flex-direction:column}}
-@media(max-width:560px){.grill-menu-section{padding:72px 5%}.grill-menu-heading h2{font-size:clamp(44px,12vw,64px)}.grill-product-grid{grid-template-columns:1fr 1fr;gap:9px}.grill-product-info{padding:13px 11px 15px}.grill-product-info h3{font-size:17px}.grill-product-info p{font-size:9px;min-height:60px}.grill-product-meta{font-size:6px;letter-spacing:.1em}.grill-add-button{font-size:7px;padding:10px 0}.grill-product-image{aspect-ratio:1.05}.grill-category-tabs{gap:6px}.grill-category-tabs button{padding:8px 9px;font-size:8px}.grill-menu-footer{font-size:6px;letter-spacing:.1em}}
+@media(max-width:850px){.grill-menu-heading{grid-template-columns:1fr;gap:22px}.grill-product-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.grill-menu-toolbar{align-items:flex-start;flex-direction:column}}
+@media(max-width:560px){.grill-menu-section{padding:72px 5%}.grill-menu-heading h2{font-size:clamp(44px,12vw,64px)}.grill-product-grid{grid-template-columns:1fr 1fr;gap:9px}.grill-product-info{padding:13px 11px 15px}.grill-product-info h3{font-size:16px}.grill-product-price{font-size:17px}.grill-product-info p{font-size:10px;min-height:60px}.grill-product-meta{font-size:6px;letter-spacing:.08em}.grill-add-button{font-size:8px;min-height:40px;padding:10px 12px}.grill-product-image{aspect-ratio:1.05}.grill-category-tabs{gap:6px}.grill-category-tabs button{padding:8px 9px;font-size:8px}.grill-menu-footer{font-size:6px;letter-spacing:.1em}}
 
 /* TEM Owner Admin + Staff Operations */
 .tem-admin-shell{min-height:100svh;background:#f1ece4;color:#24211e;font-family:Arial,Helvetica,sans-serif}
