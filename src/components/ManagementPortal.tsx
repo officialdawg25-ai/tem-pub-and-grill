@@ -55,7 +55,10 @@ const contentFields = [
  ["location","location.heading","Location heading","We will leave a light on."],
  ["location","location.description","Location description","Good food, familiar faces and a place to unwind. Find your way to TEM."],
  ["location","location.background_media","Find TEM background media",""],
- ["footer","footer.tagline","Footer tagline","Good food. Good company. Good times."]
+ ["footer","footer.tagline","Footer tagline","Good food. Good company. Good times."],
+ ["social","social.whatsapp","Official WhatsApp link or number",""],
+ ["social","social.facebook","Official Facebook page URL",""],
+ ["social","social.tiktok","Official TikTok profile URL",""]
 ] as const;
 
 const money=(v:number)=>new Intl.NumberFormat("en-ZA",{style:"currency",currency:"ZAR",maximumFractionDigits:2}).format(v);
