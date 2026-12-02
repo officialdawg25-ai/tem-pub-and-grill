@@ -36,6 +36,26 @@ function SectionBackgroundMedia({url,alt}:{url:string|null|undefined;alt?:string
   </div>;
 }
 
+function configuredSocialUrl(value: string | undefined, platform: "whatsapp" | "facebook" | "tiktok"): string {
+  const raw = String(value || "").trim();
+  if (!raw) return "";
+  if (platform === "whatsapp" && /^[+\\d\\s().-]+$/.test(raw)) {
+    const digits = raw.replace(/\\D/g, "");
+    return digits.length >= 8 ? "https://wa.me/" + digits : "";
+  }
+  try { const url = new URL(raw); return url.protocol === "https:" ? url.toString() : ""; }
+  catch { return ""; }
+}
+
+function BrandSocialIcon({platform}:{platform:"whatsapp"|"facebook"|"tiktok"}) {
+  const paths = {
+    whatsapp: "M20.52 3.48A11.87 11.87 0 0 0 12.06 0C5.5 0 .16 5.34.16 11.9c0 2.1.55 4.15 1.6 5.95L0 24l6.3-1.65a11.9 11.9 0 0 0 5.75 1.47h.01c6.56 0 11.9-5.34 11.9-11.9 0-3.18-1.24-6.17-3.44-8.44ZM12.06 21.8a9.9 9.9 0 0 1-5.04-1.38l-.36-.21-3.74.98 1-3.65-.24-.38a9.86 9.86 0 0 1-1.52-5.26c0-5.46 4.44-9.9 9.9-9.9 2.65 0 5.14 1.03 7.01 2.9a9.84 9.84 0 0 1 2.9 7c0 5.46-4.44 9.9-9.9 9.9Zm5.43-7.41c-.3-.15-1.77-.87-2.04-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.47-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.14-.14.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.49s1.07 2.89 1.22 3.09c.15.2 2.1 3.2 5.08 4.49.71.31 1.27.5 1.7.64.72.23 1.37.2 1.89.12.58-.09 1.77-.72 2.02-1.42.25-.7.25-1.3.17-1.42-.07-.12-.27-.2-.57-.35Z",
+    facebook: "M24 12.073C24 5.405 18.627 0 12 0S0 5.405 0 12.073c0 6.019 4.388 11.014 10.125 11.854v-8.385H7.078v-3.469h3.047V9.426c0-3.02 1.792-4.69 4.533-4.69 1.312 0 2.686.236 2.686.236v2.953h-1.513c-1.491 0-1.956.931-1.956 1.887v2.261h3.328l-.532 3.469h-2.796v8.385C19.612 23.087 24 18.092 24 12.073Z",
+    tiktok: "M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.01 1.75 4.09 1.12 1.05 2.65 1.52 4.15 1.63v3.96c-1.4-.05-2.81-.34-4.07-.94-.55-.25-1.06-.57-1.55-.9-.01 2.77.01 5.54-.02 8.3-.07 1.34-.51 2.67-1.29 3.76-1.26 1.81-3.45 2.99-5.66 3.03-1.36.08-2.72-.29-3.87-1.01-1.9-1.2-3.2-3.37-3.25-5.62-.02-.5-.03-1 .02-1.49.2-2.13 1.49-4.13 3.37-5.16 1.07-.6 2.3-.89 3.52-.82.05 1.45.04 2.91.02 4.36-.97-.31-2.1-.22-2.94.37-.61.4-1.08 1.02-1.27 1.73-.16.39-.11.82-.1 1.24.23 1.57 1.74 2.88 3.34 2.74 1.07-.01 2.09-.64 2.64-1.55.18-.31.38-.63.39-1 .09-1.69.05-3.39.06-5.08.01-3.81-.01-7.62.02-11.43Z"
+  } as const;
+  return <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d={paths[platform]} fill="currentColor"/></svg>;
+}
+
 function PublicSite() {
   const [products, setProducts] = useState<Product[]>(hasSupabaseConfig ? [] : demoProducts);
   const [cart, setCart] = useState<CartLine[]>(() => {
@@ -514,7 +534,16 @@ function PublicSite() {
             <span>{copy("bakery.story_label","03 / THE BAKERY")}</span>
             <span>FRESH FROM THE OVEN</span>
           </div>
-          {bakeryStoryProducts.map((product, index) => (
+          {bakeryStoryProducts.map((product, index) => {
+            const lowerName = product.name.toLowerCase();
+            const bulkQuantity = /fat cake|vetkoek/.test(lowerName) ? 200 : /yellow bread/.test(lowerName) ? 100 : /bread|loaf/.test(lowerName) ? 100 : /muffin/.test(lowerName) ? 200 : /scone/.test(lowerName) ? 100 : 100;
+            const bulkProductLabel = /yellow bread/.test(lowerName) ? "yellow bread loaves" : /brown bread/.test(lowerName) ? "brown bread loaves" : /white bread/.test(lowerName) ? "white bread loaves" : /bread|loaf/.test(lowerName) ? product.name.toLowerCase()+" loaves" : /fat cake|vetkoek/.test(lowerName) ? "fat cakes" : /muffin/.test(lowerName) ? "muffins" : /scone/.test(lowerName) ? "scones" : product.name.toLowerCase();
+            const bulkMessage = "Hi TEM Bakery, I'd like to request a quote for "+bulkQuantity+" "+bulkProductLabel+". Please confirm availability, lead time and pricing.";
+            const bulkReady = Boolean(settings?.whatsapp_number || settings?.email);
+            const bulkHref = settings?.whatsapp_number
+              ? "https://wa.me/"+String(settings.whatsapp_number).replace(/\\D/g,"")+"?text="+encodeURIComponent(bulkMessage)
+              : settings?.email ? "mailto:"+settings.email+"?subject="+encodeURIComponent("TEM Bakery bulk order quote")+"&body="+encodeURIComponent(bulkMessage) : "";
+            return (
             <article className="bakery-scene" data-bakery-scene key={product.id}>
               <div className="bakery-scene-visual">
                 <img src={product.image} alt={product.name} loading={index === 0 ? "eager" : "lazy"} />
@@ -534,17 +563,18 @@ function PublicSite() {
                 <aside className="bakery-bulk-inline" aria-label="Bakery bulk order enquiries">
                   <div className="bakery-bulk-inline-copy">
                     <span className="hero-price-kicker">TEM BAKERY · MADE TO ORDER</span>
-                    <h3>Making plans for a crowd?</h3>
-                    <p>From 200 muffins to a custom bake, ask us for a bulk-order quote.</p>
+                    <h3>Made for a bigger table.</h3>
+                    <p>Planning {bulkQuantity} {bulkProductLabel}? Ask TEM for a tailored bulk-order quote, availability and lead time.</p>
                   </div>
                   <div className="bakery-bulk-inline-actions">
-                    {settings?.whatsapp_number ? <a href={"https://wa.me/"+String(settings.whatsapp_number).replace(/\D/g,"")+"?text="+encodeURIComponent("Hi TEM Bakery, I'd like to request a quote for a bulk order of 200 muffins. Please let me know availability, lead time and pricing.")} target="_blank" rel="noreferrer">REQUEST A QUOTE <ArrowUpRight size={13}/></a> : settings?.email ? <a href={"mailto:"+settings.email+"?subject="+encodeURIComponent("TEM Bakery bulk order quote")+"&body="+encodeURIComponent("Hello TEM Bakery,\n\nI'd like to request a quote for a bulk order of 200 muffins. Please let me know availability, lead time and pricing.\n\nThank you.")}>REQUEST A QUOTE <ArrowUpRight size={13}/></a> : <span>Bulk enquiries opening soon</span>}
-                    {settings?.whatsapp_number && settings?.email ? <a className="bakery-bulk-email" href={"mailto:"+settings.email+"?subject="+encodeURIComponent("TEM Bakery bulk order quote")}>EMAIL INSTEAD</a> : null}
+                    {bulkReady
+                      ? <a href={bulkHref} target={settings?.whatsapp_number ? "_blank" : undefined} rel={settings?.whatsapp_number ? "noreferrer" : undefined}>REQUEST A BULK QUOTE <ArrowUpRight size={13}/></a>
+                      : <button type="button" className="bakery-bulk-disabled" disabled aria-disabled="true" title="The owner must add a WhatsApp number or email in the admin portal before enquiries can be sent">REQUEST A BULK QUOTE</button>}
                   </div>
                 </aside>
               </div>
             </article>
-          ))}
+          );})}
         </div>
       </section>
 
@@ -707,6 +737,12 @@ function PublicSite() {
             <text className="tem-signature-sub" x="600" y="226" textAnchor="middle">PUB &amp; GRILL</text>
           </svg>
           <span className="tem-signature-footnote">UNTIL THE NEXT GOOD TIME.</span>
+          <nav className="tem-signature-socials" aria-label="TEM social media">
+            {(["whatsapp","facebook","tiktok"] as const).map(platform => {
+              const href = configuredSocialUrl(siteContent["social."+platform]?.content, platform);
+              return href ? <a key={platform} href={href} target="_blank" rel="noreferrer" aria-label={"TEM on "+(platform==="whatsapp"?"WhatsApp":platform==="facebook"?"Facebook":"TikTok")}><BrandSocialIcon platform={platform}/></a> : null;
+            })}
+          </nav>
         </div>
       </section>
 
