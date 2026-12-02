@@ -1872,3 +1872,25 @@
 
 /* Keep the horizontal parallax atmospheric, never wide enough to collide with neighbours. */
 .tem-footer-brand,.tem-footer-column{transform-origin:center center}
+
+
+/* The public page must end on the footer, not reveal the ivory body canvas below it. */
+html,body,#root{
+  background:#11100f!important;
+}
+main.site-shell{
+  background:#11100f;
+  margin-bottom:0!important;
+  padding-bottom:0!important;
+}
+main.site-shell>.site-footer.tem-complete-footer{
+  display:flow-root;
+  width:100%;
+  margin:0!important;
+  padding-bottom:0!important;
+  background:#11100f!important;
+  border:0!important;
+}
+main.site-shell>.site-footer.tem-complete-footer .tem-footer-bottom{
+  margin-bottom:0!important;
+}
