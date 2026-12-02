@@ -1,8 +1,9 @@
 # TEM Pub & Grill — Original Scroll Sequence ZIPs
 
-Upload the two original, unextracted ZIP archives into this folder:
+Upload both original, unextracted video-to-frame ZIP archives into this folder.
 
-- `tem-cheers.zip` — approximately 4 seconds
-- `tem-flour.zip` — approximately 1 second
+Suggested filenames:
+- `sequence-01.zip`
+- `sequence-02.zip`
 
-Keep the ZIP archives intact. Do not extract or rename their internal frames. These are source assets for processing; they are not public website assets.
+Keep the ZIP archives intact. Do not extract or rename their internal frames. After uploading, tell me which archive is the 1-second clip and which is the 4-second clip. These are source assets for processing; they are not public website assets.
