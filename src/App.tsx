@@ -9,7 +9,7 @@ import DemoCheckoutForm from "./components/DemoCheckoutForm";
 import OwnerStaffPortal from "./components/ManagementPortal";
 
 type CartLine = { product: Product; quantity: number };
-const money = (value: number) => new Intl.NumberFormat("en-ZA", { style: "currency", currency: "ZAR", maximumFractionDigits: 0 }).format(value);
+const money = (value: number) => new Intl.NumberFormat("en-ZA", { style: "currency", currency: "ZAR", minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value);
 function displaySetting(value: unknown, fallback: string): string {
   if (typeof value === "string" || typeof value === "number") return String(value).trim() || fallback;
   if (Array.isArray(value)) {
@@ -406,7 +406,7 @@ function PublicSite() {
           <div className="grill-product-grid">
             {visibleGrillProducts.map((product,index) => <article className="grill-product-card" key={product.id}>
               <div className="grill-product-image"><img src={product.image} alt={product.name} loading="lazy"/><span>0{index+1}</span></div>
-              <div className="grill-product-info"><div className="grill-product-meta"><span>{product.portion_label||product.menuGroup?.toUpperCase()||"KITCHEN"}</span><strong>{product.is_demo || product.price<=0 ? "PRICE TBC" : money(product.price)}</strong></div><h3>{product.name}</h3><p>{product.description}</p><button type="button" className="grill-add-button" disabled={!product.is_demo && product.price<=0} onClick={()=>add(product)}>{product.is_demo ? <>Add to preview basket <Plus size={15}/></> : product.price<=0 ? "Awaiting confirmed price" : <>Add to basket <Plus size={15}/></>}</button></div>
+              <div className="grill-product-info"><div className="grill-product-meta"><span>{product.portion_label||product.menuGroup?.toUpperCase()||"KITCHEN"}</span><span> TEM KITCHEN</span></div><h3>{product.name}</h3><strong className="grill-product-price">{product.is_demo || product.price<=0 ? "PRICE TBC" : money(product.price)}</strong><p>{product.description}</p><button type="button" className="grill-add-button" disabled={!product.is_demo && product.price<=0} onClick={()=>add(product)}>{product.price<=0 && !product.is_demo ? "Awaiting confirmed price" : "Order now"} <ArrowRight size={15}/></button></div>
             </article>)}
           </div>
         )}
