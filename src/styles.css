@@ -1699,3 +1699,56 @@
 .tem-change-row small,.tem-change-row time{font-size:11px;line-height:1.5;color:#82776d}
 .tem-change-row time{text-align:right;white-space:nowrap}
 @media(max-width:600px){.tem-content-thumb{height:96px}.tem-change-row{align-items:flex-start;flex-direction:column;gap:5px}.tem-change-row time{text-align:left;white-space:normal}}
+
+
+/* Shared TEM Bakery pill buttons — match the Kitchen & Grill button treatment. */
+.bakery-add-button,
+.bakery-card-add{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:10px;
+  min-height:44px;
+  width:100%;
+  max-width:290px;
+  margin-top:18px;
+  padding:12px 20px;
+  border:1px solid #c18a59;
+  border-radius:999px;
+  background:#b77b45;
+  color:#fff;
+  font:inherit;
+  font-size:10px;
+  font-weight:700;
+  letter-spacing:.09em;
+  text-align:center;
+  cursor:pointer;
+  transition:background .22s,transform .22s,border-color .22s,box-shadow .22s;
+}
+.bakery-card-add{max-width:none}
+.bakery-add-button:not(:disabled):hover,
+.bakery-card-add:not(:disabled):hover{
+  background:#ca925f;
+  border-color:#ca925f;
+  color:#fff;
+  transform:translateY(-2px);
+  box-shadow:0 8px 22px rgba(0,0,0,.2);
+}
+.bakery-add-button:disabled,
+.bakery-card-add:disabled{
+  background:transparent;
+  border-color:rgba(226,203,180,.25);
+  color:#a99a8b;
+  cursor:not-allowed;
+  box-shadow:none;
+  transform:none;
+}
+@media(max-width:600px){
+  .bakery-add-button,.bakery-card-add{
+    min-height:40px;
+    margin-top:12px;
+    padding:10px 13px;
+    font-size:8px;
+    letter-spacing:.07em;
+  }
+}

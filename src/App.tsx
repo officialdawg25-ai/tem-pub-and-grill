@@ -289,7 +289,7 @@ function PublicSite() {
       ScrollTrigger.refresh();
     }, track);
     return () => context.revert();
-  }, []);
+  }, [bakeryProducts]);
 
   useEffect(() => {
     try { window.localStorage.setItem("tem-cart-v1", JSON.stringify(cart)); } catch { /* Storage may be unavailable; cart remains usable in memory. */ }
@@ -406,7 +406,7 @@ function PublicSite() {
           <div className="grill-product-grid">
             {visibleGrillProducts.map((product,index) => <article className="grill-product-card" key={product.id}>
               <div className="grill-product-image"><img src={product.image} alt={product.name} loading="lazy"/><span>0{index+1}</span></div>
-              <div className="grill-product-info"><div className="grill-product-meta"><span>{product.portion_label||product.menuGroup?.toUpperCase()||"KITCHEN"}</span><span> TEM KITCHEN</span></div><h3>{product.name}</h3><strong className="grill-product-price">{product.is_demo || product.price<=0 ? "PRICE TBC" : money(product.price)}</strong><p>{product.description}</p><button type="button" className="grill-add-button" disabled={!product.is_demo && product.price<=0} onClick={()=>add(product)}>{product.price<=0 && !product.is_demo ? "Awaiting confirmed price" : "Order now"} <ArrowRight size={15}/></button></div>
+              <div className="grill-product-info"><div className="grill-product-meta"><span>{product.portion_label||product.menuGroup?.toUpperCase()||"KITCHEN"}</span><span> TEM KITCHEN</span></div><h3>{product.name}</h3><strong className="grill-product-price">{product.is_demo || product.price<=0 ? "PRICE TBC" : money(product.price)}</strong><p>{product.description}</p><button type="button" className="grill-add-button" disabled={!product.is_demo && product.price<=0} onClick={()=>add(product)}>{product.price<=0 && !product.is_demo ? "Awaiting confirmed price" : "Order now"}</button></div>
             </article>)}
           </div>
         )}
