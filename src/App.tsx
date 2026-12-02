@@ -43,10 +43,10 @@ function SectionBackgroundMedia({url,alt}:{url:string|null|undefined;alt?:string
 function HeroBackgroundMedia({videoUrl,imageUrl}:{videoUrl?:string|null;imageUrl?:string|null}) {
   const source = videoUrl || imageUrl;
   if (!source) return null;
-  const isVideo = Boolean(videoUrl && isVideoMediaUrl(videoUrl));
+  const isVideo = isVideoMediaUrl(source);
   return <div className="hero-uploaded-media" aria-hidden="true">
     {isVideo
-      ? <video src={videoUrl!} autoPlay muted loop playsInline preload="auto" poster={imageUrl||undefined} onError={e=>{e.currentTarget.style.display="none";}} />
+      ? <video src={source} autoPlay muted loop playsInline preload="auto" poster={videoUrl?imageUrl||undefined:undefined} onError={e=>{e.currentTarget.style.display="none";}} />
       : <img src={source} alt="" loading="eager" fetchPriority="high" />}
   </div>;
 }
