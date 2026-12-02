@@ -1799,3 +1799,62 @@
 @media(prefers-reduced-motion:reduce){
   .tem-footer-brand,.tem-footer-column{will-change:auto}
 }
+
+
+/* Footer is a permanent three-column horizontal composition at every viewport. */
+.tem-footer-quickbar{display:none!important}
+.tem-footer-main{
+  display:grid;
+  grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr) minmax(0,.95fr);
+  align-items:start;
+  gap:clamp(10px,3vw,48px);
+  padding:clamp(38px,5vw,72px) 5% 38px;
+}
+.tem-footer-brand,.tem-footer-column{grid-column:auto!important;min-width:0;will-change:transform}
+.tem-footer-brand .footer-mark{font-size:clamp(19px,3vw,30px)}
+.tem-footer-brand>p{font-size:clamp(11px,1.5vw,17px);line-height:1.45}
+.tem-footer-column{gap:clamp(6px,1.1vw,13px)}
+.tem-footer-column h3{font-size:clamp(7px,.8vw,9px);letter-spacing:.12em}
+.tem-footer-column>a,.tem-footer-column>button,.tem-footer-column>span{
+  font-size:clamp(8px,.95vw,11px);
+  overflow-wrap:anywhere;
+}
+.tem-footer-column>span{max-width:100%}
+.tem-footer-bottom{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;
+  align-items:center;
+  gap:8px;
+  padding:16px 5% 0;
+  font-size:clamp(6px,.7vw,8px);
+  line-height:1.5;
+}
+.tem-footer-bottom>span,.tem-footer-bottom>a{min-width:0;overflow-wrap:anywhere}
+.tem-footer-bottom>span:nth-child(2){display:block!important;text-align:center}
+.tem-footer-bottom>a{justify-self:end}
+@media(max-width:600px){
+  .tem-complete-footer{padding:0 0 16px}
+  .tem-footer-main{
+    grid-template-columns:minmax(0,1.1fr) minmax(0,.8fr) minmax(0,.9fr);
+    gap:9px;
+    padding:30px 4% 26px;
+  }
+  .tem-footer-brand .footer-mark{font-size:clamp(16px,5vw,23px)}
+  .tem-footer-brand .footer-mark small{font-size:5px;letter-spacing:.12em;margin-left:4px}
+  .tem-footer-brand>p{font-size:clamp(9px,2.7vw,13px);margin:12px 0 8px}
+  .tem-footer-signoff{font-size:6px;letter-spacing:.08em}
+  .tem-footer-column{gap:8px}
+  .tem-footer-column h3{font-size:7px;letter-spacing:.08em;margin:3px 0 5px}
+  .tem-footer-column>a,.tem-footer-column>button,.tem-footer-column>span{font-size:clamp(7px,2.1vw,9px);line-height:1.45}
+  .tem-footer-bottom{
+    grid-template-columns:minmax(0,1fr) auto;
+    padding:12px 4% 0;
+    gap:7px;
+    font-size:6px;
+  }
+  .tem-footer-bottom>span:nth-child(2){display:none!important}
+  .tem-footer-bottom>a{grid-column:2;grid-row:1}
+}
+@media(prefers-reduced-motion:reduce){
+  .tem-footer-brand,.tem-footer-column{will-change:auto}
+}
