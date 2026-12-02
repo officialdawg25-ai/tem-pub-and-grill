@@ -1858,3 +1858,17 @@
 @media(prefers-reduced-motion:reduce){
   .tem-footer-brand,.tem-footer-column{will-change:auto}
 }
+
+
+/* Final footer background must win over the legacy .site-footer.bakery-footer theme.
+   Remove trailing padding so no light body/background strip appears after OWNER ACCESS. */
+.site-footer.bakery-footer.tem-complete-footer{
+  background:#11100f!important;
+  color:#eee7de;
+  padding-bottom:0!important;
+  margin-bottom:0!important;
+  display:flow-root;
+}
+
+/* Keep the horizontal parallax atmospheric, never wide enough to collide with neighbours. */
+.tem-footer-brand,.tem-footer-column{transform-origin:center center}
