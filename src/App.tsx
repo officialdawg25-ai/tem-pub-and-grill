@@ -291,6 +291,43 @@ function PublicSite() {
     return () => context.revert();
   }, [products]);
 
+  // Subtle horizontal parallax across the final footer columns.
+  // The content remains in a side-by-side grid; only its horizontal depth shifts with scroll.
+  useEffect(() => {
+    const footer = document.querySelector<HTMLElement>(".tem-complete-footer");
+    if (!footer) return;
+    gsap.registerPlugin(ScrollTrigger);
+    const context = gsap.context(() => {
+      const motion = gsap.matchMedia();
+      motion.add("(prefers-reduced-motion: no-preference)", () => {
+        const columns = gsap.utils.toArray<HTMLElement>(
+          ".tem-footer-brand, .tem-footer-column",
+          footer
+        );
+        if (!columns.length) return;
+        gsap.fromTo(
+          columns,
+          { x: (index) => index % 2 === 0 ? -18 : 18 },
+          {
+            x: (index) => index % 2 === 0 ? 10 : -10,
+            ease: "none",
+            scrollTrigger: {
+              trigger: footer,
+              start: "top bottom",
+              end: "bottom bottom",
+              scrub: 0.7,
+              invalidateOnRefresh: true,
+            },
+          }
+        );
+      });
+      motion.add("(prefers-reduced-motion: reduce)", () => {
+        gsap.set(footer.querySelectorAll(".tem-footer-brand, .tem-footer-column"), { clearProps: "all" });
+      });
+    }, footer);
+    return () => context.revert();
+  }, []);
+
   useEffect(() => {
     try { window.localStorage.setItem("tem-cart-v1", JSON.stringify(cart)); } catch { /* Storage may be unavailable; cart remains usable in memory. */ }
   }, [cart]);
