@@ -2041,10 +2041,11 @@ main.site-shell>.site-footer.tem-complete-footer .tem-footer-bottom{
 
 /* Hero video delivery: keep the still image visible underneath while video buffers. */
 .hero-uploaded-media{position:absolute;inset:0;z-index:0;overflow:hidden;background:#171411;pointer-events:none}
-.hero-uploaded-media video,.hero-uploaded-media img{display:block;width:100%;height:100%;object-fit:cover;object-position:center}
-.hero-uploaded-media video{background:#171411}
+.hero-uploaded-media video,.hero-uploaded-media img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 50%}
+.hero-uploaded-media video{background:#171411;filter:brightness(.82) saturate(1.08) contrast(1.04);transform:scale(1.015);transform-origin:center}
 .hero-image{z-index:0}
 .hero-shade{z-index:2}
-.tem-content-video-preview{display:block;width:min(100%,680px);max-height:360px;aspect-ratio:16/9;object-fit:contain;background:#171411;margin:12px 0;border:1px solid rgba(36,33,30,.14)}
+.tem-content-video-preview{display:block;width:min(100%,260px);max-height:460px;aspect-ratio:9/16;object-fit:contain;background:#171411;margin:12px 0;border:1px solid rgba(36,33,30,.14)}
 .tem-content-thumb video,.tem-content-thumb{width:100%;height:100%;object-fit:cover}
-@media(prefers-reduced-motion:reduce){.hero-uploaded-media video{display:none}}
+@media(max-width:800px){.hero-uploaded-media video,.hero-uploaded-media img{object-position:50% 50%}}
+
