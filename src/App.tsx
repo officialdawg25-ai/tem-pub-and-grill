@@ -28,11 +28,26 @@ function displaySetting(value: unknown, fallback: string): string {
   return fallback;
 }
 
+function isVideoMediaUrl(value:string|null|undefined):boolean {
+  if (!value) return false;
+  try { return /\.(mp4|webm|mov|m4v)$/i.test(new URL(value,window.location.origin).pathname); }
+  catch { return /\.(mp4|webm|mov|m4v)(?:[?#].*)?$/i.test(value); }
+}
 function SectionBackgroundMedia({url,alt}:{url:string|null|undefined;alt?:string|null}) {
   if (!url) return null;
-  const isVideo = /\.(mp4|webm)(?:[?#].*)?$/i.test(url);
+  const isVideo = isVideoMediaUrl(url);
   return <div className="tem-section-background-media" aria-hidden="true">
-    {isVideo ? <video src={url} autoPlay muted loop playsInline preload="metadata" /> : <img src={url} alt={alt||""} loading="lazy" />}
+    {isVideo ? <video src={url} autoPlay muted loop playsInline preload="auto" onError={e=>{e.currentTarget.style.display="none";}} /> : <img src={url} alt={alt||""} loading="eager" fetchPriority="high" />}
+  </div>;
+}
+function HeroBackgroundMedia({videoUrl,imageUrl}:{videoUrl?:string|null;imageUrl?:string|null}) {
+  const source = videoUrl || imageUrl;
+  if (!source) return null;
+  const isVideo = Boolean(videoUrl && isVideoMediaUrl(videoUrl));
+  return <div className="hero-uploaded-media" aria-hidden="true">
+    {isVideo
+      ? <video src={videoUrl!} autoPlay muted loop playsInline preload="auto" poster={imageUrl||undefined} onError={e=>{e.currentTarget.style.display="none";}} />
+      : <img src={source} alt="" loading="eager" fetchPriority="high" />}
   </div>;
 }
 
@@ -509,7 +524,7 @@ function PublicSite() {
       </header>
 
       <div className="hero-scroll-track" style={{display:sectionVisible("hero")?"":"none"}}><section className="hero" aria-label="TEM Pub and Grill featured combination">
-<div className="hero-image" style={siteContent["hero.background_image"]?.media_url?{backgroundImage:`url("${siteContent["hero.background_image"].media_url}")`}:undefined}/><div className="hero-scene hero-scene-cola"/><div className="hero-scene hero-scene-bread"/><video className="hero-chips-film" src={media("hero.background_video","/assets/tem-chips.mp4")} muted playsInline preload="auto" aria-hidden="true"/><div className="hero-shade"/>
+<div className="hero-image" style={siteContent["hero.background_image"]?.media_url&&!isVideoMediaUrl(siteContent["hero.background_image"].media_url)?{backgroundImage:`url("${siteContent["hero.background_image"].media_url}")`}:undefined}/><HeroBackgroundMedia videoUrl={siteContent["hero.background_video"]?.media_url} imageUrl={siteContent["hero.background_image"]?.media_url}/><div className="hero-scene hero-scene-cola"/><div className="hero-scene hero-scene-bread"/><video className="hero-chips-film" src="/assets/tem-chips.mp4" muted playsInline preload="auto" aria-hidden="true"/><div className="hero-shade"/>
 <div className="hero-opening" data-hero-opening><span className="hero-opening-kicker">{copy("hero.eyebrow","THE KITCHEN IS ON · TEM PUB & GRILL")}</span><h1>{copy("hero.title","Made over fire.")}</h1><span className="hero-opening-line">{copy("hero.subline","STRAIGHT FROM THE GRILL. SERVED WITH CHARACTER.")}</span><span className="hero-scroll-cue">SCROLL TO DISCOVER <i>↓</i></span></div>
 <div className="hero-story-copy"><p data-story-line="one">{copy("hero.story_pork","Pork & beef. / Fire-kissed favourites.").split(" / ")[0]}<br/><em>{copy("hero.story_pork","Pork & beef. / Fire-kissed favourites.").split(" / ")[1]}</em></p><p data-story-line="two">{copy("hero.story_chicken","Chicken from the grill. / Cooked for the craving.").split(" / ")[0]}<br/><em>{copy("hero.story_chicken","Chicken from the grill. / Cooked for the craving.").split(" / ")[1]}</em></p><p data-story-line="three">{copy("hero.story_wings","Wings, pap & golden fries. / Make it a proper TEM plate.").split(" / ")[0]}<br/><em>{copy("hero.story_wings","Wings, pap & golden fries. / Make it a proper TEM plate.").split(" / ")[1]}</em></p></div>
 <div className="hero-products" aria-label="TEM grilled food"><img className="hero-product hero-product-cola" src={media("hero.image_pork","https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=1400&q=90")} alt="Charcoal-grilled beef and pork"/><img className="hero-product hero-product-bread" src={media("hero.image_chicken","https://images.unsplash.com/photo-1598103442097-8b74394b95c6?auto=format&fit=crop&w=1200&q=90")} alt="Golden flame-grilled chicken"/></div>
