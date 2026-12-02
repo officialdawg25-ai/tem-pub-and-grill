@@ -1968,3 +1968,41 @@ main.site-shell>.site-footer.tem-complete-footer .tem-footer-bottom{
   transform:none!important;
   margin-left:0;
 }
+
+
+/* Restore the original header contrast: clear over the hero, white after leaving it. */
+.site-header.is-scroll-down:not(.is-over-hero){
+  background:#fff!important;
+  color:#211f1d!important;
+  border-bottom:1px solid rgba(25,22,19,.08);
+  box-shadow:0 5px 22px rgba(25,22,19,.045);
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+}
+.site-header.is-scroll-down:not(.is-over-hero) .wordmark,
+.site-header.is-scroll-down:not(.is-over-hero) .wordmark small,
+.site-header.is-scroll-down:not(.is-over-hero) .menu-toggle{
+  color:#211f1d!important;
+}
+.site-header.is-scroll-down:not(.is-over-hero) .bag-button{
+  color:#211f1d!important;
+  border-color:rgba(33,31,29,.28)!important;
+}
+.site-header.is-scroll-down:not(.is-over-hero) .bag-button b{
+  background:#b77c47!important;
+  color:#fff!important;
+}
+.site-header.is-scroll-down.is-over-hero{
+  background:transparent!important;
+  box-shadow:none!important;
+  border-color:transparent!important;
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+}
+.site-header.is-scroll-down .wordmark{
+  position:relative!important;
+  left:auto!important;
+  top:auto!important;
+  transform:none!important;
+  margin-left:0!important;
+}
