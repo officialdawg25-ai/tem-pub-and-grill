@@ -289,7 +289,7 @@ function PublicSite() {
       ScrollTrigger.refresh();
     }, track);
     return () => context.revert();
-  }, [bakeryProducts]);
+  }, [products]);
 
   useEffect(() => {
     try { window.localStorage.setItem("tem-cart-v1", JSON.stringify(cart)); } catch { /* Storage may be unavailable; cart remains usable in memory. */ }
