@@ -155,6 +155,36 @@ function PublicSite() {
   }, []);
 
   useEffect(() => {
+    const section = document.querySelector<HTMLElement>("#find-tem");
+    if (!section) return;
+    const mediaLayer = section.querySelector<HTMLElement>(".tem-section-background-media");
+    const mediaElement = mediaLayer?.querySelector<HTMLElement>("img,video");
+    const copy = section.querySelector<HTMLElement>(".find-tem-premium-copy");
+    const map = section.querySelector<HTMLElement>(".find-tem-map-panel");
+    if (!copy) return;
+    gsap.registerPlugin(ScrollTrigger);
+    const context = gsap.context(() => {
+      const motion = gsap.matchMedia();
+      motion.add("(prefers-reduced-motion: no-preference)", () => {
+        const copyItems = copy.querySelectorAll<HTMLElement>(".pub-kicker,.find-tem-eyebrow,h2,p,.find-tem-premium-details,.find-tem-directions-wrap");
+        gsap.set(copyItems, { autoAlpha: 0, y: 24 });
+        if (mediaElement) gsap.set(mediaElement, { scale: 1.1 });
+        if (map) gsap.set(map, { autoAlpha: 0, y: 28 });
+        const reveal = gsap.timeline({
+          scrollTrigger: { trigger: section, start: "top 76%", once: true }
+        });
+        if (mediaElement) reveal.to(mediaElement, { scale: 1, duration: 2.2, ease: "power2.out" }, 0);
+        reveal.to(copyItems, { autoAlpha: 1, y: 0, duration: .72, stagger: .1, ease: "power3.out" }, .12);
+        if (map) reveal.to(map, { autoAlpha: 1, y: 0, duration: .85, ease: "power3.out" }, .48);
+      });
+      motion.add("(prefers-reduced-motion: reduce)", () => {
+        gsap.set([copy, map, mediaElement].filter(Boolean), { clearProps: "all" });
+      });
+    }, section);
+    return () => context.revert();
+  }, []);
+
+  useEffect(() => {
     const track = document.querySelector<HTMLElement>(".hero-scroll-track");
     const hero = track?.querySelector<HTMLElement>(".hero");
     if (!track || !hero) return;
