@@ -93,7 +93,7 @@ function HeroBackgroundMedia({videoUrl,imageUrl}:{videoUrl?:string|null;imageUrl
   if (!source) return null;
   return <div className="hero-uploaded-media" aria-hidden="true">
     {isVideo
-      ? <video ref={videoRef} src={source} autoPlay muted loop playsInline webkit-playsinline="true" preload="auto" poster={videoUrl?imageUrl||undefined:undefined} onError={e=>{e.currentTarget.style.display="none";}} />
+      ? <video ref={videoRef} src={source} autoPlay muted loop playsInline preload="auto" poster={videoUrl?imageUrl||undefined:undefined} onError={e=>{e.currentTarget.style.display="none";}} />
       : <img src={source} alt="" loading="eager" fetchPriority="high" />}
   </div>;
 }
@@ -522,8 +522,9 @@ function PublicSite() {
       if (nextPromotions) setPublicPromotions(nextPromotions);
       if (nextGallery) setPublicGallery(nextGallery);
       const previous = readPublicSiteCache();
+      const anySuccessfulRead = !menuResult.error || !settingsResult.error || !contentResult.error || !sectionResult.error || !eventsResult.error || !promotionsResult.error || !galleryResult.error;
       const snapshot:PublicSiteCache = {
-        savedAt:Date.now(),
+        savedAt:anySuccessfulRead ? Date.now() : previous?.savedAt ?? 0,
         products:mappedProducts ?? previous?.products ?? [],
         settings:nextSettings !== undefined ? nextSettings : previous?.settings ?? null,
         siteContent:nextContent ?? previous?.siteContent ?? {},
