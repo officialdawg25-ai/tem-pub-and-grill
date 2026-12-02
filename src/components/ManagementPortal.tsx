@@ -9,7 +9,7 @@ function isVideoMediaUrl(value:string|null|undefined):boolean {
 }
 function ContentMediaPreview({url,alt="",controls=false}:{url:string;alt?:string;controls?:boolean}) {
  return isVideoMediaUrl(url)
-  ? <video className={controls?"tem-content-video-preview":"tem-content-thumb"} src={url} muted={!controls} controls={controls} autoPlay={!controls} loop={!controls} playsInline preload="metadata"/>
+  ? <video className={controls?"tem-content-video-preview":"tem-content-thumb"} src={url} muted playsInline controls={controls} preload="metadata"/>
   : <img className={controls?"tem-content-video-preview":"tem-content-thumb"} src={url} alt={alt} loading="lazy"/>;
 }
 
