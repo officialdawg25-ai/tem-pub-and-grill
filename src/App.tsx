@@ -39,8 +39,8 @@ function SectionBackgroundMedia({url,alt}:{url:string|null|undefined;alt?:string
 function configuredSocialUrl(value: string | undefined, platform: "whatsapp" | "facebook" | "tiktok"): string {
   const raw = String(value || "").trim();
   if (!raw) return "";
-  if (platform === "whatsapp" && /^[+\\d\\s().-]+$/.test(raw)) {
-    const digits = raw.replace(/\\D/g, "");
+  if (platform === "whatsapp" && /^[+\d\s().-]+$/.test(raw)) {
+    const digits = raw.replace(/\D/g, "");
     return digits.length >= 8 ? "https://wa.me/" + digits : "";
   }
   try { const url = new URL(raw); return url.protocol === "https:" ? url.toString() : ""; }
@@ -541,7 +541,7 @@ function PublicSite() {
             const bulkMessage = "Hi TEM Bakery, I'd like to request a quote for "+bulkQuantity+" "+bulkProductLabel+". Please confirm availability, lead time and pricing.";
             const bulkReady = Boolean(settings?.whatsapp_number || settings?.email);
             const bulkHref = settings?.whatsapp_number
-              ? "https://wa.me/"+String(settings.whatsapp_number).replace(/\\D/g,"")+"?text="+encodeURIComponent(bulkMessage)
+              ? "https://wa.me/"+String(settings.whatsapp_number).replace(/\D/g,"")+"?text="+encodeURIComponent(bulkMessage)
               : settings?.email ? "mailto:"+settings.email+"?subject="+encodeURIComponent("TEM Bakery bulk order quote")+"&body="+encodeURIComponent(bulkMessage) : "";
             return (
             <article className="bakery-scene" data-bakery-scene key={product.id}>
