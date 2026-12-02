@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ArrowRight, ArrowUpRight, Menu, Minus, Plus, ShoppingBag, Sparkles, X } from "lucide-react";
@@ -9,6 +9,29 @@ import DemoCheckoutForm from "./components/DemoCheckoutForm";
 import OwnerStaffPortal from "./components/ManagementPortal";
 
 type CartLine = { product: Product; quantity: number };
+type PublicSiteCache = {
+  savedAt:number;
+  products:Product[];
+  settings:any;
+  siteContent:Record<string,{content:string;media_url:string|null;media_alt:string|null}>;
+  siteSections:Record<string,boolean>;
+  publicEvents:any[];
+  publicPromotions:any[];
+  publicGallery:any[];
+};
+const PUBLIC_SITE_CACHE_KEY="tem-public-site-cache-v2";
+const PUBLIC_SITE_CACHE_TTL=5*60*1000;
+function readPublicSiteCache():PublicSiteCache|null {
+  try {
+    const raw=window.localStorage.getItem(PUBLIC_SITE_CACHE_KEY);
+    if(!raw)return null;
+    const value=JSON.parse(raw) as PublicSiteCache;
+    if(!value||typeof value.savedAt!=="number"||!Array.isArray(value.products))return null;
+    return value;
+  } catch { return null; }
+}
+const initialPublicSiteCache=readPublicSiteCache();
+
 const money = (value: number) => new Intl.NumberFormat("en-ZA", { style: "currency", currency: "ZAR", minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value);
 function displaySetting(value: unknown, fallback: string): string {
   if (typeof value === "string" || typeof value === "number") return String(value).trim() || fallback;
@@ -42,11 +65,35 @@ function SectionBackgroundMedia({url,alt}:{url:string|null|undefined;alt?:string
 }
 function HeroBackgroundMedia({videoUrl,imageUrl}:{videoUrl?:string|null;imageUrl?:string|null}) {
   const source = videoUrl || imageUrl;
-  if (!source) return null;
+  const videoRef = useRef<HTMLVideoElement|null>(null);
   const isVideo = isVideoMediaUrl(source);
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video || !isVideo) return;
+    const attemptPlayback = () => {
+      video.muted = true;
+      video.defaultMuted = true;
+      const playback = video.play();
+      if (playback && typeof playback.catch === "function") playback.catch(() => {
+        // Autoplay is best-effort; retry when the browser makes the media playable/visible.
+      });
+    };
+    attemptPlayback();
+    video.addEventListener("canplay", attemptPlayback);
+    video.addEventListener("loadeddata", attemptPlayback);
+    document.addEventListener("visibilitychange", attemptPlayback);
+    window.addEventListener("pageshow", attemptPlayback);
+    return () => {
+      video.removeEventListener("canplay", attemptPlayback);
+      video.removeEventListener("loadeddata", attemptPlayback);
+      document.removeEventListener("visibilitychange", attemptPlayback);
+      window.removeEventListener("pageshow", attemptPlayback);
+    };
+  }, [source,isVideo]);
+  if (!source) return null;
   return <div className="hero-uploaded-media" aria-hidden="true">
     {isVideo
-      ? <video src={source} autoPlay muted loop playsInline preload="auto" poster={videoUrl?imageUrl||undefined:undefined} onError={e=>{e.currentTarget.style.display="none";}} />
+      ? <video ref={videoRef} src={source} autoPlay muted loop playsInline webkit-playsinline="true" preload="auto" poster={videoUrl?imageUrl||undefined:undefined} onError={e=>{e.currentTarget.style.display="none";}} />
       : <img src={source} alt="" loading="eager" fetchPriority="high" />}
   </div>;
 }
@@ -72,7 +119,7 @@ function BrandSocialIcon({platform}:{platform:"whatsapp"|"facebook"|"tiktok"}) {
 }
 
 function PublicSite() {
-  const [products, setProducts] = useState<Product[]>(hasSupabaseConfig ? [] : demoProducts);
+  const [products, setProducts] = useState<Product[]>(initialPublicSiteCache?.products ?? (hasSupabaseConfig ? [] : demoProducts));
   const [cart, setCart] = useState<CartLine[]>(() => {
     try {
       const saved = window.localStorage.getItem("tem-cart-v1");
@@ -83,15 +130,15 @@ function PublicSite() {
   const [cartOpen, setCartOpen] = useState(false);
   const [demoCheckoutOpen, setDemoCheckoutOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [menuLoading, setMenuLoading] = useState(true);
-  const [settings, setSettings] = useState<any>(null);
+  const [menuLoading, setMenuLoading] = useState(!initialPublicSiteCache);
+  const [settings, setSettings] = useState<any>(initialPublicSiteCache?.settings ?? null);
   const [paymentNotice, setPaymentNotice] = useState("");
   const [activeGrillCategory, setActiveGrillCategory] = useState("all");
-  const [siteContent, setSiteContent] = useState<Record<string, {content:string;media_url:string|null;media_alt:string|null}>>({});
-  const [siteSections, setSiteSections] = useState<Record<string, boolean>>({});
-  const [publicEvents, setPublicEvents] = useState<any[]>([]);
-  const [publicPromotions, setPublicPromotions] = useState<any[]>([]);
-  const [publicGallery, setPublicGallery] = useState<any[]>([]);
+  const [siteContent, setSiteContent] = useState<Record<string, {content:string;media_url:string|null;media_alt:string|null}>>(initialPublicSiteCache?.siteContent ?? {});
+  const [siteSections, setSiteSections] = useState<Record<string, boolean>>(initialPublicSiteCache?.siteSections ?? {});
+  const [publicEvents, setPublicEvents] = useState<any[]>(initialPublicSiteCache?.publicEvents ?? []);
+  const [publicPromotions, setPublicPromotions] = useState<any[]>(initialPublicSiteCache?.publicPromotions ?? []);
+  const [publicGallery, setPublicGallery] = useState<any[]>(initialPublicSiteCache?.publicGallery ?? []);
   const sectionVisible = (key:string) => siteSections[key] !== false;
   const copy = (key:string, fallback:string) => siteContent[key]?.content || fallback;
   const media = (key:string, fallback:string) => siteContent[key]?.media_url || fallback;
@@ -437,8 +484,14 @@ function PublicSite() {
 
   useEffect(() => {
     let active = true;
-    async function loadMenu() {
+    let refreshTimer: ReturnType<typeof setTimeout>|undefined;
+    async function loadMenu(force = false) {
       if (!supabase) { setMenuLoading(false); return; }
+      const cached = readPublicSiteCache();
+      if (!force && cached && Date.now()-cached.savedAt < PUBLIC_SITE_CACHE_TTL) {
+        setMenuLoading(false);
+        return;
+      }
       const [menuResult, settingsResult, contentResult, sectionResult, eventsResult, promotionsResult, galleryResult] = await Promise.all([
         supabase.from("products").select("id,name,description,price,portion_label,menu_group,image_url,is_demo,categories(slug)").eq("is_published", true).eq("is_available", true).order("sort_order"),
         supabase.from("business_settings").select("business_name,tagline,phone,whatsapp_number,email,address,opening_hours,orders_enabled,collection_enabled,delivery_enabled").eq("id", 1).maybeSingle(),
@@ -449,37 +502,57 @@ function PublicSite() {
         supabase.from("gallery_items").select("id,title,image_url,category,alt_text,sort_order").eq("is_published",true).order("sort_order"),
       ]);
       if (!active) return;
-      if (!menuResult.error) {
-        const mapped = menuResult.data.map((row: any) => ({
-          id: row.id, name: row.name, description: row.description || "",
-          price: Number(row.price), portion_label: row.portion_label || "", category: ["bakery","kitchen","braai","tavern"].includes(row.categories?.slug) ? row.categories.slug : "kitchen",
-          image: row.image_url || "", is_demo: Boolean(row.is_demo),
-          menuGroup: row.menu_group || (/pork/i.test(row.name) ? "pork" : /beef|steak/i.test(row.name) ? "beef" : /chicken/i.test(row.name) ? "chicken" : /wing/i.test(row.name) ? "wings" : /pap|fries|chips/i.test(row.name) ? "sides" : undefined),
-        })) as Product[];
-        setProducts(mapped);
-      }
-      if (!settingsResult.error && settingsResult.data) setSettings(settingsResult.data);
-      if (!contentResult.error && contentResult.data) setSiteContent(Object.fromEntries(contentResult.data.map((row:any)=>[row.content_key,{content:row.content||"",media_url:row.media_url||null,media_alt:row.media_alt||null}])));
-      if (!sectionResult.error && sectionResult.data) setSiteSections(Object.fromEntries(sectionResult.data.map((row:any)=>[row.section_key,Boolean(row.is_enabled)])));
-      if (!eventsResult.error) setPublicEvents(eventsResult.data||[]);
-      if (!promotionsResult.error) setPublicPromotions(promotionsResult.data||[]);
-      if (!galleryResult.error) setPublicGallery(galleryResult.data||[]);
+      const mappedProducts = !menuResult.error && menuResult.data ? menuResult.data.map((row: any) => ({
+        id: row.id, name: row.name, description: row.description || "",
+        price: Number(row.price), portion_label: row.portion_label || "", category: ["bakery","kitchen","braai","tavern"].includes(row.categories?.slug) ? row.categories.slug : "kitchen",
+        image: row.image_url || "", is_demo: Boolean(row.is_demo),
+        menuGroup: row.menu_group || (/pork/i.test(row.name) ? "pork" : /beef|steak/i.test(row.name) ? "beef" : /chicken/i.test(row.name) ? "chicken" : /wing/i.test(row.name) ? "wings" : /pap|fries|chips/i.test(row.name) ? "sides" : undefined),
+      })) as Product[] : null;
+      const nextSettings = !settingsResult.error ? settingsResult.data : undefined;
+      const nextContent = !contentResult.error && contentResult.data ? Object.fromEntries(contentResult.data.map((row:any)=>[row.content_key,{content:row.content||"",media_url:row.media_url||null,media_alt:row.media_alt||null}])) : null;
+      const nextSections = !sectionResult.error && sectionResult.data ? Object.fromEntries(sectionResult.data.map((row:any)=>[row.section_key,Boolean(row.is_enabled)])) : null;
+      const nextEvents = !eventsResult.error ? eventsResult.data||[] : null;
+      const nextPromotions = !promotionsResult.error ? promotionsResult.data||[] : null;
+      const nextGallery = !galleryResult.error ? galleryResult.data||[] : null;
+      if (mappedProducts) setProducts(mappedProducts);
+      if (nextSettings !== undefined && nextSettings) setSettings(nextSettings);
+      if (nextContent) setSiteContent(nextContent);
+      if (nextSections) setSiteSections(nextSections);
+      if (nextEvents) setPublicEvents(nextEvents);
+      if (nextPromotions) setPublicPromotions(nextPromotions);
+      if (nextGallery) setPublicGallery(nextGallery);
+      const previous = readPublicSiteCache();
+      const snapshot:PublicSiteCache = {
+        savedAt:Date.now(),
+        products:mappedProducts ?? previous?.products ?? [],
+        settings:nextSettings !== undefined ? nextSettings : previous?.settings ?? null,
+        siteContent:nextContent ?? previous?.siteContent ?? {},
+        siteSections:nextSections ?? previous?.siteSections ?? {},
+        publicEvents:nextEvents ?? previous?.publicEvents ?? [],
+        publicPromotions:nextPromotions ?? previous?.publicPromotions ?? [],
+        publicGallery:nextGallery ?? previous?.publicGallery ?? []
+      };
+      try { window.localStorage.setItem(PUBLIC_SITE_CACHE_KEY,JSON.stringify(snapshot)); } catch { /* Storage quota/private mode: keep the live site usable. */ }
       setMenuLoading(false);
     }
     void loadMenu();
     if (!supabase) return () => { active = false; };
     const client = supabase;
+    const refresh = () => {
+      if(refreshTimer)clearTimeout(refreshTimer);
+      refreshTimer=setTimeout(()=>void loadMenu(true),350);
+    };
     const channel = client.channel("tem-public-site-sync")
-      .on("postgres_changes",{event:"*",schema:"public",table:"products"},()=>void loadMenu())
-      .on("postgres_changes",{event:"*",schema:"public",table:"categories"},()=>void loadMenu())
-      .on("postgres_changes",{event:"*",schema:"public",table:"business_settings"},()=>void loadMenu())
-      .on("postgres_changes",{event:"*",schema:"public",table:"site_content"},()=>void loadMenu())
-      .on("postgres_changes",{event:"*",schema:"public",table:"site_sections"},()=>void loadMenu())
-      .on("postgres_changes",{event:"*",schema:"public",table:"events"},()=>void loadMenu())
-      .on("postgres_changes",{event:"*",schema:"public",table:"promotions"},()=>void loadMenu())
-      .on("postgres_changes",{event:"*",schema:"public",table:"gallery_items"},()=>void loadMenu())
+      .on("postgres_changes",{event:"*",schema:"public",table:"products"},refresh)
+      .on("postgres_changes",{event:"*",schema:"public",table:"categories"},refresh)
+      .on("postgres_changes",{event:"*",schema:"public",table:"business_settings"},refresh)
+      .on("postgres_changes",{event:"*",schema:"public",table:"site_content"},refresh)
+      .on("postgres_changes",{event:"*",schema:"public",table:"site_sections"},refresh)
+      .on("postgres_changes",{event:"*",schema:"public",table:"events"},refresh)
+      .on("postgres_changes",{event:"*",schema:"public",table:"promotions"},refresh)
+      .on("postgres_changes",{event:"*",schema:"public",table:"gallery_items"},refresh)
       .subscribe();
-    return () => { active = false; void client.removeChannel(channel); };
+    return () => { active = false; if(refreshTimer)clearTimeout(refreshTimer); void client.removeChannel(channel); };
   }, []);
 
   const bakeryProducts = useMemo(() => products.filter(product => product.category === "bakery" && !product.is_demo), [products]);
