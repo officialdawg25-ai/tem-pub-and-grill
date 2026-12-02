@@ -1752,3 +1752,58 @@
     letter-spacing:.07em;
   }
 }
+
+
+/* Bakery story: a fixed five-scene journey, independent of catalogue size. */
+.bakery-story-track{height:500svh;min-height:3000px}
+@media(max-width:850px){.bakery-story-track{height:500svh;min-height:3000px}}
+@media(max-width:600px){.bakery-story-track{height:500svh;min-height:3000px}}
+
+/* Editorial bakery collection: quiet image-led cards, clear information rhythm. */
+.bakery-collection{padding-top:clamp(68px,8vw,112px);padding-bottom:clamp(48px,6vw,76px)}
+.bakery-collection-heading{gap:clamp(28px,5vw,64px);padding-bottom:34px}
+.bakery-collection-heading>p{font-size:12px;line-height:1.8}
+.bakery-product-grid{gap:46px 22px;padding-top:38px}
+.bakery-product-card{display:flex;min-width:0;flex-direction:column;align-items:stretch}
+.bakery-card-image{height:clamp(220px,24vw,330px);aspect-ratio:1/1.08;background:#ded2c4}
+.bakery-card-image img{object-position:center}
+.bakery-card-meta{margin-top:17px;padding-bottom:11px;border-bottom:1px solid rgba(36,33,30,.13);font-size:8px;letter-spacing:.13em}
+.bakery-card-title{align-items:flex-start;margin-top:13px;gap:10px}
+.bakery-card-title h3{font-size:clamp(17px,1.55vw,21px);line-height:1.2}
+.bakery-card-title strong{padding-top:2px;color:#a66e3e;font-size:12px;font-variant-numeric:tabular-nums}
+.bakery-product-card>p{min-height:3.6em;margin:10px 0 0;font-size:11px;line-height:1.7}
+.bakery-card-add{margin-top:18px;min-height:43px;justify-content:center;border:1px solid #b77b45;border-radius:999px;background:#b77b45;color:#fff;font-size:9px;font-weight:700;letter-spacing:.12em;text-align:center}
+.bakery-card-add:not(:disabled):hover{background:#ca925f;border-color:#ca925f;color:#fff;transform:translateY(-2px)}
+.bakery-card-add:disabled{border-color:rgba(166,110,62,.35);background:transparent;color:#9c9185}
+.bakery-bulk-enquiry{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,.58fr);align-items:center;gap:36px;margin-top:clamp(48px,7vw,82px);padding:clamp(26px,4vw,42px);border:1px solid rgba(221,205,185,.2);background:#211b15;color:#f4eee5}
+.bakery-bulk-copy{max-width:650px}
+.bakery-bulk-kicker{color:#d0a77f;font-size:8px;font-weight:700;letter-spacing:.2em}
+.bakery-bulk-copy h3{margin:13px 0 10px;font-size:clamp(27px,3.5vw,43px);font-weight:500;letter-spacing:-.055em;line-height:1.05}
+.bakery-bulk-copy p{max-width:570px;margin:0;color:rgba(244,238,229,.7);font-size:11px;line-height:1.85}
+.bakery-bulk-actions{display:grid;gap:10px;justify-items:stretch}
+.bakery-bulk-actions a{display:flex;min-height:44px;align-items:center;justify-content:space-between;gap:12px;padding:0 17px;border:1px solid rgba(208,167,127,.68);border-radius:999px;color:#f4eee5;font-size:8px;font-weight:700;letter-spacing:.12em;text-decoration:none;transition:background .2s,border-color .2s,transform .2s}
+.bakery-bulk-actions a:first-child{background:#b77b45;border-color:#b77b45}
+.bakery-bulk-actions a:hover{background:#ca925f;border-color:#ca925f;transform:translateY(-1px)}
+.bakery-bulk-actions span{color:rgba(244,238,229,.68);font-size:10px;line-height:1.7}
+.bakery-collection-foot{margin-top:42px}
+@media(max-width:850px){
+ .bakery-product-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:36px 16px}
+ .bakery-bulk-enquiry{grid-template-columns:1fr;gap:24px}
+}
+@media(max-width:600px){
+ .bakery-collection{padding:66px 7% 42px}
+ .bakery-collection-heading{gap:18px;padding-bottom:25px}
+ .bakery-product-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:30px 12px;padding-top:25px}
+ .bakery-card-image{height:clamp(150px,52vw,220px)}
+ .bakery-card-meta{align-items:flex-start;flex-direction:column;gap:6px;margin-top:12px;font-size:6px}
+ .bakery-card-title{display:block;margin-top:10px}
+ .bakery-card-title h3{font-size:15px}
+ .bakery-card-title strong{display:block;margin-top:5px;font-size:11px}
+ .bakery-product-card>p{min-height:0;font-size:9px}
+ .bakery-card-add{min-height:39px;margin-top:14px;font-size:7px}
+ .bakery-bulk-enquiry{gap:20px;margin-top:38px;padding:22px 18px}
+ .bakery-bulk-copy h3{font-size:30px}
+ .bakery-bulk-copy p{font-size:10px}
+ .bakery-bulk-actions a{font-size:7px}
+ .bakery-collection-foot{margin-top:32px}
+}
