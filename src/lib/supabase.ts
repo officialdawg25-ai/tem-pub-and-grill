@@ -16,8 +16,8 @@ const resilientFetch: typeof fetch = async (input, init) => {
     return nativeFetch(input, init);
   }
 
-  const authorization = request.headers.get("authorization") || "";
-  const cacheKey = request.url + "|" + authorization;
+  const requestHeaders = Array.from(request.headers.entries()).sort(([a], [b]) => a.localeCompare(b));
+  const cacheKey = request.url + "|" + JSON.stringify(requestHeaders);
   const existing = inFlightReads.get(cacheKey);
   if (existing) return (await existing).clone();
 
@@ -27,6 +27,7 @@ const resilientFetch: typeof fetch = async (input, init) => {
       try {
         const response = await nativeFetch(request.clone());
         if (attempt < 2 && (response.status === 429 || response.status >= 500)) {
+          await response.body?.cancel();
           await new Promise(resolve => setTimeout(resolve, 250 * (2 ** attempt)));
           continue;
         }
