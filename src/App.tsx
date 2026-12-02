@@ -676,13 +676,15 @@ function PublicSite() {
           <h2>{copy("location.heading","We will leave a light on.")}</h2>
           <p>{copy("location.description","Good food, familiar faces and a place to unwind. Find your way to TEM.")}</p>
           <div className="find-tem-details find-tem-premium-details">
-            <span>OUR AREA</span><strong>{settings?.address ? displaySetting(settings.address, "Mapale Village, Mopani") : "Mapale Village, Mopani"}</strong>
-            <span>PROVINCE</span><strong>Limpopo, South Africa</strong>
-            <span>OPENING HOURS</span><strong>{displaySetting(settings?.opening_hours, "Hours to be confirmed")}</strong>
-            {settings?.phone && <><span>CALL US</span><strong>{displaySetting(settings.phone, "Contact details to be confirmed")}</strong></>}
+            <div className="find-tem-detail-column"><span>OUR AREA</span><strong>{settings?.address ? displaySetting(settings.address, "Mapale Village, Mopani") : "Mapale Village, Mopani"}</strong></div>
+            <div className="find-tem-detail-column"><span>PROVINCE</span><strong>Limpopo, South Africa</strong></div>
+            <div className="find-tem-detail-column"><span>OPENING HOURS</span><strong>{displaySetting(settings?.opening_hours, "Hours to be confirmed")}</strong></div>
+            {settings?.phone && <div className="find-tem-detail-column"><span>CALL US</span><strong>{displaySetting(settings.phone, "Contact details to be confirmed")}</strong></div>}
           </div>
-          <a className="pub-outline-link find-tem-directions" href="https://www.google.com/maps/dir/?api=1&destination=Mapale+Village%2C+Mopani%2C+Limpopo%2C+South+Africa" target="_blank" rel="noreferrer">GET DIRECTIONS <ArrowUpRight size={15}/></a>
-          <span className="find-tem-map-note">Exact pin coming soon · Google Maps</span>
+          <div className="find-tem-directions-wrap">
+            <a className="pub-outline-link find-tem-directions" href="https://www.google.com/maps/dir/?api=1&destination=Mapale+Village%2C+Mopani%2C+Limpopo%2C+South+Africa" target="_blank" rel="noreferrer">GET DIRECTIONS <ArrowUpRight size={15}/></a>
+            <span className="find-tem-map-note">Exact pin coming soon · Google Maps</span>
+          </div>
         </div>
         <div className="find-tem-map-panel">
           <div className="find-tem-map-heading"><span>FIND US IN LIMPOPO</span><span className="find-tem-map-live"><i/> MAP PREVIEW</span></div>
