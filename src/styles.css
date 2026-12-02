@@ -1775,3 +1775,27 @@
  .bakery-bulk-inline-copy p{font-size:8px}
  .bakery-bulk-inline-actions{margin-top:8px}
 }
+
+
+/* Durable row alignment: cards stretch to the tallest item in each grid row,
+   and every purchase action is anchored to the same bottom baseline. */
+.bakery-product-grid{align-items:stretch}
+.bakery-product-card{display:flex;flex-direction:column;align-self:stretch;height:100%;min-height:100%}
+.bakery-product-card>p{flex:1 1 auto;min-height:0}
+.bakery-product-card>.bakery-card-add{flex:0 0 auto;align-self:stretch;margin-top:auto}
+.bakery-card-add{box-sizing:border-box}
+
+/* Footer columns remain side by side while entering with a restrained horizontal parallax. */
+.tem-footer-main{align-items:start}
+.tem-footer-brand,.tem-footer-column{min-width:0;will-change:transform}
+@media(max-width:900px){
+  .tem-footer-main{grid-template-columns:minmax(0,1.15fr) minmax(0,.9fr) minmax(0,1fr)}
+  .tem-footer-brand{grid-column:auto}
+}
+@media(max-width:600px){
+  .tem-footer-main{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .tem-footer-brand{grid-column:1/-1}
+}
+@media(prefers-reduced-motion:reduce){
+  .tem-footer-brand,.tem-footer-column{will-change:auto}
+}
