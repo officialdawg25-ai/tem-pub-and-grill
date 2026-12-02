@@ -3,9 +3,9 @@ import { ArrowLeft, ArrowRight, ImagePlus, LogOut, Plus, RefreshCw, Save, Shield
 import { supabase } from "../lib/supabase";
 
 type Role = "owner" | "manager" | "staff";
-type Product = {id:string;category_id:string|null;slug:string;name:string;description:string;price:number;portion_label?:string|null;menu_group?:string|null;image_url:string|null;is_available:boolean;is_published:boolean;sort_order:number};
+type Product = {id:string;category_id:string|null;slug:string;name:string;description:string;price:number;portion_label?:string|null;menu_group?:string|null;image_url:string|null;is_available:boolean;is_published:boolean;sort_order:number;updated_at?:string|null};
 type Order = {id:string;order_number:string;customer_name:string;customer_phone:string;customer_email:string|null;fulfilment_method:string;delivery_address:string|null;customer_note:string|null;status:string;payment_status:string;total:number;currency:string;created_at:string;order_items:Array<{name:string;quantity:number;unit_price:number;line_total:number}>};
-type ContentRow = {content_key:string;section:string;label:string;content:string;media_url:string|null;media_alt:string|null;is_published:boolean};
+type ContentRow = {content_key:string;section:string;label:string;content:string;media_url:string|null;media_alt:string|null;is_published:boolean;updated_at?:string|null};
 type Category = {id:string;slug:string;name:string;description?:string|null;sort_order?:number;is_published?:boolean};
 
 const contentFields = [
