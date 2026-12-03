@@ -118,6 +118,73 @@ function BrandSocialIcon({platform}:{platform:"whatsapp"|"facebook"|"tiktok"}) {
   return <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d={paths[platform]} fill="currentColor"/></svg>;
 }
 
+
+type ScrollSequenceProps = { basePath: string; frameCount?: number; label: string };
+function ScrollSequence({ basePath, frameCount = 46, label }: ScrollSequenceProps) {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const hostRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    const canvas = canvasRef.current, host = hostRef.current;
+    if (!canvas || !host) return;
+    const ctx = canvas.getContext("2d", { alpha: false, desynchronized: true });
+    if (!ctx) return;
+    const images: HTMLImageElement[] = Array.from({ length: frameCount }, () => new Image());
+    const ready = new Set<number>();
+    let frame = 0, active = false, disposed = false, raf = 0;
+    const draw = (value: number) => {
+      frame = Math.max(0, Math.min(frameCount - 1, Math.round(value)));
+      if (!active || disposed) return;
+      let index = frame;
+      if (!ready.has(index)) {
+        for (let distance = 1; distance < frameCount && !ready.has(index); distance++) {
+          const before = frame - distance, after = frame + distance;
+          if (before >= 0 && ready.has(before)) index = before;
+          else if (after < frameCount && ready.has(after)) index = after;
+        }
+      }
+      if (!ready.has(index)) return;
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        const image = images[index], scale = Math.max(canvas.width / image.naturalWidth, canvas.height / image.naturalHeight);
+        const w = image.naturalWidth * scale, h = image.naturalHeight * scale;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(image, (canvas.width - w) / 2, (canvas.height - h) / 2, w, h);
+      });
+    };
+    const resize = () => {
+      const rect = host.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.max(1, Math.round(rect.width * dpr));
+      canvas.height = Math.max(1, Math.round(rect.height * dpr));
+      draw(frame);
+    };
+    const load = () => {
+      if (active || disposed) return;
+      active = true;
+      images.forEach((image, index) => {
+        image.decoding = "async";
+        image.fetchPriority = index < 3 ? "high" : "auto";
+        image.onload = () => { ready.add(index); if (Math.abs(index - frame) <= 2 || ready.size === 1) draw(frame); };
+        image.src = basePath + "/frame-" + String(index + 1).padStart(4, "0") + ".webp";
+      });
+    };
+    const observer = new IntersectionObserver(([entry]) => { if (entry.isIntersecting) { load(); observer.disconnect(); } }, { rootMargin: "900px 0px" });
+    observer.observe(host);
+    const resizeObserver = new ResizeObserver(resize);
+    resizeObserver.observe(host);
+    resize();
+    gsap.registerPlugin(ScrollTrigger);
+    const progress = { frame: 0 };
+    const tween = gsap.to(progress, { frame: frameCount - 1, ease: "none", scrollTrigger: { trigger: host, start: "top top", end: "bottom bottom", scrub: 0.35, invalidateOnRefresh: true }, onUpdate: () => draw(progress.frame) });
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { load(); draw(frameCount - 1); }
+    return () => {
+      disposed = true; observer.disconnect(); resizeObserver.disconnect();
+      tween.scrollTrigger?.kill(); tween.kill(); cancelAnimationFrame(raf);
+      images.forEach(image => { image.onload = null; image.src = ""; });
+    };
+  }, [basePath, frameCount]);
+  return <div ref={hostRef} className="tem-scroll-sequence" role="img" aria-label={label}><canvas ref={canvasRef}/></div>;
+}
+
 function PublicSite() {
   const [products, setProducts] = useState<Product[]>(initialPublicSiteCache?.products ?? (hasSupabaseConfig ? [] : demoProducts));
   const [cart, setCart] = useState<CartLine[]>(() => {
@@ -312,83 +379,20 @@ function PublicSite() {
   }, []);
 
   useEffect(() => {
-    const section = document.querySelector<HTMLElement>(".bakery-transition");
-    const stage = section?.querySelector<HTMLElement>(".bakery-transition-stage");
-    const hands = section?.querySelectorAll<HTMLElement>(".flour-hand");
-    const cloud = section?.querySelector<HTMLElement>("[data-flour-cloud]");
-    const grains = section?.querySelector<HTMLElement>(".flour-grain-field");
-    const copy = section?.querySelector<HTMLElement>(".bakery-transition-copy");
-    if (!section || !stage || !hands || !cloud || !grains || !copy) return;
-    gsap.registerPlugin(ScrollTrigger);
-    const context = gsap.context(() => {
-      const motion = gsap.matchMedia();
-      motion.add("(prefers-reduced-motion: no-preference)", () => {
-        gsap.set(hands[0], { x: -125, rotate: -18 });
-        gsap.set(hands[1], { x: 125, rotate: 18 });
-        gsap.set(cloud, { scale: .08, autoAlpha: 0 });
-        gsap.set(grains.children, { scale: 0, autoAlpha: 0 });
-        const transition = gsap.timeline({
-          scrollTrigger: { trigger: section, start: "top top", end: "bottom bottom", scrub: .55, invalidateOnRefresh: true }
-        });
-        transition.to(copy, { y: -26, autoAlpha: .45, duration: .25 }, .05)
-          .to(hands[0], { x: 0, rotate: 0, duration: .3, ease: "power2.in" }, .18)
-          .to(hands[1], { x: 0, rotate: 0, duration: .3, ease: "power2.in" }, .18)
-          .to(cloud, { scale: 1.45, autoAlpha: 1, duration: .28, ease: "power2.out" }, .43)
-          .to(hands[0], { x: -165, rotate: -25, duration: .32, ease: "power2.out" }, .48)
-          .to(hands[1], { x: 165, rotate: 25, duration: .32, ease: "power2.out" }, .48)
-          .to(grains.children, { scale: 1, autoAlpha: 1, stagger: { each: .008, from: "center" }, duration: .28 }, .45)
-          .to(cloud, { scale: 2.1, autoAlpha: .12, duration: .38 }, .72)
-          .to(grains.children, { y: (index) => (index % 2 ? 1 : -1) * (34 + (index % 5) * 14), x: (index) => ((index % 3) - 1) * 36, autoAlpha: 0, duration: .32, stagger: .003 }, .7);
-      });
-      motion.add("(prefers-reduced-motion: reduce)", () => {
-        gsap.set([hands, cloud, grains], { clearProps: "all" });
-      });
-    }, section);
-    return () => context.revert();
-  }, []);
-
-  useEffect(() => {
     const section = document.querySelector<HTMLElement>("#pub-transition");
-    const scene = section?.querySelector<HTMLElement>(".pub-toast-scene");
-    const glasses = section?.querySelectorAll<HTMLElement>(".pub-glass");
-    const drop = section?.querySelector<HTMLElement>(".pub-drop");
-    const glow = section?.querySelector<HTMLElement>(".pub-drop-glow");
+    const reveal = section?.querySelector<HTMLElement>(".pub-transition-reveal");
     const features = section?.querySelector<HTMLElement>(".pub-transition-features");
-    if (!section || !scene || !glasses || glasses.length < 2 || !drop || !glow || !features) return;
+    if (!section || !reveal || !features) return;
     gsap.registerPlugin(ScrollTrigger);
     const context = gsap.context(() => {
       const motion = gsap.matchMedia();
       motion.add("(prefers-reduced-motion: no-preference)", () => {
-        gsap.set(glasses[0], { x: -90, rotate: -13 });
-        gsap.set(glasses[1], { x: 90, rotate: 13 });
-        gsap.set(drop, { autoAlpha: 0, y: -15, scale: .65 });
-        gsap.set(glow, { autoAlpha: 0, scale: .3 });
-        gsap.set(features, { autoAlpha: 0, y: 50 });
-        gsap.set(".pub-drop-camera", { y: 0 });
-        const play = () => {
-          if (section.dataset.played === "true") return;
-          section.dataset.played = "true";
-          const tl = gsap.timeline();
-          tl.to(glasses[0], { x: 0, rotate: 0, duration: .72, ease: "power3.out" }, 0)
-            .to(glasses[1], { x: 0, rotate: 0, duration: .72, ease: "power3.out" }, 0)
-            .to(scene.querySelector(".pub-toast-caption"), { autoAlpha: 1, y: 0, duration: .55 }, .35)
-            .to(drop, { autoAlpha: 1, y: 0, scale: 1, duration: .22, ease: "power2.out" }, 1.12)
-            .to(drop, { y: 480, duration: 1.8, ease: "power1.in" }, 1.34)
-            .to(glow, { autoAlpha: 1, scale: 1, duration: .25 }, 1.34)
-            .to(".pub-drop-camera", { y: -430, duration: 1.8, ease: "power1.in" }, 1.34)
-            .to(glow, { autoAlpha: 0, scale: 2, duration: .35 }, 2.95)
-            .to(".pub-transition-reveal", { autoAlpha: 1, y: 0, duration: .8, ease: "power3.out" }, 2.9)
-            .to(features, { autoAlpha: 1, y: 0, duration: .9, ease: "power3.out" }, 3.15);
-        };
-        const observer = new IntersectionObserver(([entry]) => {
-          if (entry.isIntersecting) { play(); observer.disconnect(); }
-        }, { threshold: .32 });
-        observer.observe(section);
-        return () => observer.disconnect();
+        gsap.set([reveal, features], { autoAlpha: 0, y: 42 });
+        const story = gsap.timeline({ scrollTrigger: { trigger: section, start: "top top", end: "bottom bottom", scrub: 0.45, invalidateOnRefresh: true } });
+        story.to(reveal, { autoAlpha: 1, y: 0, duration: 0.42, ease: "power3.out" }, 0.55)
+          .to(features, { autoAlpha: 1, y: 0, duration: 0.48, ease: "power3.out" }, 0.82);
       });
-      motion.add("(prefers-reduced-motion: reduce)", () => {
-        gsap.set([glasses, drop, glow, ".pub-transition-reveal", features], { clearProps: "all" });
-      });
+      motion.add("(prefers-reduced-motion: reduce)", () => gsap.set([reveal, features], { clearProps: "all" }));
     }, section);
     return () => context.revert();
   }, []);
@@ -638,10 +642,7 @@ function PublicSite() {
             <p>{copy("bakery.transition_description","The grill gives way to the warmth of the bakery. A little flour in the air, and something fresh is on its way.")}</p>
           </div>
           <div className="flour-clap-scene" aria-hidden="true">
-            <div className="flour-hand flour-hand-left"><i/><i/><i/><i/><b/></div>
-            <div className="flour-hand flour-hand-right"><i/><i/><i/><i/><b/></div>
-            <div className="flour-cloud" data-flour-cloud/>
-            <div className="flour-grain-field">{Array.from({ length: 28 }, (_, index) => <i key={index}/>)}</div>
+            <ScrollSequence basePath="/assets/scroll-sequences/bakery" label="Baker clapping flour from their hands" />
           </div>
           <div className="bakery-transition-footer"><span>TEM PUB &amp; GRILL</span><span>THE BAKERY — FRESHLY MADE</span><span>KEEP SCROLLING ↓</span></div>
         </div>
@@ -734,13 +735,7 @@ function PublicSite() {
         <div className="pub-transition-stage" style={siteContent["pub.intro_heading"]?.media_url?{backgroundImage:"url("+siteContent["pub.intro_heading"].media_url+")"}:undefined}>
           <div className="pub-drop-camera">
             <div className="pub-toast-scene" aria-hidden="true">
-              <div className="pub-atmosphere-light"/>
-              <div className="pub-hand pub-hand-left"/>
-              <div className="pub-hand pub-hand-right"/>
-              <div className="pub-glass pub-glass-left"><span className="pub-drink-fill"/><i/></div>
-              <div className="pub-glass pub-glass-right"><span className="pub-drink-fill"/><i/></div>
-              <div className="pub-drop"/>
-              <div className="pub-drop-glow"/>
+              <ScrollSequence basePath="/assets/scroll-sequences/cheers" label="Friends raising and clinking their glasses" />
               <p className="pub-toast-caption">GOOD FRIENDS. GOOD TIMES.</p>
             </div>
             <div className="pub-transition-reveal">
