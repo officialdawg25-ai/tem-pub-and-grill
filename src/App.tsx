@@ -119,8 +119,8 @@ function BrandSocialIcon({platform}:{platform:"whatsapp"|"facebook"|"tiktok"}) {
 }
 
 
-type ScrollSequenceProps = { basePath: string; frameCount?: number; label: string };
-function ScrollSequence({ basePath, frameCount = 46, label }: ScrollSequenceProps) {
+type ScrollSequenceProps = { basePath: string; frameCount?: number; label: string; scrub?: number };
+function ScrollSequence({ basePath, frameCount = 46, label, scrub = 0.35 }: ScrollSequenceProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const hostRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
@@ -128,60 +128,124 @@ function ScrollSequence({ basePath, frameCount = 46, label }: ScrollSequenceProp
     if (!canvas || !host) return;
     const ctx = canvas.getContext("2d", { alpha: false, desynchronized: true });
     if (!ctx) return;
+
     const images: HTMLImageElement[] = Array.from({ length: frameCount }, () => new Image());
     const ready = new Set<number>();
-    let frame = 0, active = false, disposed = false, raf = 0;
+    let requestedFrame = 0, active = false, disposed = false, raf = 0;
+
+    const drawCover = (image: HTMLImageElement, alpha = 1) => {
+      if (!image.naturalWidth || !image.naturalHeight) return;
+      const scale = Math.max(canvas.width / image.naturalWidth, canvas.height / image.naturalHeight);
+      const width = image.naturalWidth * scale, height = image.naturalHeight * scale;
+      ctx.globalAlpha = alpha;
+      ctx.drawImage(image, (canvas.width - width) / 2, (canvas.height - height) / 2, width, height);
+    };
+
     const draw = (value: number) => {
-      frame = Math.max(0, Math.min(frameCount - 1, Math.round(value)));
+      requestedFrame = Math.max(0, Math.min(frameCount - 1, value));
       if (!active || disposed) return;
-      let index = frame;
-      if (!ready.has(index)) {
-        for (let distance = 1; distance < frameCount && !ready.has(index); distance++) {
-          const before = frame - distance, after = frame + distance;
-          if (before >= 0 && ready.has(before)) index = before;
-          else if (after < frameCount && ready.has(after)) index = after;
-        }
-      }
-      if (!ready.has(index)) return;
       cancelAnimationFrame(raf);
       raf = requestAnimationFrame(() => {
-        const image = images[index], scale = Math.max(canvas.width / image.naturalWidth, canvas.height / image.naturalHeight);
-        const w = image.naturalWidth * scale, h = image.naturalHeight * scale;
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        ctx.drawImage(image, (canvas.width - w) / 2, (canvas.height - h) / 2, w, h);
+        if (disposed) return;
+        const lower = Math.floor(requestedFrame);
+        const upper = Math.min(frameCount - 1, lower + 1);
+        const blend = requestedFrame - lower;
+        const hasLower = ready.has(lower), hasUpper = ready.has(upper);
+
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = "#171411";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        if (lower === upper && hasLower) {
+          drawCover(images[lower]);
+          return;
+        }
+        if (hasLower && hasUpper) {
+          drawCover(images[lower]);
+          if (blend > 0) drawCover(images[upper], blend);
+          return;
+        }
+        if (hasLower) {
+          drawCover(images[lower]);
+          return;
+        }
+        if (hasUpper) {
+          drawCover(images[upper]);
+          return;
+        }
+
+        // Keep the nearest decoded frame visible while the exact requested frame loads.
+        for (let distance = 1; distance < frameCount; distance++) {
+          const before = lower - distance, after = upper + distance;
+          if (before >= 0 && ready.has(before)) { drawCover(images[before]); return; }
+          if (after < frameCount && ready.has(after)) { drawCover(images[after]); return; }
+        }
       });
     };
+
     const resize = () => {
       const rect = host.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2);
       canvas.width = Math.max(1, Math.round(rect.width * dpr));
       canvas.height = Math.max(1, Math.round(rect.height * dpr));
-      draw(frame);
+      draw(requestedFrame);
     };
+
     const load = () => {
       if (active || disposed) return;
       active = true;
       images.forEach((image, index) => {
         image.decoding = "async";
-        image.fetchPriority = index < 3 ? "high" : "auto";
-        image.onload = () => { ready.add(index); if (Math.abs(index - frame) <= 2 || ready.size === 1) draw(frame); };
+        image.fetchPriority = index < 8 ? "high" : "auto";
+        image.onload = () => {
+          ready.add(index);
+          if (Math.abs(index - requestedFrame) <= 2 || ready.size === 1) draw(requestedFrame);
+        };
+        image.onerror = () => { /* A failed frame must not interrupt the remaining sequence. */ };
         image.src = basePath + "/frame-" + String(index + 1).padStart(4, "0") + ".webp";
       });
     };
-    const observer = new IntersectionObserver(([entry]) => { if (entry.isIntersecting) { load(); observer.disconnect(); } }, { rootMargin: "900px 0px" });
+
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) { load(); observer.disconnect(); }
+    }, { rootMargin: "1200px 0px" });
     observer.observe(host);
     const resizeObserver = new ResizeObserver(resize);
     resizeObserver.observe(host);
     resize();
+
     gsap.registerPlugin(ScrollTrigger);
     const progress = { frame: 0 };
-    const tween = gsap.to(progress, { frame: frameCount - 1, ease: "none", scrollTrigger: { trigger: host.closest<HTMLElement>(".bakery-transition, #pub-transition") ?? host, start: "top top", end: "bottom bottom", scrub: 0.35, invalidateOnRefresh: true }, onUpdate: () => draw(progress.frame) });
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { frame = frameCount - 1; load(); draw(frame); }
+    const trigger = host.closest<HTMLElement>(".bakery-transition, #pub-transition") ?? host;
+    const tween = gsap.to(progress, {
+      frame: frameCount - 1,
+      ease: "none",
+      scrollTrigger: {
+        trigger,
+        start: "top top",
+        end: "bottom bottom",
+        scrub,
+        invalidateOnRefresh: true,
+        fastScrollEnd: false
+      },
+      onUpdate: () => draw(progress.frame)
+    });
+
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      load();
+      draw(frameCount - 1);
+    }
+
     return () => {
-      disposed = true; observer.disconnect(); resizeObserver.disconnect();
-      tween.scrollTrigger?.kill(); tween.kill(); cancelAnimationFrame(raf);
-      images.forEach(image => { image.onload = null; image.src = ""; });
+      disposed = true;
+      observer.disconnect();
+      resizeObserver.disconnect();
+      tween.scrollTrigger?.kill();
+      tween.kill();
+      cancelAnimationFrame(raf);
+      images.forEach(image => { image.onload = null; image.onerror = null; image.src = ""; });
     };
-  }, [basePath, frameCount]);
+  }, [basePath, frameCount, scrub]);
+
   return <div ref={hostRef} className="tem-scroll-sequence" role="img" aria-label={label}><canvas ref={canvasRef}/></div>;
 }
 
@@ -642,7 +706,7 @@ function PublicSite() {
             <p>{copy("bakery.transition_description","The grill gives way to the warmth of the bakery. A little flour in the air, and something fresh is on its way.")}</p>
           </div>
           <div className="flour-clap-scene" aria-hidden="true">
-            <ScrollSequence basePath="/assets/scroll-sequences/bakery" label="Baker clapping flour from their hands" />
+            <ScrollSequence basePath="/assets/scroll-sequences/bakery" label="Baker clapping flour from their hands" scrub={0.12} />
           </div>
           <div className="bakery-transition-footer"><span>TEM PUB &amp; GRILL</span><span>THE BAKERY — FRESHLY MADE</span><span>KEEP SCROLLING ↓</span></div>
         </div>
