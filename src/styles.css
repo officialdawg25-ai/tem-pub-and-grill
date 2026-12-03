@@ -461,7 +461,7 @@
 
 
 /* TEM Bakery transition — the flour-clap bridge from grill to bakery */
-.bakery-transition{position:relative;height:185svh;min-height:1120px;background:#201a15;color:#f3ece2;isolation:isolate}
+.bakery-transition{position:relative;height:230svh;min-height:1120px;background:#201a15;color:#f3ece2;isolation:isolate}
 .bakery-transition-stage{position:sticky;top:0;height:100svh;min-height:620px;overflow:hidden;display:grid;grid-template-columns:1fr 1fr;align-items:center;padding:clamp(48px,8vw,120px) 10%;background:radial-gradient(ellipse at 70% 50%,rgba(191,145,103,.22),transparent 38%),linear-gradient(120deg,#1b1713,#39291d 65%,#201a15)}
 .bakery-transition-stage:before{content:"";position:absolute;inset:0;opacity:.2;pointer-events:none;background:repeating-linear-gradient(0deg,transparent 0 95px,rgba(255,255,255,.035) 96px)}
 .bakery-transition-copy{position:relative;z-index:4;max-width:500px}
@@ -486,7 +486,7 @@
 .bakery-card-title{align-items:flex-start}
 @media(max-width:1050px){.bakery-product-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:760px){
- .bakery-transition{height:150svh;min-height:950px}
+ .bakery-transition{height:230svh;min-height:950px}
  .bakery-transition-stage{grid-template-columns:1fr;grid-template-rows:auto 1fr;align-content:center;padding:90px 7% 70px}
  .bakery-transition-copy{max-width:430px}
  .bakery-transition-copy h2{font-size:clamp(46px,11vw,70px);margin:16px 0}
@@ -2054,7 +2054,7 @@ main.site-shell>.site-footer.tem-complete-footer .tem-footer-bottom{
 
 /* Source-owned cinematic frame sequences: canvas rendering stays crisp without creating a DOM node per frame. */
 .tem-scroll-sequence{position:absolute;inset:0;width:100%;height:100%;overflow:hidden;background:#171411}
-.tem-scroll-sequence canvas{display:block;width:100%;height:100%;object-fit:cover}
+.tem-scroll-sequence canvas{display:block;width:100%;height:100%;object-fit:cover}\n.tem-scroll-sequence canvas{visibility:hidden}\n.tem-scroll-sequence.is-active canvas{visibility:visible}
 .flour-clap-scene{overflow:hidden;perspective:none}
 .flour-clap-scene .tem-scroll-sequence{border-radius:0}
 .pub-toast-scene .tem-scroll-sequence{z-index:1}
