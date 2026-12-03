@@ -164,7 +164,7 @@ function ScrollSequence({ basePath, frameCount = 46, label, scrub = 0.08 }: Scro
         const image = cache.get(index);
         if (image) {
           cache.delete(index);
-          image.src = "";
+          image.removeAttribute("src");
         }
       }
     };
@@ -222,7 +222,7 @@ function ScrollSequence({ basePath, frameCount = 46, label, scrub = 0.08 }: Scro
     };
 
     const queueFrameWindow = () => {
-      if (lastQueuedTarget === targetFrame) return;
+      if (!active || disposed || lastQueuedTarget === targetFrame) return;
       lastQueuedTarget = targetFrame;
       const priority: number[] = [];
       // Load the target and frames ahead of the scroll direction first, then
