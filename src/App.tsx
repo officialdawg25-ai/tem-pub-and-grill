@@ -174,8 +174,8 @@ function ScrollSequence({ basePath, frameCount = 46, label }: ScrollSequenceProp
     resize();
     gsap.registerPlugin(ScrollTrigger);
     const progress = { frame: 0 };
-    const tween = gsap.to(progress, { frame: frameCount - 1, ease: "none", scrollTrigger: { trigger: host, start: "top top", end: "bottom bottom", scrub: 0.35, invalidateOnRefresh: true }, onUpdate: () => draw(progress.frame) });
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { load(); draw(frameCount - 1); }
+    const tween = gsap.to(progress, { frame: frameCount - 1, ease: "none", scrollTrigger: { trigger: host.closest<HTMLElement>(".bakery-transition, #pub-transition") ?? host, start: "top top", end: "bottom bottom", scrub: 0.35, invalidateOnRefresh: true }, onUpdate: () => draw(progress.frame) });
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { frame = frameCount - 1; load(); draw(frame); }
     return () => {
       disposed = true; observer.disconnect(); resizeObserver.disconnect();
       tween.scrollTrigger?.kill(); tween.kill(); cancelAnimationFrame(raf);
