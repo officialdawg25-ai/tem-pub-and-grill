@@ -2050,3 +2050,19 @@ main.site-shell>.site-footer.tem-complete-footer .tem-footer-bottom{
 .tem-content-thumb video,.tem-content-thumb{width:100%;height:100%;object-fit:cover}
 @media(max-width:800px){.hero-uploaded-media video,.hero-uploaded-media img{object-position:50% 50%}}
 
+
+
+/* Source-owned cinematic frame sequences: canvas rendering stays crisp without creating a DOM node per frame. */
+.tem-scroll-sequence{position:absolute;inset:0;width:100%;height:100%;overflow:hidden;background:#171411}
+.tem-scroll-sequence canvas{display:block;width:100%;height:100%;object-fit:cover}
+.flour-clap-scene{overflow:hidden;perspective:none}
+.flour-clap-scene .tem-scroll-sequence{border-radius:0}
+.pub-toast-scene .tem-scroll-sequence{z-index:1}
+.pub-toast-scene .tem-scroll-sequence canvas{filter:saturate(.88) contrast(1.04)}
+.pub-toast-caption{z-index:3;top:64%;opacity:.92;transform:none;text-shadow:0 2px 16px rgba(0,0,0,.7)}
+.pub-transition-reveal{z-index:4}
+.pub-transition-stage:after{content:"";position:absolute;z-index:2;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(10,8,7,.08) 35%,rgba(10,8,7,.58) 100%)}
+@media(prefers-reduced-motion:reduce){
+  .tem-scroll-sequence canvas{transform:none}
+  .pub-toast-caption{opacity:1;transform:none}
+}
