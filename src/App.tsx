@@ -769,7 +769,7 @@ function PublicSite() {
             <p>{copy("bakery.transition_description","The grill gives way to the warmth of the bakery. A little flour in the air, and something fresh is on its way.")}</p>
           </div>
           <div className="flour-clap-scene" aria-hidden="true">
-            <ScrollSequence basePath="/assets/scroll-sequences/bakery" label="Baker clapping flour from their hands" scrub={0.08} />
+            <ScrollSequence basePath="/assets/scroll-sequences/bakery" label="Baker clapping flour from their hands" scrub={0.35} />
           </div>
           <div className="bakery-transition-footer"><span>TEM PUB &amp; GRILL</span><span>THE BAKERY — FRESHLY MADE</span><span>KEEP SCROLLING ↓</span></div>
         </div>
