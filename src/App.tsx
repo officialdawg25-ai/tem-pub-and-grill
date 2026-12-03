@@ -120,7 +120,9 @@ function BrandSocialIcon({platform}:{platform:"whatsapp"|"facebook"|"tiktok"}) {
 
 
 type ScrollSequenceProps = { basePath: string; frameCount?: number; label: string; scrub?: number };
-function ScrollSequence({ basePath, frameCount = 46, label, scrub = 0.08 }: ScrollSequenceProps) {
+type DecodedSequenceFrame = ImageBitmap | HTMLImageElement;
+
+function ScrollSequence({ basePath, frameCount = 46, label, scrub = 0.35 }: ScrollSequenceProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const hostRef = useRef<HTMLDivElement | null>(null);
 
@@ -130,23 +132,25 @@ function ScrollSequence({ basePath, frameCount = 46, label, scrub = 0.08 }: Scro
     const ctx = canvas.getContext("2d", { alpha: false, desynchronized: true });
     if (!ctx) return;
 
-    // Keep a small decoded-frame window in memory. This avoids decoding dozens
-    // of full-resolution images simultaneously on lower-memory mobile devices.
-    const cache = new Map<number, HTMLImageElement>();
-    const pending = new Map<number, HTMLImageElement>();
-    let queue: number[] = [];
-    let loading = 0;
-    let requestedFrame = 0;
+    // Keep the complete decoded sequence available. The previous rolling
+    // 18-frame cache forced reloads and substituted neighbouring frames.
+    const frames: Array<DecodedSequenceFrame | null> = Array(frameCount).fill(null);
     let targetFrame = 0;
-    let lastQueuedTarget = -1;
     let active = false;
+    let allFramesReady = false;
     let disposed = false;
     let raf = 0;
-    const MAX_CACHED_FRAMES = 18;
-    const MAX_CONCURRENT_LOADS = 4;
+    let preloadFailed = false;
 
-    const drawCover = (image: HTMLImageElement) => {
-      const imageWidth = image.naturalWidth, imageHeight = image.naturalHeight;
+    const frameSize = (image: DecodedSequenceFrame) => {
+      if (image instanceof HTMLImageElement) {
+        return { width: image.naturalWidth, height: image.naturalHeight };
+      }
+      return { width: image.width, height: image.height };
+    };
+
+    const drawCover = (image: DecodedSequenceFrame) => {
+      const { width: imageWidth, height: imageHeight } = frameSize(image);
       if (!imageWidth || !imageHeight) return;
       const scale = Math.max(canvas.width / imageWidth, canvas.height / imageHeight);
       const width = imageWidth * scale, height = imageHeight * scale;
@@ -154,100 +158,25 @@ function ScrollSequence({ basePath, frameCount = 46, label, scrub = 0.08 }: Scro
       ctx.drawImage(image, (canvas.width - width) / 2, (canvas.height - height) / 2, width, height);
     };
 
-    const evictDistantFrames = () => {
-      if (cache.size <= MAX_CACHED_FRAMES) return;
-      const farthestFirst = [...cache.keys()].sort((a, b) =>
-        Math.abs(b - targetFrame) - Math.abs(a - targetFrame)
-      );
-      while (cache.size > MAX_CACHED_FRAMES && farthestFirst.length) {
-        const index = farthestFirst.shift()!;
-        const image = cache.get(index);
-        if (image) {
-          cache.delete(index);
-          image.removeAttribute("src");
-        }
-      }
-    };
-
+    // Selection is driven only by scroll progress; rendering is coalesced to
+    // the next paint. If a frame is unavailable, never substitute another one.
     const draw = () => {
-      if (!active || disposed) return;
-      cancelAnimationFrame(raf);
+      if (!active || !allFramesReady || disposed || raf) return;
       raf = requestAnimationFrame(() => {
-        if (disposed) return;
-        // Draw a real decoded frame, never a cross-fade of two different moments.
-        // Cross-fading was creating visible double edges/ghosting in the hand motion.
-        let image = cache.get(targetFrame);
-        if (!image) {
-          let nearestDistance = Number.POSITIVE_INFINITY;
-          for (const [index, candidate] of cache) {
-            const distance = Math.abs(index - targetFrame);
-            if (distance < nearestDistance) {
-              nearestDistance = distance;
-              image = candidate;
-            }
-          }
-        }
+        raf = 0;
+        if (!active || !allFramesReady || disposed) return;
+        const image = frames[targetFrame];
         if (image) drawCover(image);
       });
     };
 
-    const pumpQueue = () => {
-      while (!disposed && loading < MAX_CONCURRENT_LOADS && queue.length) {
-        const index = queue.shift()!;
-        if (cache.has(index) || pending.has(index)) continue;
-        const image = new Image();
-        image.decoding = "async";
-        image.fetchPriority = Math.abs(index - targetFrame) <= 3 ? "high" : "auto";
-        pending.set(index, image);
-        loading++;
-        image.onload = () => {
-          void image.decode().catch(() => undefined).then(() => {
-            pending.delete(index);
-            loading--;
-            if (!disposed && image.naturalWidth > 0) {
-              cache.set(index, image);
-              evictDistantFrames();
-              draw();
-            }
-            pumpQueue();
-          });
-        };
-        image.onerror = () => {
-          pending.delete(index);
-          loading--;
-          pumpQueue();
-        };
-        image.src = basePath + "/frame-" + String(index + 1).padStart(4, "0") + ".webp";
-      }
-    };
-
-    const queueFrameWindow = () => {
-      if (!active || disposed || lastQueuedTarget === targetFrame) return;
-      lastQueuedTarget = targetFrame;
-      const priority: number[] = [];
-      // Load the target and frames ahead of the scroll direction first, then
-      // a shorter reverse window so scrolling back remains responsive.
-      for (let offset = 0; offset <= 12; offset++) {
-        if (targetFrame + offset < frameCount) priority.push(targetFrame + offset);
-      }
-      for (let offset = 1; offset <= 5; offset++) {
-        if (targetFrame - offset >= 0) priority.push(targetFrame - offset);
-      }
-      queue = [...new Set(priority)].filter(index => !cache.has(index) && !pending.has(index));
-      pumpQueue();
-    };
-
     const updateFrame = (value: number) => {
-      requestedFrame = Math.max(0, Math.min(frameCount - 1, value));
-      targetFrame = Math.round(requestedFrame);
-      queueFrameWindow();
+      targetFrame = Math.max(0, Math.min(frameCount - 1, Math.round(value)));
       draw();
     };
 
     const resize = () => {
       const rect = host.getBoundingClientRect();
-      // A 1.5x cap protects mobile GPU memory while keeping the full-bleed
-      // canvas crisp on typical phone displays.
       const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       canvas.width = Math.max(1, Math.round(rect.width * dpr));
       canvas.height = Math.max(1, Math.round(rect.height * dpr));
@@ -257,18 +186,80 @@ function ScrollSequence({ basePath, frameCount = 46, label, scrub = 0.08 }: Scro
     };
 
     const activate = () => {
-      if (active || disposed) return;
+      if (disposed) return;
       active = true;
-      queueFrameWindow();
+      if (allFramesReady) {
+        host.classList.add("is-active");
+        draw();
+      }
     };
 
-    const observer = new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting) {
-        activate();
-        observer.disconnect();
+    const deactivateBeforeStart = () => {
+      active = false;
+      host.classList.remove("is-active");
+    };
+
+    const loadFrame = async (index: number) => {
+      const image = new Image();
+      image.decoding = "async";
+      image.fetchPriority = "high";
+      image.src = basePath + "/frame-" + String(index + 1).padStart(4, "0") + ".webp";
+      await image.decode();
+      if (!image.naturalWidth || !image.naturalHeight) {
+        throw new Error("Frame " + (index + 1) + " decoded without valid dimensions.");
       }
-    }, { rootMargin: "1400px 0px" });
-    observer.observe(host);
+
+      // Keep mobile memory bounded while retaining every decoded frame.
+      // The original source ZIP and its 46-frame order remain untouched.
+      const maxEdge = Math.min(1440, Math.max(960, Math.ceil(Math.max(window.innerWidth, window.innerHeight) * 1.25)));
+      const scale = Math.min(1, maxEdge / Math.max(image.naturalWidth, image.naturalHeight));
+      if (scale < 1 && typeof createImageBitmap === "function") {
+        const bitmap = await createImageBitmap(image, {
+          resizeWidth: Math.max(1, Math.round(image.naturalWidth * scale)),
+          resizeHeight: Math.max(1, Math.round(image.naturalHeight * scale)),
+          resizeQuality: "high"
+        });
+        image.src = "";
+        frames[index] = bitmap;
+      } else {
+        frames[index] = image;
+      }
+    };
+
+    const preloadAllFrames = async () => {
+      let nextIndex = 0;
+      const workerCount = Math.min(4, frameCount);
+      const workers = Array.from({ length: workerCount }, async () => {
+        while (!disposed) {
+          const index = nextIndex++;
+          if (index >= frameCount) return;
+          try {
+            await loadFrame(index);
+          } catch (error) {
+            preloadFailed = true;
+            console.error("[TEM bakery sequence] Failed to preload frame " + (index + 1), error);
+          }
+        }
+      });
+      await Promise.all(workers);
+      if (disposed) return;
+      if (preloadFailed || frames.some(frame => !frame)) {
+        host.dataset.sequenceError = "true";
+        console.error("[TEM bakery sequence] Playback withheld: not all " + frameCount + " frames decoded successfully.");
+        return;
+      }
+      allFramesReady = true;
+      host.dataset.sequenceReady = "true";
+      if (active) {
+        host.classList.add("is-active");
+        draw();
+      }
+    };
+
+    // Start decoding early, but keep the canvas hidden until the section
+    // actually enters the viewport. No 1400px early-activation window.
+    host.classList.remove("is-active");
+    void preloadAllFrames();
 
     const resizeObserver = new ResizeObserver(resize);
     resizeObserver.observe(host);
@@ -277,6 +268,7 @@ function ScrollSequence({ basePath, frameCount = 46, label, scrub = 0.08 }: Scro
     gsap.registerPlugin(ScrollTrigger);
     const progress = { frame: 0 };
     const trigger = host.closest<HTMLElement>(".bakery-transition, #pub-transition") ?? host;
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const tween = gsap.to(progress, {
       frame: frameCount - 1,
       ease: "none",
@@ -286,32 +278,35 @@ function ScrollSequence({ basePath, frameCount = 46, label, scrub = 0.08 }: Scro
         end: "bottom bottom",
         scrub,
         invalidateOnRefresh: true,
-        fastScrollEnd: false
+        fastScrollEnd: false,
+        onEnter: () => {
+          activate();
+          if (reducedMotion) updateFrame(frameCount - 1);
+        },
+        onEnterBack: () => {
+          activate();
+          if (reducedMotion) updateFrame(frameCount - 1);
+        },
+        onLeaveBack: () => {
+          deactivateBeforeStart();
+          updateFrame(0);
+        }
       },
       onUpdate: () => updateFrame(progress.frame)
     });
 
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      activate();
-      updateFrame(frameCount - 1);
-    }
-
     return () => {
       disposed = true;
-      observer.disconnect();
+      active = false;
       resizeObserver.disconnect();
       tween.scrollTrigger?.kill();
       tween.kill();
       cancelAnimationFrame(raf);
-      queue = [];
-      for (const image of pending.values()) {
-        image.onload = null;
-        image.onerror = null;
-        image.src = "";
+      for (const frame of frames) {
+        if (frame instanceof ImageBitmap) frame.close();
+        else if (frame instanceof HTMLImageElement) frame.src = "";
       }
-      for (const image of cache.values()) image.src = "";
-      pending.clear();
-      cache.clear();
+      frames.fill(null);
     };
   }, [basePath, frameCount, scrub]);
 
