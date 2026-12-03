@@ -120,95 +120,156 @@ function BrandSocialIcon({platform}:{platform:"whatsapp"|"facebook"|"tiktok"}) {
 
 
 type ScrollSequenceProps = { basePath: string; frameCount?: number; label: string; scrub?: number };
-function ScrollSequence({ basePath, frameCount = 46, label, scrub = 0.35 }: ScrollSequenceProps) {
+function ScrollSequence({ basePath, frameCount = 46, label, scrub = 0.08 }: ScrollSequenceProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const hostRef = useRef<HTMLDivElement | null>(null);
+
   useEffect(() => {
     const canvas = canvasRef.current, host = hostRef.current;
     if (!canvas || !host) return;
     const ctx = canvas.getContext("2d", { alpha: false, desynchronized: true });
     if (!ctx) return;
 
-    const images: HTMLImageElement[] = Array.from({ length: frameCount }, () => new Image());
-    const ready = new Set<number>();
-    let requestedFrame = 0, active = false, disposed = false, raf = 0;
+    // Keep a small decoded-frame window in memory. This avoids decoding dozens
+    // of full-resolution images simultaneously on lower-memory mobile devices.
+    const cache = new Map<number, HTMLImageElement>();
+    const pending = new Map<number, HTMLImageElement>();
+    let queue: number[] = [];
+    let loading = 0;
+    let requestedFrame = 0;
+    let targetFrame = 0;
+    let lastQueuedTarget = -1;
+    let active = false;
+    let disposed = false;
+    let raf = 0;
+    const MAX_CACHED_FRAMES = 18;
+    const MAX_CONCURRENT_LOADS = 4;
 
-    const drawCover = (image: HTMLImageElement, alpha = 1) => {
-      if (!image.naturalWidth || !image.naturalHeight) return;
-      const scale = Math.max(canvas.width / image.naturalWidth, canvas.height / image.naturalHeight);
-      const width = image.naturalWidth * scale, height = image.naturalHeight * scale;
-      ctx.globalAlpha = alpha;
+    const drawCover = (image: HTMLImageElement) => {
+      const imageWidth = image.naturalWidth, imageHeight = image.naturalHeight;
+      if (!imageWidth || !imageHeight) return;
+      const scale = Math.max(canvas.width / imageWidth, canvas.height / imageHeight);
+      const width = imageWidth * scale, height = imageHeight * scale;
+      ctx.globalAlpha = 1;
       ctx.drawImage(image, (canvas.width - width) / 2, (canvas.height - height) / 2, width, height);
     };
 
-    const draw = (value: number) => {
-      requestedFrame = Math.max(0, Math.min(frameCount - 1, value));
+    const evictDistantFrames = () => {
+      if (cache.size <= MAX_CACHED_FRAMES) return;
+      const farthestFirst = [...cache.keys()].sort((a, b) =>
+        Math.abs(b - targetFrame) - Math.abs(a - targetFrame)
+      );
+      while (cache.size > MAX_CACHED_FRAMES && farthestFirst.length) {
+        const index = farthestFirst.shift()!;
+        const image = cache.get(index);
+        if (image) {
+          cache.delete(index);
+          image.src = "";
+        }
+      }
+    };
+
+    const draw = () => {
       if (!active || disposed) return;
       cancelAnimationFrame(raf);
       raf = requestAnimationFrame(() => {
         if (disposed) return;
-        const lower = Math.floor(requestedFrame);
-        const upper = Math.min(frameCount - 1, lower + 1);
-        const blend = requestedFrame - lower;
-        const hasLower = ready.has(lower), hasUpper = ready.has(upper);
-
-        ctx.globalAlpha = 1;
-        ctx.fillStyle = "#171411";
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-        if (lower === upper && hasLower) {
-          drawCover(images[lower]);
-          return;
+        // Draw a real decoded frame, never a cross-fade of two different moments.
+        // Cross-fading was creating visible double edges/ghosting in the hand motion.
+        let image = cache.get(targetFrame);
+        if (!image) {
+          let nearestDistance = Number.POSITIVE_INFINITY;
+          for (const [index, candidate] of cache) {
+            const distance = Math.abs(index - targetFrame);
+            if (distance < nearestDistance) {
+              nearestDistance = distance;
+              image = candidate;
+            }
+          }
         }
-        if (hasLower && hasUpper) {
-          drawCover(images[lower]);
-          if (blend > 0) drawCover(images[upper], blend);
-          return;
-        }
-        if (hasLower) {
-          drawCover(images[lower]);
-          return;
-        }
-        if (hasUpper) {
-          drawCover(images[upper]);
-          return;
-        }
-
-        // Keep the nearest decoded frame visible while the exact requested frame loads.
-        for (let distance = 1; distance < frameCount; distance++) {
-          const before = lower - distance, after = upper + distance;
-          if (before >= 0 && ready.has(before)) { drawCover(images[before]); return; }
-          if (after < frameCount && ready.has(after)) { drawCover(images[after]); return; }
-        }
+        if (image) drawCover(image);
       });
+    };
+
+    const pumpQueue = () => {
+      while (!disposed && loading < MAX_CONCURRENT_LOADS && queue.length) {
+        const index = queue.shift()!;
+        if (cache.has(index) || pending.has(index)) continue;
+        const image = new Image();
+        image.decoding = "async";
+        image.fetchPriority = Math.abs(index - targetFrame) <= 3 ? "high" : "auto";
+        pending.set(index, image);
+        loading++;
+        image.onload = () => {
+          void image.decode().catch(() => undefined).then(() => {
+            pending.delete(index);
+            loading--;
+            if (!disposed && image.naturalWidth > 0) {
+              cache.set(index, image);
+              evictDistantFrames();
+              draw();
+            }
+            pumpQueue();
+          });
+        };
+        image.onerror = () => {
+          pending.delete(index);
+          loading--;
+          pumpQueue();
+        };
+        image.src = basePath + "/frame-" + String(index + 1).padStart(4, "0") + ".webp";
+      }
+    };
+
+    const queueFrameWindow = () => {
+      if (lastQueuedTarget === targetFrame) return;
+      lastQueuedTarget = targetFrame;
+      const priority: number[] = [];
+      // Load the target and frames ahead of the scroll direction first, then
+      // a shorter reverse window so scrolling back remains responsive.
+      for (let offset = 0; offset <= 12; offset++) {
+        if (targetFrame + offset < frameCount) priority.push(targetFrame + offset);
+      }
+      for (let offset = 1; offset <= 5; offset++) {
+        if (targetFrame - offset >= 0) priority.push(targetFrame - offset);
+      }
+      queue = [...new Set(priority)].filter(index => !cache.has(index) && !pending.has(index));
+      pumpQueue();
+    };
+
+    const updateFrame = (value: number) => {
+      requestedFrame = Math.max(0, Math.min(frameCount - 1, value));
+      targetFrame = Math.round(requestedFrame);
+      queueFrameWindow();
+      draw();
     };
 
     const resize = () => {
-      const rect = host.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const rect = host.getBoundingClientRect();
+      // A 1.5x cap protects mobile GPU memory while keeping the full-bleed
+      // canvas crisp on typical phone displays.
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       canvas.width = Math.max(1, Math.round(rect.width * dpr));
       canvas.height = Math.max(1, Math.round(rect.height * dpr));
-      draw(requestedFrame);
+      ctx.fillStyle = "#171411";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      draw();
     };
 
-    const load = () => {
+    const activate = () => {
       if (active || disposed) return;
       active = true;
-      images.forEach((image, index) => {
-        image.decoding = "async";
-        image.fetchPriority = index < 8 ? "high" : "auto";
-        image.onload = () => {
-          ready.add(index);
-          if (Math.abs(index - requestedFrame) <= 2 || ready.size === 1) draw(requestedFrame);
-        };
-        image.onerror = () => { /* A failed frame must not interrupt the remaining sequence. */ };
-        image.src = basePath + "/frame-" + String(index + 1).padStart(4, "0") + ".webp";
-      });
+      queueFrameWindow();
     };
 
     const observer = new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting) { load(); observer.disconnect(); }
-    }, { rootMargin: "1200px 0px" });
+      if (entry.isIntersecting) {
+        activate();
+        observer.disconnect();
+      }
+    }, { rootMargin: "1400px 0px" });
     observer.observe(host);
+
     const resizeObserver = new ResizeObserver(resize);
     resizeObserver.observe(host);
     resize();
@@ -227,12 +288,12 @@ function ScrollSequence({ basePath, frameCount = 46, label, scrub = 0.35 }: Scro
         invalidateOnRefresh: true,
         fastScrollEnd: false
       },
-      onUpdate: () => draw(progress.frame)
+      onUpdate: () => updateFrame(progress.frame)
     });
 
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      load();
-      draw(frameCount - 1);
+      activate();
+      updateFrame(frameCount - 1);
     }
 
     return () => {
@@ -242,13 +303,20 @@ function ScrollSequence({ basePath, frameCount = 46, label, scrub = 0.35 }: Scro
       tween.scrollTrigger?.kill();
       tween.kill();
       cancelAnimationFrame(raf);
-      images.forEach(image => { image.onload = null; image.onerror = null; image.src = ""; });
+      queue = [];
+      for (const image of pending.values()) {
+        image.onload = null;
+        image.onerror = null;
+        image.src = "";
+      }
+      for (const image of cache.values()) image.src = "";
+      pending.clear();
+      cache.clear();
     };
   }, [basePath, frameCount, scrub]);
 
   return <div ref={hostRef} className="tem-scroll-sequence" role="img" aria-label={label}><canvas ref={canvasRef}/></div>;
 }
-
 function PublicSite() {
   const [products, setProducts] = useState<Product[]>(initialPublicSiteCache?.products ?? (hasSupabaseConfig ? [] : demoProducts));
   const [cart, setCart] = useState<CartLine[]>(() => {
@@ -706,7 +774,7 @@ function PublicSite() {
             <p>{copy("bakery.transition_description","The grill gives way to the warmth of the bakery. A little flour in the air, and something fresh is on its way.")}</p>
           </div>
           <div className="flour-clap-scene" aria-hidden="true">
-            <ScrollSequence basePath="/assets/scroll-sequences/bakery" label="Baker clapping flour from their hands" scrub={0.12} />
+            <ScrollSequence basePath="/assets/scroll-sequences/bakery" label="Baker clapping flour from their hands" scrub={0.08} />
           </div>
           <div className="bakery-transition-footer"><span>TEM PUB &amp; GRILL</span><span>THE BAKERY — FRESHLY MADE</span><span>KEEP SCROLLING ↓</span></div>
         </div>
