@@ -170,10 +170,38 @@ function BrandSocialIcon({platform}:{platform:"whatsapp"|"facebook"|"tiktok"}) {
 }
 
 
-type ScrollSequenceProps = { basePath: string; frameCount?: number; label: string; scrub?: number };
+type ScrollSequenceProps = {
+  basePath: string;
+  frameCount?: number;
+  label: string;
+  scrub?: number;
+  /** Fraction of the trigger's scroll distance over which the frames play (1 = all of it). */
+  endFraction?: number;
+  /**
+   * Progressive playback: start as soon as the first frames arrive and always draw the
+   * nearest decoded frame, instead of waiting for the whole sequence. Used where the
+   * sequence must keep working on slow or unreliable connections.
+   */
+  progressive?: boolean;
+};
 type DecodedSequenceFrame = ImageBitmap | HTMLImageElement;
+type SequenceFrameDetail = { frame: number; target: number; last: number };
 
-function ScrollSequence({ basePath, frameCount = 46, label, scrub = 0.35 }: ScrollSequenceProps) {
+/** Load order: first, last, then repeated bisection, so coarse coverage of the whole
+ *  sequence exists early and gets refined as more frames arrive. */
+function sequenceLoadOrder(frameCount: number): number[] {
+  const order: number[] = [];
+  const seen = new Set<number>();
+  const push = (index: number) => { if (index >= 0 && index < frameCount && !seen.has(index)) { seen.add(index); order.push(index); } };
+  push(0); push(frameCount - 1);
+  for (let divisions = 2; divisions <= frameCount * 2 && order.length < frameCount; divisions *= 2) {
+    for (let k = 1; k < divisions; k += 2) push(Math.round(k * (frameCount - 1) / divisions));
+  }
+  for (let index = 0; index < frameCount; index++) push(index);
+  return order;
+}
+
+function ScrollSequence({ basePath, frameCount = 46, label, scrub = 0.35, endFraction = 1, progressive = false }: ScrollSequenceProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const hostRef = useRef<HTMLDivElement | null>(null);
 
@@ -183,15 +211,15 @@ function ScrollSequence({ basePath, frameCount = 46, label, scrub = 0.35 }: Scro
     const ctx = canvas.getContext("2d", { alpha: false, desynchronized: true });
     if (!ctx) return;
 
-    // Keep the complete decoded sequence available. The previous rolling
-    // 18-frame cache forced reloads and substituted neighbouring frames.
+    // Keep the complete decoded sequence available once loaded.
     const frames: Array<DecodedSequenceFrame | null> = Array(frameCount).fill(null);
     let targetFrame = 0;
+    let drawnFrame = -1;
     let active = false;
     let allFramesReady = false;
     let disposed = false;
     let raf = 0;
-    let preloadFailed = false;
+    const lastIndex = frameCount - 1;
 
     const frameSize = (image: DecodedSequenceFrame) => {
       if (image instanceof HTMLImageElement) {
@@ -202,27 +230,45 @@ function ScrollSequence({ basePath, frameCount = 46, label, scrub = 0.35 }: Scro
 
     const drawCover = (image: DecodedSequenceFrame) => {
       const { width: imageWidth, height: imageHeight } = frameSize(image);
-      if (!imageWidth || !imageHeight) return;
+      if (!imageWidth || !imageHeight) return false;
       const scale = Math.max(canvas.width / imageWidth, canvas.height / imageHeight);
       const width = imageWidth * scale, height = imageHeight * scale;
       ctx.globalAlpha = 1;
       ctx.drawImage(image, (canvas.width - width) / 2, (canvas.height - height) / 2, width, height);
+      return true;
     };
 
-    // Selection is driven only by scroll progress; rendering is coalesced to
-    // the next paint. If a frame is unavailable, never substitute another one.
-    const draw = () => {
-      if (!active || !allFramesReady || disposed || raf) return;
+    const canPlay = () => allFramesReady || (progressive && frames.some(Boolean));
+
+    // In strict mode only the exact frame is drawn. In progressive mode the nearest
+    // decoded frame stands in until the exact one arrives (it is redrawn on arrival).
+    const pickFrame = (index: number) => {
+      if (frames[index] || !progressive) return frames[index] ? index : -1;
+      for (let offset = 1; offset < frameCount; offset++) {
+        if (frames[index - offset]) return index - offset;
+        if (frames[index + offset]) return index + offset;
+      }
+      return -1;
+    };
+
+    const draw = (force = false) => {
+      if (!active || !canPlay() || disposed || raf) return;
       raf = requestAnimationFrame(() => {
         raf = 0;
-        if (!active || !allFramesReady || disposed) return;
-        const image = frames[targetFrame];
-        if (image) drawCover(image);
+        if (!active || !canPlay() || disposed) return;
+        const index = pickFrame(targetFrame);
+        if (index < 0) return;
+        if (index === drawnFrame && !force) return;
+        const image = frames[index];
+        if (!image || !drawCover(image)) return;
+        drawnFrame = index;
+        host.dataset.sequenceFrame = String(index);
+        host.dispatchEvent(new CustomEvent<SequenceFrameDetail>("tem-sequence-frame", { detail: { frame: index, target: targetFrame, last: lastIndex } }));
       });
     };
 
     const updateFrame = (value: number) => {
-      targetFrame = Math.max(0, Math.min(frameCount - 1, Math.round(value)));
+      targetFrame = Math.max(0, Math.min(lastIndex, Math.round(value)));
       draw();
     };
 
@@ -233,16 +279,20 @@ function ScrollSequence({ basePath, frameCount = 46, label, scrub = 0.35 }: Scro
       canvas.height = Math.max(1, Math.round(rect.height * dpr));
       ctx.fillStyle = "#171411";
       ctx.fillRect(0, 0, canvas.width, canvas.height);
-      draw();
+      draw(true);
+    };
+
+    const reveal = () => {
+      if (active && canPlay()) {
+        host.classList.add("is-active");
+        draw(true);
+      }
     };
 
     const activate = () => {
       if (disposed) return;
       active = true;
-      if (allFramesReady) {
-        host.classList.add("is-active");
-        draw();
-      }
+      reveal();
     };
 
     const deactivateBeforeStart = () => {
@@ -250,12 +300,17 @@ function ScrollSequence({ basePath, frameCount = 46, label, scrub = 0.35 }: Scro
       host.classList.remove("is-active");
     };
 
-    const loadFrame = async (index: number) => {
+    const wait = (ms: number) => new Promise<void>(resolve => window.setTimeout(resolve, ms));
+    const waitUntilOnline = () => navigator.onLine === false
+      ? new Promise<void>(resolve => window.addEventListener("online", () => resolve(), { once: true }))
+      : Promise.resolve();
+
+    const decodeFrame = async (index: number) => {
       const image = new Image();
       image.decoding = "async";
       // Frames are needed only after the visitor scrolls past the hero; do not
-      // let 92 frame requests compete with the hero/LCP resources.
-      image.fetchPriority = "low";
+      // let frame requests compete with the hero/LCP resources.
+      image.fetchPriority = index === 0 || index === lastIndex ? "auto" : "low";
       image.src = basePath + "/frame-" + String(index + 1).padStart(4, "0") + ".webp";
       await image.decode();
       if (!image.naturalWidth || !image.naturalHeight) {
@@ -263,7 +318,6 @@ function ScrollSequence({ basePath, frameCount = 46, label, scrub = 0.35 }: Scro
       }
 
       // Keep mobile memory bounded while retaining every decoded frame.
-      // The original source ZIP and its 46-frame order remain untouched.
       const maxEdge = Math.min(1440, Math.max(960, Math.ceil(Math.max(window.innerWidth, window.innerHeight) * 1.25)));
       const scale = Math.min(1, maxEdge / Math.max(image.naturalWidth, image.naturalHeight));
       if (scale < 1 && typeof createImageBitmap === "function") {
@@ -273,44 +327,65 @@ function ScrollSequence({ basePath, frameCount = 46, label, scrub = 0.35 }: Scro
           resizeQuality: "high"
         });
         image.src = "";
-        frames[index] = bitmap;
-      } else {
-        frames[index] = image;
+        return bitmap;
       }
+      return image;
+    };
+
+    // Weak or flaky connections: retry each frame with exponential backoff, and
+    // pause while the browser reports it is offline.
+    const loadFrame = async (index: number) => {
+      const attempts = 5;
+      for (let attempt = 0; attempt < attempts && !disposed; attempt++) {
+        try {
+          await waitUntilOnline();
+          const frame = await decodeFrame(index);
+          if (disposed) { if (frame instanceof ImageBitmap) frame.close(); return false; }
+          frames[index] = frame;
+          if (index === lastIndex) host.dataset.lastFrameReady = "true";
+          return true;
+        } catch (error) {
+          if (attempt === attempts - 1) console.error("[TEM sequence] Frame " + (index + 1) + " failed after " + attempts + " attempts", error);
+          else await wait(600 * 2 ** attempt);
+        }
+      }
+      return false;
     };
 
     const preloadAllFrames = async () => {
-      let nextIndex = 0;
-      const workerCount = Math.min(4, frameCount);
+      const order = sequenceLoadOrder(frameCount);
+      let next = 0;
+      // Fewer parallel requests on constrained connections so each frame finishes sooner.
+      const connection = (navigator as Navigator & { connection?: { effectiveType?: string; saveData?: boolean } }).connection;
+      const constrained = Boolean(connection?.saveData) || /(^|-)2g|3g/.test(connection?.effectiveType ?? "");
+      const workerCount = Math.min(constrained ? 2 : 4, frameCount);
       const workers = Array.from({ length: workerCount }, async () => {
         while (!disposed) {
-          const index = nextIndex++;
-          if (index >= frameCount) return;
-          try {
-            await loadFrame(index);
-          } catch (error) {
-            preloadFailed = true;
-            console.error("[TEM bakery sequence] Failed to preload frame " + (index + 1), error);
+          const position = next++;
+          if (position >= order.length) return;
+          const index = order[position];
+          const loaded = await loadFrame(index);
+          if (loaded && progressive) {
+            reveal();
+            // Redraw when the frame that is wanted (or a closer stand-in) arrives.
+            if (index === targetFrame || Math.abs(index - targetFrame) < Math.abs(drawnFrame - targetFrame)) draw(true);
           }
         }
       });
       await Promise.all(workers);
       if (disposed) return;
-      if (preloadFailed || frames.some(frame => !frame)) {
+      if (frames.some(frame => !frame)) {
         host.dataset.sequenceError = "true";
-        console.error("[TEM bakery sequence] Playback withheld: not all " + frameCount + " frames decoded successfully.");
-        return;
+        host.dispatchEvent(new CustomEvent("tem-sequence-error"));
+        console.error("[TEM sequence] Not all " + frameCount + " frames decoded" + (progressive ? "; playing with the frames available." : "; playback withheld."));
+        if (!progressive) return;
+      } else {
+        allFramesReady = true;
+        host.dataset.sequenceReady = "true";
       }
-      allFramesReady = true;
-      host.dataset.sequenceReady = "true";
-      if (active) {
-        host.classList.add("is-active");
-        draw();
-      }
+      reveal();
     };
 
-    // Start decoding early, but keep the canvas hidden until the section
-    // actually enters the viewport. No 1400px early-activation window.
     host.classList.remove("is-active");
     const cancelDeferredPreload = afterPageLoad(() => { if (!disposed) void preloadAllFrames(); });
 
@@ -322,23 +397,24 @@ function ScrollSequence({ basePath, frameCount = 46, label, scrub = 0.35 }: Scro
     const progress = { frame: 0 };
     const trigger = host.closest<HTMLElement>(".bakery-transition, #pub-transition") ?? host;
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const fraction = Math.min(1, Math.max(.1, endFraction));
     const tween = gsap.to(progress, {
-      frame: frameCount - 1,
+      frame: lastIndex,
       ease: "none",
       scrollTrigger: {
         trigger,
         start: "top top",
-        end: "bottom bottom",
+        end: fraction >= 1 ? "bottom bottom" : () => "+=" + Math.max(1, (trigger.offsetHeight - window.innerHeight) * fraction),
         scrub,
         invalidateOnRefresh: true,
         fastScrollEnd: false,
         onEnter: () => {
           activate();
-          if (reducedMotion) updateFrame(frameCount - 1);
+          if (reducedMotion) updateFrame(lastIndex);
         },
         onEnterBack: () => {
           activate();
-          if (reducedMotion) updateFrame(frameCount - 1);
+          if (reducedMotion) updateFrame(lastIndex);
         },
         onLeaveBack: () => {
           deactivateBeforeStart();
@@ -362,7 +438,7 @@ function ScrollSequence({ basePath, frameCount = 46, label, scrub = 0.35 }: Scro
       }
       frames.fill(null);
     };
-  }, [basePath, frameCount, scrub]);
+  }, [basePath, frameCount, scrub, endFraction, progressive]);
 
   return <div ref={hostRef} className="tem-scroll-sequence" role="img" aria-label={label}><canvas ref={canvasRef}/></div>;
 }
@@ -478,13 +554,16 @@ function PublicSite() {
   useEffect(() => {
     const signature = document.querySelector<HTMLElement>(".tem-brand-signature");
     if (!signature) return;
+    // Start the redraw only once the lettering itself is properly on screen, so the
+    // animation is seen from the beginning rather than finishing off-screen.
+    const art = signature.querySelector<SVGElement>(".tem-signature-art") ?? signature;
     const observer = new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting) {
+      if (entry.isIntersecting && entry.intersectionRatio >= 0.6) {
         signature.classList.add("is-visible");
         observer.disconnect();
       }
-    }, { threshold: 0.28 });
-    observer.observe(signature);
+    }, { threshold: [0, 0.6, 1] });
+    observer.observe(art);
     return () => observer.disconnect();
   }, []);
 
@@ -495,24 +574,27 @@ function PublicSite() {
     const mediaElement = mediaLayer?.querySelector<HTMLElement>("img,video");
     const copy = section.querySelector<HTMLElement>(".find-tem-premium-copy");
     const map = section.querySelector<HTMLElement>(".find-tem-map-panel");
+    const directions = section.querySelector<HTMLElement>(".find-tem-directions-wrap");
     if (!copy) return;
     gsap.registerPlugin(ScrollTrigger);
     const context = gsap.context(() => {
       const motion = gsap.matchMedia();
       motion.add("(prefers-reduced-motion: no-preference)", () => {
-        const copyItems = copy.querySelectorAll<HTMLElement>(".pub-kicker,.find-tem-eyebrow,h2,p,.find-tem-premium-details,.find-tem-directions-wrap");
+        const copyItems = copy.querySelectorAll<HTMLElement>("h2,p,.find-tem-premium-details");
         gsap.set(copyItems, { autoAlpha: 0, y: 24 });
         if (mediaElement) gsap.set(mediaElement, { scale: 1.1 });
         if (map) gsap.set(map, { autoAlpha: 0, y: 28 });
+        if (directions) gsap.set(directions, { autoAlpha: 0, y: 20 });
         const reveal = gsap.timeline({
           scrollTrigger: { trigger: section, start: "top 76%", once: true }
         });
         if (mediaElement) reveal.to(mediaElement, { scale: 1, duration: 2.2, ease: "power2.out" }, 0);
         reveal.to(copyItems, { autoAlpha: 1, y: 0, duration: .72, stagger: .1, ease: "power3.out" }, .12);
         if (map) reveal.to(map, { autoAlpha: 1, y: 0, duration: .85, ease: "power3.out" }, .48);
+        if (directions) reveal.to(directions, { autoAlpha: 1, y: 0, duration: .6, ease: "power3.out" }, .8);
       });
       motion.add("(prefers-reduced-motion: reduce)", () => {
-        gsap.set([copy, map, mediaElement].filter(Boolean), { clearProps: "all" });
+        gsap.set([copy, map, directions, mediaElement].filter(Boolean), { clearProps: "all" });
       });
     }, section);
     return () => context.revert();
@@ -523,6 +605,7 @@ function PublicSite() {
     const hero = track?.querySelector<HTMLElement>(".hero");
     if (!track || !hero) return;
     gsap.registerPlugin(ScrollTrigger);
+    let heroMotion: gsap.MatchMedia | undefined;
     const context = gsap.context(() => {
       const opening = hero.querySelector<HTMLElement>("[data-hero-opening]");
       const cola = hero.querySelector<HTMLElement>(".hero-product-cola");
@@ -534,9 +617,9 @@ function PublicSite() {
       const lines = gsap.utils.toArray<HTMLElement>("[data-story-line]");
       if (!opening || !cola || !bread || !chipsFilm || !price || !bgCola || !bgBread || lines.length < 3) return;
 
-      gsap.set([cola, bread, chipsFilm, price, bgCola, bgBread, ...lines], { autoAlpha: 0 });
-      gsap.set(cola, { x: 80, y: 0, scale: .82, rotate: 8 });
-      gsap.set(bread, { x: 360, y: 0, scale: .78, rotate: 14 });
+      const products = hero.querySelector<HTMLElement>(".hero-products");
+      const copyBox = hero.querySelector<HTMLElement>(".hero-story-copy");
+      if (!products || !copyBox) return;
       // Do not seek a video before metadata is available; some mobile browsers throw
       // InvalidStateError here and can interrupt the entire app's startup effects.
       const resetHeroVideo = () => {
@@ -547,57 +630,134 @@ function PublicSite() {
       else chipsFilm.addEventListener("loadedmetadata", resetHeroVideo, { once: true });
       const refreshHeroOnMetadata = () => ScrollTrigger.refresh();
       chipsFilm.addEventListener("loadedmetadata", refreshHeroOnMetadata, { once: true });
-      gsap.set(lines, { y: 12 });
 
-      const story = gsap.timeline({
-        defaults: { ease: "power3.out" },
-        scrollTrigger: {
-          trigger: track, start: "top top", end: "bottom bottom",
-          scrub: .55, invalidateOnRefresh: true
+      // Wide landscape screens (desktop, and phones in "desktop site" landscape) get a
+      // side-by-side image row with the menu panel underneath. Portrait and mobile keep
+      // the original stacked composition untouched.
+      const wideLandscape = "(min-width: 801px) and (orientation: landscape)";
+      const layout = () => {
+        const stage = hero.clientHeight;
+        const minTop = Math.max(96, stage * .11);
+        const copyHeight = Math.max(...lines.map((line) => line.offsetHeight));
+        const storyTop = copyBox.offsetTop + copyHeight + Math.max(40, stage * .065);
+        const gap = Math.max(16, stage * .03);
+        // Clear the "01 / TEM · KEEP SCROLLING" bar along the bottom of the stage.
+        const bottomPad = Math.max(48, stage * .07);
+        const panelHeight = price.offsetHeight;
+        const imageWidth = (products.offsetWidth - 30) / 2;
+        const height = Math.max(120, Math.min(imageWidth * .72, stage - storyTop - bottomPad, stage - minTop - gap - panelHeight - bottomPad));
+        const group = height + gap + panelHeight;
+        const endTop = minTop + Math.max(0, (stage - minTop - bottomPad - group) / 2);
+        return { storyTop, endTop, height, panelTop: endTop + height + gap };
+      };
+
+      const motion = heroMotion = gsap.matchMedia();
+      motion.add({ wide: wideLandscape, narrow: `not all and ${wideLandscape}` }, (media) => {
+        const wide = Boolean(media.conditions?.wide);
+        gsap.set([cola, bread, chipsFilm, price, bgCola, bgBread, ...lines], { autoAlpha: 0 });
+        if (wide) {
+          gsap.set(cola, { x: 70, y: 0, scale: .94, rotate: 3 });
+          gsap.set(bread, { x: -70, y: 0, scale: .94, rotate: -3 });
+        } else {
+          gsap.set(cola, { x: 80, y: 0, scale: .82, rotate: 8 });
+          gsap.set(bread, { x: 360, y: 0, scale: .78, rotate: 14 });
         }
+        gsap.set(lines, { y: 12 });
+
+        const story = gsap.timeline({
+          defaults: { ease: "power3.out" },
+          scrollTrigger: {
+            trigger: track, start: "top top", end: "bottom bottom",
+            scrub: .55, invalidateOnRefresh: true
+          }
+        });
+        if (wide) {
+          // Images sit well below the story wording, then rise together and leave room
+          // for the horizontal menu panel directly beneath them.
+          story.fromTo(products, { top: () => layout().storyTop, height: () => layout().height }, { top: () => layout().storyTop, height: () => layout().height, duration: .01 }, 0)
+            .fromTo(price, { top: () => layout().panelTop }, { top: () => layout().panelTop, duration: .01 }, 0);
+        }
+        story.to(opening, { autoAlpha: 0, y: -24, duration: .35 }, .08)
+          .to(bgCola, { autoAlpha: 1, duration: .55 }, .28)
+          .to(cola, wide ? { autoAlpha: 1, x: 0, y: 0, scale: 1, rotate: -1.2, duration: .72 } : { autoAlpha: 1, x: 0, y: 0, scale: 1.12, rotate: -5, duration: .72 }, .30)
+          .to(lines[0], { autoAlpha: 1, y: 0, duration: .3 }, .34)
+          .to(lines[0], { autoAlpha: 0, y: -10, duration: .2 }, .88)
+          .to(bgBread, { autoAlpha: 1, duration: .5 }, .92)
+          .to(bread, wide ? { autoAlpha: 1, x: 0, y: 0, scale: 1, rotate: 1.2, duration: .78, ease: "back.out(1.2)" } : { autoAlpha: 1, x: 0, y: 0, scale: 1, rotate: 2, duration: .78, ease: "back.out(1.2)" }, 1.02)
+          .to(lines[1], { autoAlpha: 1, y: 0, duration: .3 }, .96)
+          .to(lines[1], { autoAlpha: 0, y: -10, duration: .2 }, 1.5)
+          .to(chipsFilm, { autoAlpha: 1, duration: .65 }, 1.54)
+          .to(chipsFilm, { currentTime: 7.8, duration: .72, ease: "none" }, 1.54)
+          .to(lines[2], { autoAlpha: 1, y: 0, duration: .3 }, 1.56)
+          .to(lines[2], { autoAlpha: 0, y: -8, duration: .2 }, 2.12)
+          // Wait for the final wording to finish fading before moving the artwork.
+          .to(products, wide ? {
+            top: () => layout().endTop,
+            duration: .72,
+            ease: "power2.inOut"
+          } : {
+            top: () => window.innerWidth <= 800 ? "24%" : "38%",
+            duration: .72,
+            ease: "power2.inOut"
+          }, 2.32)
+          // Only reveal the panel after the upward movement has finished.
+          .to(price, { autoAlpha: 1, y: 0, duration: .55 }, 3.04);
       });
-      story.to(opening, { autoAlpha: 0, y: -24, duration: .35 }, .08)
-        .to(bgCola, { autoAlpha: 1, duration: .55 }, .28)
-        .to(cola, { autoAlpha: 1, x: 0, y: 0, scale: 1.12, rotate: -5, duration: .72 }, .30)
-        .to(lines[0], { autoAlpha: 1, y: 0, duration: .3 }, .34)
-        .to(lines[0], { autoAlpha: 0, y: -10, duration: .2 }, .88)
-        .to(bgBread, { autoAlpha: 1, duration: .5 }, .92)
-        .to(bread, { autoAlpha: 1, x: 0, y: 0, scale: 1, rotate: 2, duration: .78, ease: "back.out(1.2)" }, 1.02)
-        .to(lines[1], { autoAlpha: 1, y: 0, duration: .3 }, .96)
-        .to(lines[1], { autoAlpha: 0, y: -10, duration: .2 }, 1.5)
-        .to(chipsFilm, { autoAlpha: 1, duration: .65 }, 1.54)
-        .to(chipsFilm, { currentTime: 7.8, duration: .72, ease: "none" }, 1.54)
-        .to(lines[2], { autoAlpha: 1, y: 0, duration: .3 }, 1.56)
-        .to(lines[2], { autoAlpha: 0, y: -8, duration: .2 }, 2.12)
-        // Wait for the final wording to finish fading before moving the artwork.
-        // The 57% CSS position remains the starting/resting position on mobile.
-        // Move the full-size composition upward, preserving its scale and centering.
-        .to(hero.querySelector<HTMLElement>(".hero-products"), {
-          top: () => window.innerWidth <= 800 ? "24%" : "38%",
-          duration: .72,
-          ease: "power2.inOut"
-        }, 2.32)
-        // Only reveal the panel after the upward movement has finished.
-        .to(price, { autoAlpha: 1, y: 0, duration: .55 }, 3.04);
     }, hero);
-    return () => context.revert();
+    return () => { heroMotion?.revert(); context.revert(); };
   }, []);
 
   useEffect(() => {
     const section = document.querySelector<HTMLElement>("#pub-transition");
     const reveal = section?.querySelector<HTMLElement>(".pub-transition-reveal");
     const features = section?.querySelector<HTMLElement>(".pub-transition-features");
-    if (!section || !reveal || !features) return;
+    const sequence = section?.querySelector<HTMLElement>(".tem-scroll-sequence");
+    const caption = section?.querySelector<HTMLElement>(".pub-toast-caption");
+    if (!section || !reveal || !features || !sequence) return;
     gsap.registerPlugin(ScrollTrigger);
     const context = gsap.context(() => {
       const motion = gsap.matchMedia();
       motion.add("(prefers-reduced-motion: no-preference)", () => {
-        gsap.set([reveal, features], { autoAlpha: 0, y: 42 });
-        const story = gsap.timeline({ scrollTrigger: { trigger: section, start: "top top", end: "bottom bottom", scrub: 0.45, invalidateOnRefresh: true } });
-        story.to(reveal, { autoAlpha: 1, y: 0, duration: 0.42, ease: "power3.out" }, 0.55)
-          .to(features, { autoAlpha: 1, y: 0, duration: 0.48, ease: "power3.out" }, 0.82);
+        const cards = gsap.utils.toArray<HTMLElement>(".pub-feature", features);
+        gsap.set(features, { autoAlpha: 1, y: 0 });
+        gsap.set(reveal, { autoAlpha: 0, y: 30 });
+        gsap.set(cards, { autoAlpha: 0, y: 46 });
+        section.classList.remove("is-sequence-complete");
+        const show = gsap.timeline({ paused: true });
+        if (caption) show.to(caption, { autoAlpha: 0, duration: .3, ease: "power1.out" }, 0);
+        show.to(reveal, { autoAlpha: 1, y: 0, duration: .6, ease: "power3.out" }, .1)
+          .to(cards, { autoAlpha: 1, y: 0, duration: .7, stagger: .14, ease: "power3.out" }, .3);
+        let shown = false;
+        const setShown = (value: boolean) => {
+          if (value === shown) return;
+          shown = value;
+          section.classList.toggle("is-sequence-complete", value);
+          if (value) show.timeScale(1).play();
+          else show.timeScale(1.8).reverse();
+        };
+        // Strict gate: the heading and the three cards appear only once the true final
+        // frame of the cheers sequence has been drawn, and leave again if the visitor
+        // scrolls back into the sequence.
+        const onFrame = (event: Event) => {
+          const { frame, last } = (event as CustomEvent<SequenceFrameDetail>).detail;
+          setShown(frame === last);
+        };
+        sequence.addEventListener("tem-sequence-frame", onFrame);
+        // Fallback only when the final frame can never be shown (it failed to load even
+        // after retries): reveal at the point where the sequence would have finished.
+        const fallback = ScrollTrigger.create({
+          trigger: section, start: "top top", end: "bottom bottom",
+          onUpdate: (self) => {
+            if (sequence.dataset.sequenceError === "true" && sequence.dataset.lastFrameReady !== "true") setShown(self.progress >= .62);
+          }
+        });
+        return () => {
+          sequence.removeEventListener("tem-sequence-frame", onFrame);
+          fallback.kill();
+          show.kill();
+        };
       });
-      motion.add("(prefers-reduced-motion: reduce)", () => gsap.set([reveal, features], { clearProps: "all" }));
+      motion.add("(prefers-reduced-motion: reduce)", () => gsap.set([reveal, features, caption].filter(Boolean), { clearProps: "all" }));
     }, section);
     return () => context.revert();
   }, []);
@@ -943,11 +1103,10 @@ function PublicSite() {
         <div className="pub-transition-stage" style={siteContent["pub.intro_heading"]?.media_url?{backgroundImage:"url("+siteContent["pub.intro_heading"].media_url+")"}:undefined}>
           <div className="pub-drop-camera">
             <div className="pub-toast-scene" aria-hidden="true">
-              <ScrollSequence basePath="/assets/scroll-sequences/cheers" label="Friends raising and clinking their glasses" />
+              <ScrollSequence basePath="/assets/scroll-sequences/cheers" label="Friends raising and clinking their glasses" scrub={0.6} endFraction={0.62} progressive />
               <p className="pub-toast-caption">GOOD FRIENDS. GOOD TIMES.</p>
             </div>
             <div className="pub-transition-reveal">
-              <span>04 / THE SOCIAL SIDE OF TEM</span>
               <h2>{copy("pub.intro_heading","Make room for good times.")}</h2>
               <p>{copy("pub.intro_description","Bring your people. Find your corner. Stay for another story.")}</p>
             </div>
@@ -956,10 +1115,9 @@ function PublicSite() {
           <article className="pub-feature pub-feature-pool">
             <img src={media("pub.pool_image","https://images.pexels.com/photos/7403848/pexels-photo-7403848.jpeg?auto=compress&cs=tinysrgb&w=1600")} alt={siteContent["pub.pool_image"]?.media_alt||"Friends playing billiards around a pool table with cues and balls"} loading="lazy"/>
             <div>
-              <h3>{copy("pub.pool_title","Your people. Your kind of place.")}</h3>
               <span>THE GAME IS ON</span>
-              <h4>Rack 'em up.</h4>
-              <p>{copy("pub.pool_description","Good company and a little friendly competition.")}</p>
+              <h3>{copy("pub.pool_title","Your people. Your kind of place.")}</h3>
+              <p>Rack 'em up. {copy("pub.pool_description","Good company and a little friendly competition.")}</p>
             </div>
           </article>
           <article className="pub-feature pub-feature-social">
@@ -984,7 +1142,6 @@ function PublicSite() {
             </div>
           </article>
         </div>
-          <div className="pub-transition-footer"><span>TEM PUB &amp; GRILL</span><span>THE PUB — GOOD COMPANY</span><span>COME ON IN ↓</span></div>
         </div>
       </section>
 
@@ -993,8 +1150,6 @@ function PublicSite() {
       <section className={"find-tem-section find-tem-premium"+(siteContent["location.background_media"]?.media_url?" tem-has-background":"")} style={{display:sectionVisible("find-tem")?"":"none"}} id="find-tem">
         <SectionBackgroundMedia url={siteContent["location.background_media"]?.media_url} alt={siteContent["location.background_media"]?.media_alt}/>
         <div className="find-tem-copy find-tem-premium-copy">
-          <span className="pub-kicker">06 / FIND TEM</span>
-          <span className="find-tem-eyebrow">THE WAY TO GOOD TIMES</span>
           <h2>{copy("location.heading","We will leave a light on.")}</h2>
           <p>{copy("location.description","Good food, familiar faces and a place to unwind. Find your way to TEM.")}</p>
           <div className="find-tem-details find-tem-premium-details">
@@ -1002,10 +1157,6 @@ function PublicSite() {
             <div className="find-tem-detail-column"><span>PROVINCE</span><strong>Limpopo, South Africa</strong></div>
             <div className="find-tem-detail-column"><span>OPENING HOURS</span><strong>{displaySetting(settings?.opening_hours, "Hours to be confirmed")}</strong></div>
             {settings?.phone && <div className="find-tem-detail-column"><span>CALL US</span><strong>{displaySetting(settings.phone, "Contact details to be confirmed")}</strong></div>}
-          </div>
-          <div className="find-tem-directions-wrap">
-            <a className="pub-outline-link find-tem-directions" href="https://www.google.com/maps/dir/?api=1&destination=Mapale+Village%2C+Mopani%2C+Limpopo%2C+South+Africa" target="_blank" rel="noreferrer">GET DIRECTIONS <ArrowUpRight size={15}/></a>
-            <span className="find-tem-map-note">Exact pin coming soon · Google Maps</span>
           </div>
         </div>
         <div className="find-tem-map-panel">
@@ -1015,6 +1166,10 @@ function PublicSite() {
             <div className="find-tem-map-overlay"><span className="find-tem-map-marker">T</span><span className="find-tem-map-label">TEM PUB &amp; GRILL<small>MAPALE VILLAGE · MOPANI</small></span></div>
           </div>
           <div className="find-tem-map-footer"><span>MAPALE VILLAGE, MOPANI</span><a href="https://www.google.com/maps/search/?api=1&query=Mapale+Village%2C+Mopani%2C+Limpopo%2C+South+Africa" target="_blank" rel="noreferrer">OPEN IN GOOGLE MAPS <ArrowUpRight size={13}/></a></div>
+        </div>
+        <div className="find-tem-directions-wrap">
+          <a className="pub-outline-link find-tem-directions" href="https://www.google.com/maps/dir/?api=1&destination=Mapale+Village%2C+Mopani%2C+Limpopo%2C+South+Africa" target="_blank" rel="noreferrer">GET DIRECTIONS <ArrowUpRight size={15}/></a>
+          <span className="find-tem-map-note">Exact pin coming soon · Google Maps</span>
         </div>
       </section>
 

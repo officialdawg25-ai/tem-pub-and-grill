@@ -2162,3 +2162,173 @@ main.site-shell>.site-footer.tem-complete-footer .tem-footer-bottom{
 @media (max-width:640px){.tem-consent{flex-direction:column;align-items:stretch}.tem-consent div{justify-content:flex-end}}
 /* The fixed header (z-index 30) covered the basket's close button on mobile. */
 .drawer-backdrop{z-index:40}
+
+/* ===== Desktop hero (wide landscape only): spaced image row + horizontal menu panel =====
+   Portrait screens and phones (<=800px) keep the original stacked composition. */
+@media (min-width:801px) and (orientation:landscape){
+  .hero{min-height:340px}
+  .hero-opening h1{font-size:clamp(46px,min(10vw,17svh),138px);margin:min(24px,3svh) 0}
+  .hero-scroll-cue{bottom:min(48px,6svh)}
+  .hero-story-copy{top:max(92px,13svh)}
+  .hero-story-copy p{font-size:clamp(22px,min(3vw,6.2svh),38px)}
+  .hero-products{left:50%;right:auto;top:0;width:min(86vw,1180px);height:50%;transform:none;translate:-50% 0}
+  .hero-products .hero-product{object-fit:cover;max-height:none;border-radius:2px}
+  .hero-products .hero-product-bread{left:0;right:auto;top:0;bottom:auto;width:calc(50% - 15px);height:100%}
+  .hero-products .hero-product-cola{right:0;left:auto;top:0;bottom:auto;width:calc(50% - 15px);height:100%}
+  .hero-price-reveal{
+    left:50%;right:auto;bottom:auto;top:0;
+    width:min(86vw,1180px);box-sizing:border-box;
+    padding:clamp(12px,2.4svh,20px) clamp(18px,2vw,28px);
+    transform:translateY(24px);translate:-50% 0;
+    display:grid;grid-template-columns:minmax(190px,.95fr) minmax(0,2.2fr) auto;
+    grid-template-areas:"kicker items footer" "heading items footer" "intro items footer";
+    grid-template-rows:auto auto 1fr;column-gap:clamp(18px,2.4vw,34px);align-items:start
+  }
+  .hero-price-reveal .hero-price-kicker{grid-area:kicker;font-size:9px}
+  .hero-price-reveal .hero-price-heading{grid-area:heading;margin:6px 0 4px;font-size:clamp(21px,min(2.3vw,5.4svh),32px)}
+  .hero-price-reveal .hero-price-intro{grid-area:intro;font-size:11px}
+  .hero-price-reveal .hero-price-items{grid-area:items;margin:0;align-self:stretch}
+  .hero-price-reveal .hero-price-category{gap:6px;padding:2px clamp(12px,1.6vw,22px)}
+  .hero-price-reveal .hero-price-category b{min-height:0;font-size:clamp(12px,1.15vw,15px)}
+  .hero-price-reveal .hero-price-category small{min-height:0;font-size:9px}
+  .hero-price-reveal .hero-price-category a{margin-top:auto;padding-top:4px;font-size:10px}
+  .hero-price-reveal .hero-price-footer{grid-area:footer;flex-direction:column;align-items:flex-end;justify-content:space-between;align-self:stretch;gap:10px;padding:2px 0 2px clamp(14px,1.8vw,24px);border-top:0;border-left:1px solid rgba(255,255,255,.18)}
+  .hero-price-reveal .hero-price-footer>span{font-size:9px}
+  .hero-price-reveal .hero-price-footer .hero-menu-link{font-size:10px}
+}
+@media (min-width:801px) and (orientation:landscape) and (max-height:520px){
+  .hero-price-reveal .hero-price-intro{display:none}
+  .hero-opening-kicker,.hero-opening-line{font-size:8px}
+}
+
+/* ===== Bakery story (tablet & desktop): landscape image on top, horizontal copy row below =====
+   Phones (<=600px) keep their existing stacked layout. */
+@media (min-width:601px){
+  #bakery-story .bakery-story-stage{min-height:0}
+  #bakery-story .bakery-scene{
+    display:flex;flex-direction:column;justify-content:center;align-items:stretch;
+    gap:clamp(14px,3.2svh,38px);
+    padding:max(100px,12svh) 8.5% clamp(40px,7svh,72px)
+  }
+  #bakery-story .bakery-scene .bakery-scene-visual{
+    flex:0 1 auto;width:100%;height:auto;min-height:0;
+    aspect-ratio:16/6.4;max-height:min(46svh,560px)
+  }
+  #bakery-story .bakery-scene-copy{
+    display:grid;max-width:none;width:100%;padding:0;
+    grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) minmax(200px,.78fr) minmax(240px,1fr);
+    grid-template-areas:"kicker text detail bulk" "number text detail bulk" "title text button bulk" "title text . bulk";
+    grid-template-rows:auto auto auto 1fr;
+    column-gap:clamp(20px,3vw,48px);align-items:start
+  }
+  /* Products without a description: drop the empty text column. */
+  #bakery-story .bakery-scene-copy:has(>p:empty){
+    grid-template-columns:minmax(0,1.5fr) minmax(200px,.8fr) minmax(240px,1fr);
+    grid-template-areas:"kicker detail bulk" "number detail bulk" "title button bulk" "title . bulk"
+  }
+  #bakery-story .bakery-scene-copy>p:empty{display:none}
+  #bakery-story .bakery-scene-copy:before{display:none}
+  #bakery-story .bakery-scene-kicker{grid-area:kicker}
+  #bakery-story .bakery-scene-number{grid-area:number;margin-top:clamp(8px,1.6svh,18px)}
+  #bakery-story .bakery-scene-copy h2{grid-area:title;margin:clamp(4px,1svh,10px) 0 0;font-size:clamp(34px,min(4.6vw,8svh),76px)}
+  #bakery-story .bakery-scene-copy>p{grid-area:text;max-width:none;font-size:clamp(12px,1vw,15px);line-height:1.75;padding-left:clamp(16px,2vw,28px);border-left:1px solid rgba(69,48,29,.22)}
+  #bakery-story .bakery-product-detail{grid-area:detail;margin:0;padding:12px 0;justify-content:space-between;gap:14px}
+  #bakery-story .bakery-add-button{grid-area:button;max-width:none;margin-top:14px}
+  #bakery-story .bakery-bulk-inline{grid-area:bulk;width:auto;margin:0}
+}
+/* Narrow portrait tablets / desktop-site portrait: two columns so nothing gets cramped. */
+@media (min-width:601px) and (max-width:1180px) and (orientation:portrait){
+  #bakery-story .bakery-scene .bakery-scene-visual{aspect-ratio:16/9;max-height:44svh}
+  #bakery-story .bakery-scene-copy{
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+    grid-template-areas:"kicker text" "number text" "title text" "detail bulk" "button bulk";
+    grid-template-rows:auto auto auto auto 1fr;row-gap:0
+  }
+  #bakery-story .bakery-scene-copy:has(>p:empty){
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+    grid-template-areas:"kicker kicker" "number number" "title title" "detail bulk" "button bulk"
+  }
+  #bakery-story .bakery-product-detail{margin-top:clamp(18px,2.4svh,30px)}
+  #bakery-story .bakery-bulk-inline{margin-top:clamp(18px,2.4svh,30px)}
+}
+/* Short landscape screens (phones in desktop-site landscape): compact type so the row fits. */
+@media (min-width:601px) and (orientation:landscape) and (max-height:620px){
+  #bakery-story .bakery-story-brand{top:16px}
+  #bakery-story .bakery-scene{padding:92px 6% 30px;gap:10px}
+  #bakery-story .bakery-scene .bakery-scene-visual{max-height:36svh}
+  #bakery-story .bakery-scene-kicker{font-size:7px}
+  #bakery-story .bakery-scene-number{margin-top:4px;font-size:8px}
+  #bakery-story .bakery-scene-copy h2{font-size:clamp(26px,3.6vw,40px)}
+  #bakery-story .bakery-scene-copy>p{font-size:10px;line-height:1.55}
+  #bakery-story .bakery-product-detail{padding:7px 0}
+  #bakery-story .bakery-product-detail strong{font-size:15px}
+  #bakery-story .bakery-add-button{min-height:34px;margin-top:8px;padding:7px 12px}
+  #bakery-story .bakery-bulk-inline{padding:9px 11px}
+  #bakery-story .bakery-bulk-inline-copy h3{font-size:13px;margin:4px 0 3px}
+  #bakery-story .bakery-bulk-inline-copy p{font-size:8px;line-height:1.45}
+  #bakery-story .bakery-bulk-inline-actions{margin-top:6px}
+  #bakery-story .bakery-bulk-inline-actions .bakery-bulk-disabled{min-height:30px;padding:0 10px;font-size:8px}
+}
+
+/* ===== Find TEM: heading first (white), then details, then map, then directions ===== */
+#find-tem.find-tem-premium{grid-template-columns:minmax(0,1fr);justify-items:center;gap:clamp(26px,4vw,48px)}
+#find-tem .find-tem-premium-copy{width:100%;max-width:980px;text-align:center;display:flex;flex-direction:column;align-items:center}
+#find-tem .find-tem-premium-copy h2{max-width:none;margin:0 0 18px;color:#f4efe7}
+#find-tem .find-tem-premium-copy>p{max-width:560px;margin:0 auto}
+#find-tem .find-tem-premium-details{width:100%;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin:clamp(26px,4vw,40px) 0 0;text-align:left}
+#find-tem .find-tem-map-panel{width:100%;max-width:980px}
+#find-tem .find-tem-directions-wrap{position:relative;z-index:1;width:100%}
+@media(max-width:540px){
+  #find-tem .find-tem-premium-details{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+
+/* ===== Footer signature: a little breathing room between letters, sequential social fade ===== */
+.tem-signature-main{letter-spacing:-.035em;stroke-dasharray:3200;stroke-dashoffset:3200}
+.tem-brand-signature:not(.is-visible) .tem-signature-socials>*{opacity:0}
+.tem-brand-signature.is-visible .tem-signature-socials>*{animation:tem-signature-social-in .6s cubic-bezier(.2,.7,.2,1) both}
+.tem-brand-signature.is-visible .tem-signature-socials>:nth-child(1){animation-delay:2.7s}
+.tem-brand-signature.is-visible .tem-signature-socials>:nth-child(2){animation-delay:3.05s}
+.tem-brand-signature.is-visible .tem-signature-socials>:nth-child(3){animation-delay:3.4s}
+@keyframes tem-signature-social-in{from{opacity:0;transform:translateY(10px)}}
+@media(prefers-reduced-motion:reduce){
+  .tem-signature-main{stroke-dashoffset:0}
+  .tem-brand-signature .tem-signature-socials>*{animation:none!important}
+}
+
+/* ===== Pub: pinned full-bleed cheers sequence; heading + three cards only after the last frame ===== */
+#pub-transition.pub-transition{height:320svh!important;min-height:0!important;overflow:visible!important}
+#pub-transition .pub-transition-stage{position:sticky!important;top:0!important;display:block!important;height:100svh!important;min-height:0!important;padding:0!important;overflow:hidden!important}
+#pub-transition .pub-drop-camera{position:absolute!important;inset:0!important;height:auto!important;min-height:0!important;z-index:auto!important;transform:none!important;will-change:auto!important}
+#pub-transition .pub-toast-scene{position:absolute;inset:0}
+#pub-transition .pub-transition-stage:after{z-index:2;background:linear-gradient(180deg,rgba(10,8,7,.18) 0%,rgba(10,8,7,.06) 38%,rgba(10,8,7,.5) 100%);transition:background .6s ease}
+#pub-transition.is-sequence-complete .pub-transition-stage:after{background:linear-gradient(180deg,rgba(10,8,7,.78) 0%,rgba(10,8,7,.42) 42%,rgba(10,8,7,.82) 100%)}
+#pub-transition .pub-transition-reveal{position:absolute!important;z-index:5;top:max(96px,12svh)!important;left:6%;right:6%;bottom:auto;text-align:center}
+#pub-transition .pub-transition-reveal h2{margin:0 0 12px;white-space:normal;font-size:clamp(34px,min(6.4vw,8.5svh),92px)}
+#pub-transition .pub-transition-reveal p{margin:0;font-size:clamp(11px,1vw,14px)}
+#pub-transition .pub-transition-features{
+  position:absolute!important;z-index:6;inset:auto 5% max(18px,4svh) 5%!important;
+  width:auto;margin:0!important;padding:0!important;
+  height:min(54svh,540px);grid-template-rows:100%!important;
+  gap:clamp(8px,1.4vw,18px);opacity:1;transform:none
+}
+#pub-transition .pub-transition-features .pub-feature{height:100%}
+/* Text anchored to the top of every card so all three headlines line up. */
+#pub-transition .pub-transition-features .pub-feature>div{top:clamp(14px,2.2vw,30px)!important;bottom:auto!important;left:clamp(10px,2vw,28px)!important;right:clamp(10px,1.8vw,24px)!important;display:flex;flex-direction:column;align-items:flex-start}
+#pub-transition .pub-transition-features .pub-feature>div>span{display:block;min-height:1.6em}
+#pub-transition .pub-transition-features .pub-feature h3{margin:8px 0 0;max-width:14ch}
+#pub-transition .pub-transition-features .pub-feature p{margin:10px 0 0}
+#pub-transition .pub-feature:after{background:linear-gradient(180deg,rgba(12,10,9,.88) 0%,rgba(12,10,9,.55) 45%,rgba(12,10,9,.12) 78%,rgba(12,10,9,.25) 100%)}
+#pub-transition .pub-feature-event .event-enquiry-links{width:100%}
+@media(max-width:760px){
+  #pub-transition .pub-transition-features{inset:auto 3% max(14px,3svh) 3%!important;height:min(50svh,460px);gap:6px}
+  #pub-transition .pub-transition-reveal{top:max(86px,11svh)!important}
+  #pub-transition .pub-transition-reveal h2{font-size:clamp(30px,9.5vw,44px)}
+  #pub-transition .pub-transition-features .pub-feature>div{top:10px!important;left:7px!important;right:6px!important}
+  #pub-transition .pub-transition-features .pub-feature h3{margin-top:5px}
+  #pub-transition .pub-transition-features .pub-feature p{margin-top:6px}
+}
+@media(prefers-reduced-motion:reduce){
+  #pub-transition.pub-transition{height:auto!important}
+  #pub-transition .pub-transition-stage{position:relative!important;height:auto!important;min-height:100svh!important}
+  #pub-transition .pub-transition-reveal,#pub-transition .pub-transition-features{opacity:1!important;visibility:visible!important;transform:none!important}
+}
