@@ -42,3 +42,13 @@ No service-role key belongs in the browser. Production deployments and DNS chang
 
 ## Bakery preview iteration
 The bakery preview presents seven curated bakery items, including individual brown and white bread loaves, and a scroll-led flour transition between the opening hero and bakery department. Bakery prices not supplied by the owner remain unconfirmed in the demo catalogue.
+
+
+## Search visibility (SEO)
+Build-time SEO is handled by `scripts/seo/vite-plugin-tem-seo.mjs` (metadata, JSON-LD, static crawlable shell, `robots.txt`, `sitemap.xml`, `404.html`). Owner-published facts and menu are added at runtime by `src/lib/structuredData.ts`. Business facts used at build time live only in `scripts/seo/business.mjs`.
+
+- Set `VITE_SITE_URL` in the Cloudflare Pages **Production** environment once the business domain is connected. Without it, no canonical URL or sitemap is emitted (correct for previews).
+- `*.pages.dev`, `/admin`, `/staff`, `/manage`, `/set-password` and `/auth/*` send `X-Robots-Tag: noindex` (`public/_headers`).
+- `npm run seo:check` validates a build; CI runs it for preview and production modes.
+- Google Analytics 4 loads only when `VITE_GA_MEASUREMENT_ID` is set and the visitor accepts analytics cookies.
+- Full audit, owner actions and Google/Bing setup steps: `docs/SEO-SEARCH-VISIBILITY-HANDOVER.md`.

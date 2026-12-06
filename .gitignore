@@ -3,4 +3,6 @@ dist
 .env
 .env.local
 .DS_Store
-*.tsbuildinfo
+*.tsbuildinfodist-production
+.wrangler
+public/assets/scroll-sequences/

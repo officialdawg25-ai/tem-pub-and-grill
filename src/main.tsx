@@ -2,6 +2,7 @@ import React, { Component, type ErrorInfo, type ReactNode } from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App";
 import "./styles.css";
+import { initAnalytics } from "./lib/analytics";
 
 class AppErrorBoundary extends Component<{children:ReactNode},{error:Error|null}> {
   state={error:null as Error|null};
@@ -24,6 +25,8 @@ class AppErrorBoundary extends Component<{children:ReactNode},{error:Error|null}
     return this.props.children;
   }
 }
+
+initAnalytics();
 
 const root=document.getElementById("root");
 if (!root) throw new Error("TEM root element #root was not found.");

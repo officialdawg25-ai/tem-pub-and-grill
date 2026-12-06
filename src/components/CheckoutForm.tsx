@@ -1,8 +1,9 @@
 import { useState, type FormEvent } from "react";
 import { ArrowRight, LockKeyhole } from "lucide-react";
 import { supabase } from "../lib/supabase";
+import { track } from "../lib/analytics";
 
-type Line = { product: { id: string }; quantity: number };
+type Line = { product: { id: string; name?: string; price?: number; category?: string }; quantity: number };
 export default function CheckoutForm({cart,collectionEnabled,deliveryEnabled,onBack}:{cart:Line[];collectionEnabled:boolean;deliveryEnabled:boolean;onBack:()=>void}) {
   const [name,setName]=useState("");
   const [phone,setPhone]=useState("");
@@ -18,6 +19,9 @@ export default function CheckoutForm({cart,collectionEnabled,deliveryEnabled,onB
     if(!email.trim()){setError("Enter an email address for your PayFast payment receipt.");return;}
     if(!collectionEnabled&&!deliveryEnabled){setError("TEM has not enabled a fulfilment method yet.");return;}
     setBusy(true);setError("");
+    const items=cart.map(line=>({item_id:line.product.id,item_name:line.product.name||line.product.id,item_category:line.product.category,price:line.product.price,quantity:line.quantity}));
+    const value=Number(cart.reduce((sum,line)=>sum+(line.product.price||0)*line.quantity,0).toFixed(2));
+    track("begin_checkout",{currency:"ZAR",value,items});
     const {data,error:invokeError}=await supabase.functions.invoke("payfast-checkout",{body:{
       name,phone,email,fulfilment_method:fulfilment,address,note,return_origin:window.location.origin,
       items:cart.map(line=>({product_id:line.product.id,quantity:line.quantity}))
@@ -26,6 +30,8 @@ export default function CheckoutForm({cart,collectionEnabled,deliveryEnabled,onB
       setError(data?.error||invokeError?.message||"We could not start your payment. Please try again.");
       setBusy(false);return;
     }
+    // The server has created the order; payment is confirmed later via PayFast ITN.
+    track("order_submission",{order_number:data.order?.order_number,fulfilment_method:fulfilment,currency:"ZAR",value});
     const form=document.createElement("form");
     form.method="POST";
     form.action=data.payment.action;

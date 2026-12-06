@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ArrowRight, ArrowUpRight, Menu, Minus, Plus, Sparkles, X } from "lucide-react";
@@ -6,7 +6,37 @@ import { hasSupabaseConfig, supabase } from "./lib/supabase";
 import { demoProducts, type Product } from "./data/demo";
 import CheckoutForm from "./components/CheckoutForm";
 import DemoCheckoutForm from "./components/DemoCheckoutForm";
-import OwnerStaffPortal from "./components/ManagementPortal";
+import AnalyticsConsent, { CookiePreferencesLink } from "./components/AnalyticsConsent";
+import { track, trackPurchaseOnce } from "./lib/analytics";
+import { applyRuntimeStructuredData, buildRuntimeStructuredData } from "./lib/structuredData";
+
+// The owner/staff portal is only needed on private routes: keep it out of the
+// public visitor's JavaScript bundle.
+const ManagementPortal = lazy(() => import("./components/ManagementPortal"));
+function OwnerStaffPortal() {
+  useEffect(() => {
+    // Private application routes must never be indexed (also enforced with an
+    // X-Robots-Tag header in public/_headers).
+    let robots = document.querySelector<HTMLMetaElement>('meta[name="robots"]');
+    if (!robots) { robots = document.createElement("meta"); robots.name = "robots"; document.head.appendChild(robots); }
+    robots.content = "noindex, nofollow";
+    document.querySelector('link[rel="canonical"]')?.remove();
+    document.title = "TEM Owner & Staff Portal";
+  }, []);
+  return <Suspense fallback={<main className="tem-portal-loading" role="status">Opening the TEM portal…</main>}><ManagementPortal /></Suspense>;
+}
+
+// Defer non-critical work until the page has loaded so it does not compete
+// with the first paint (with a ceiling so it always starts).
+function afterPageLoad(callback: () => void, ceilingMs = 4000) {
+  let done = false;
+  const run = () => { if (done) return; done = true; window.removeEventListener("load", onLoad); clearTimeout(ceiling); callback(); };
+  const onLoad = () => setTimeout(run, 150);
+  const ceiling = setTimeout(run, ceilingMs);
+  if (document.readyState === "complete") setTimeout(run, 0);
+  else window.addEventListener("load", onLoad, { once: true });
+  return () => { done = true; window.removeEventListener("load", onLoad); clearTimeout(ceiling); };
+}
 
 type CartLine = { product: Product; quantity: number };
 
@@ -223,7 +253,9 @@ function ScrollSequence({ basePath, frameCount = 46, label, scrub = 0.35 }: Scro
     const loadFrame = async (index: number) => {
       const image = new Image();
       image.decoding = "async";
-      image.fetchPriority = "high";
+      // Frames are needed only after the visitor scrolls past the hero; do not
+      // let 92 frame requests compete with the hero/LCP resources.
+      image.fetchPriority = "low";
       image.src = basePath + "/frame-" + String(index + 1).padStart(4, "0") + ".webp";
       await image.decode();
       if (!image.naturalWidth || !image.naturalHeight) {
@@ -280,7 +312,7 @@ function ScrollSequence({ basePath, frameCount = 46, label, scrub = 0.35 }: Scro
     // Start decoding early, but keep the canvas hidden until the section
     // actually enters the viewport. No 1400px early-activation window.
     host.classList.remove("is-active");
-    void preloadAllFrames();
+    const cancelDeferredPreload = afterPageLoad(() => { if (!disposed) void preloadAllFrames(); });
 
     const resizeObserver = new ResizeObserver(resize);
     resizeObserver.observe(host);
@@ -319,6 +351,7 @@ function ScrollSequence({ basePath, frameCount = 46, label, scrub = 0.35 }: Scro
     return () => {
       disposed = true;
       active = false;
+      cancelDeferredPreload();
       resizeObserver.disconnect();
       tween.scrollTrigger?.kill();
       tween.kill();
@@ -377,11 +410,35 @@ function PublicSite() {
       setPaymentNotice("Checking your PayFast payment confirmation…");
       void supabase.functions.invoke("payfast-status", { body: { payment_id: paymentRef } }).then(({ data, error }) => {
         if (error || !data?.status) setPaymentNotice("We have received you back from PayFast. Payment confirmation is still being checked; please do not place the order again yet.");
-        else if (data.status === "paid") setPaymentNotice("Payment confirmed. Your TEM order reference is " + data.order_number + ".");
+        else if (data.status === "paid") {
+          setPaymentNotice("Payment confirmed. Your TEM order reference is " + data.order_number + ".");
+          // Only a server-verified PayFast payment is reported as a purchase, once per order.
+          if (data.order_number) trackPurchaseOnce(String(data.order_number));
+        }
         else if (data.status === "failed" || data.status === "cancelled") setPaymentNotice("PayFast did not confirm this payment. Your order is not marked as paid.");
         else setPaymentNotice("Your payment is awaiting PayFast confirmation. Please allow a moment and refresh this page.");
       });
     }
+  }, []);
+
+  // Owner-published business facts and menu, merged into the static entity graph.
+  useEffect(() => {
+    const socials = (["facebook", "tiktok"] as const).map(platform => configuredSocialUrl(siteContent["social." + platform]?.content, platform)).filter(Boolean);
+    applyRuntimeStructuredData(buildRuntimeStructuredData(settings, products, socials));
+  }, [settings, products, siteContent]);
+
+  // view_menu: once per menu section per page view.
+  useEffect(() => {
+    const sections = [["grill-menu", "kitchen_grill"], ["bakery-collection", "bakery"]] as const;
+    const seen = new Set<string>();
+    const observer = new IntersectionObserver(entries => entries.forEach(entry => {
+      const match = sections.find(([id]) => id === entry.target.id);
+      if (!entry.isIntersecting || !match || seen.has(match[1])) return;
+      seen.add(match[1]);
+      track("view_menu", { menu_section: match[1] });
+    }), { threshold: 0.25 });
+    sections.forEach(([id]) => { const element = document.getElementById(id); if (element) observer.observe(element); });
+    return () => observer.disconnect();
   }, []);
 
   useEffect(() => {
@@ -718,6 +775,9 @@ function PublicSite() {
   const isPreviewBasket = cart.some(line => line.product.is_demo) || !settings?.orders_enabled || (!settings?.collection_enabled && !settings?.delivery_enabled);
 
   function add(product: Product, quantity = 1) {
+    if (!product.is_demo && product.price > 0) {
+      track("add_to_cart", { currency: "ZAR", value: Number((product.price * quantity).toFixed(2)), items: [{ item_id: product.id, item_name: product.name, item_category: product.category, price: product.price, quantity }] });
+    }
     setCart(current => {
       const found = current.find(line => line.product.id === product.id);
       return found ? current.map(line => line.product.id === product.id ? { ...line, quantity: line.quantity + quantity } : line) : [...current, { product, quantity }];
@@ -751,7 +811,7 @@ function PublicSite() {
 
       <div className="hero-scroll-track" style={{display:sectionVisible("hero")?"":"none"}}><section className="hero" aria-label="TEM Pub and Grill featured combination">
 <div className="hero-image" style={siteContent["hero.background_image"]?.media_url&&!isVideoMediaUrl(siteContent["hero.background_image"].media_url)?{backgroundImage:`url("${siteContent["hero.background_image"].media_url}")`}:undefined}/><HeroBackgroundMedia videoUrl={siteContent["hero.background_video"]?.media_url} imageUrl={siteContent["hero.background_image"]?.media_url}/><div className="hero-scene hero-scene-cola"/><div className="hero-scene hero-scene-bread"/><video className="hero-chips-film" src="/assets/tem-chips.mp4" muted playsInline preload="auto" aria-hidden="true"/><div className="hero-shade"/>
-<div className="hero-opening" data-hero-opening><span className="hero-opening-kicker">{copy("hero.eyebrow","THE KITCHEN IS ON · TEM PUB & GRILL")}</span><h1>{copy("hero.title","Made over fire.")}</h1><span className="hero-opening-line">{copy("hero.subline","STRAIGHT FROM THE GRILL. SERVED WITH CHARACTER.")}</span><span className="hero-scroll-cue">SCROLL TO DISCOVER <i>↓</i></span></div>
+<div className="hero-opening" data-hero-opening><span className="hero-opening-kicker">{copy("hero.eyebrow","THE KITCHEN IS ON · TEM PUB & GRILL")}</span><h1><span className="tem-visually-hidden">TEM Pub &amp; Grill, Mapale Village: </span>{copy("hero.title","Made over fire.")}</h1><span className="hero-opening-line">{copy("hero.subline","STRAIGHT FROM THE GRILL. SERVED WITH CHARACTER.")}</span><span className="hero-scroll-cue">SCROLL TO DISCOVER <i>↓</i></span></div>
 <div className="hero-story-copy"><p data-story-line="one">{copy("hero.story_pork","Pork & beef. / Fire-kissed favourites.").split(" / ")[0]}<br/><em>{copy("hero.story_pork","Pork & beef. / Fire-kissed favourites.").split(" / ")[1]}</em></p><p data-story-line="two">{copy("hero.story_chicken","Chicken from the grill. / Cooked for the craving.").split(" / ")[0]}<br/><em>{copy("hero.story_chicken","Chicken from the grill. / Cooked for the craving.").split(" / ")[1]}</em></p><p data-story-line="three">{copy("hero.story_wings","Wings, pap & golden fries. / Make it a proper TEM plate.").split(" / ")[0]}<br/><em>{copy("hero.story_wings","Wings, pap & golden fries. / Make it a proper TEM plate.").split(" / ")[1]}</em></p></div>
 <div className="hero-products" aria-label="TEM grilled food"><img className="hero-product hero-product-cola" src={media("hero.image_pork","https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=1400&q=90")} alt="Charcoal-grilled beef and pork"/><img className="hero-product hero-product-bread" src={media("hero.image_chicken","https://images.unsplash.com/photo-1598103442097-8b74394b95c6?auto=format&fit=crop&w=1200&q=90")} alt="Golden flame-grilled chicken"/></div>
 <div className="hero-price-reveal" data-hero-price><span className="hero-price-kicker">{copy("hero.menu_heading","TEM · KITCHEN & GRILL")}</span><h2 className="hero-price-heading">Find your flavour.</h2><p className="hero-price-intro">Explore the kitchen. Choose your favourite. Place your order.</p><div className="hero-price-items"><div className="hero-price-category"><b>Pork &amp; beef</b><small>FIRE-GRILLED FAVOURITES</small><a href="#grill-menu" onClick={()=>setActiveGrillCategory("pork-beef")}>ORDER NOW <ArrowUpRight size={12}/></a></div><div className="hero-price-category"><b>Chicken &amp; wings</b><small>MADE FOR THE CRAVING</small><a href="#grill-menu" onClick={()=>setActiveGrillCategory("chicken")}>ORDER NOW <ArrowUpRight size={12}/></a></div><div className="hero-price-category"><b>Sides &amp; extras</b><small>COMPLETE YOUR PLATE</small><a href="#grill-menu" onClick={()=>setActiveGrillCategory("sides")}>EXPLORE SIDES <ArrowUpRight size={12}/></a></div></div><div className="hero-price-footer"><span>GOOD FOOD. GOOD COMPANY.</span><a className="hero-menu-link" href="#grill-menu" onClick={()=>setActiveGrillCategory("all")}>VIEW FULL MENU <ArrowRight size={13}/></a></div></div>
@@ -987,7 +1047,8 @@ function PublicSite() {
         <div className="tem-footer-bottom">
           <span>© {new Date().getFullYear()} TEM PUB &amp; GRILL. ALL RIGHTS RESERVED.</span>
           <span>MADE FOR GOOD TIMES · LIMPOPO, SOUTH AFRICA</span>
-          <a href="/admin">OWNER ACCESS <ArrowUpRight size={12}/></a>
+          <CookiePreferencesLink/>
+          <a href="/admin" rel="nofollow">OWNER ACCESS <ArrowUpRight size={12}/></a>
         </div>
       </footer>
 
@@ -1016,6 +1077,7 @@ function PublicSite() {
       {cartOpen && <div className="drawer-backdrop" onMouseDown={e => {if(e.target===e.currentTarget)setCartOpen(false);}}><aside className="cart-drawer"><div className="drawer-head"><div><span className="section-kicker">YOUR SELECTION</span><h2>The basket <em>({itemCount})</em></h2></div><button className="icon-button" onClick={() => setCartOpen(false)} aria-label="Close basket"><X/></button></div>
         {cart.length===0 ? <div className="empty-cart"><PlasticCarrierBagIcon size={30}/><h3>Nothing on the table yet.</h3><p>Explore the menu and add something that catches your eye.</p><button className="button button-dark" onClick={() => setCartOpen(false)}>Explore menu <ArrowRight size={16}/></button></div> : <><div className="cart-lines">{cart.map(line=><div className="cart-line" key={line.product.id}><img src={line.product.image} alt=""/><div className="cart-line-info"><b>{line.product.name}</b><span>{line.product.is_demo || line.product.price<=0 ? "PRICE TBC" : money(line.product.price)}</span><div className="quantity-control"><button onClick={() => changeQuantity(line.product.id,-1)} aria-label="Decrease quantity"><Minus size={13}/></button><span>{line.quantity}</span><button onClick={() => changeQuantity(line.product.id,1)} aria-label="Increase quantity"><Plus size={13}/></button></div></div><strong>{line.product.is_demo || line.product.price<=0 ? "TBC" : money(line.product.price*line.quantity)}</strong></div>)}</div><div className="cart-total"><span>{isPreviewBasket ? "Preview subtotal" : "Subtotal"}</span><b>{cart.some(line=>line.product.is_demo || line.product.price<=0) ? "To be confirmed" : money(subtotal)}</b></div>{isPreviewBasket ? <><div className="cart-demo-warning"><Sparkles size={16}/><span>This is a demonstration basket. No order will be sent and no payment will be taken. TEM's menu, fulfilment and ordering settings are awaiting owner confirmation.</span></div>{!demoCheckoutOpen ? <button className="button button-dark full-button" onClick={() => setDemoCheckoutOpen(true)}>Preview checkout <ArrowRight size={16}/></button> : <DemoCheckoutForm collectionEnabled={Boolean(settings?.collection_enabled)} deliveryEnabled={Boolean(settings?.delivery_enabled)} onBack={() => setDemoCheckoutOpen(false)} />}</> : <CheckoutForm cart={cart} collectionEnabled={Boolean(settings?.collection_enabled)} deliveryEnabled={Boolean(settings?.delivery_enabled)} onBack={() => setCartOpen(false)} />}</>}
       </aside></div>}
+      <AnalyticsConsent/>
     </main>
   );
 }

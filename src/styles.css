@@ -2149,3 +2149,16 @@ main.site-shell>.site-footer.tem-complete-footer .tem-footer-bottom{
   }
   .bakery-transition-stage .bakery-transition-footer{left:7%;right:7%;bottom:12px}
 }
+
+/* --- Search visibility, privacy and portal loading (SEO workstream) --- */
+.tem-visually-hidden{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
+.tem-portal-loading{min-height:100svh;display:grid;place-items:center;background:var(--ivory);color:var(--ink);font-size:12px;letter-spacing:.16em;text-transform:uppercase}
+.tem-consent{position:fixed;left:16px;right:16px;bottom:16px;z-index:60;max-width:620px;margin:0 auto;background:var(--charcoal);color:var(--ivory);border:1px solid rgba(183,124,71,.45);padding:18px 20px;display:flex;gap:18px;align-items:center;box-shadow:0 18px 50px rgba(0,0,0,.35)}
+.tem-consent p{margin:0;font-size:12px;line-height:1.6;color:#e9e1d6}.tem-consent b{color:var(--ivory)}
+.tem-consent div{display:flex;gap:8px;flex-shrink:0}
+.tem-consent button{border:1px solid rgba(244,239,231,.35);background:transparent;color:var(--ivory);padding:10px 14px;font-size:11px;letter-spacing:.08em}
+.tem-consent .tem-consent-accept{background:var(--copper);border-color:var(--copper);color:#171615;font-weight:600}
+.tem-cookie-preferences{background:none;border:0;color:inherit;font-size:inherit;letter-spacing:inherit;padding:0;opacity:.8}
+@media (max-width:640px){.tem-consent{flex-direction:column;align-items:stretch}.tem-consent div{justify-content:flex-end}}
+/* The fixed header (z-index 30) covered the basket's close button on mobile. */
+.drawer-backdrop{z-index:40}

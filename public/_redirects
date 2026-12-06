@@ -1,0 +1,20 @@
+# TEM Pub & Grill: Cloudflare Pages routing.
+# A 404.html exists, so unknown URLs return a real HTTP 404 instead of the app
+# shell (no soft 404s). The client-side portal and auth routes below are
+# rewritten (status 200, URL unchanged) to the application shell at "/".
+# Note: the target must be "/", not "/index.html": Cloudflare's pretty-URL
+# handling would turn an /index.html rewrite into a 308 redirect to "/".
+/admin            /  200
+/admin/           /  200
+/admin/*          /  200
+/staff            /  200
+/staff/           /  200
+/staff/*          /  200
+/manage           /  200
+/manage/          /  200
+/manage/*         /  200
+/set-password     /  200
+/set-password/    /  200
+/auth/callback    /  200
+/auth/callback/   /  200
+/auth/*           /  200

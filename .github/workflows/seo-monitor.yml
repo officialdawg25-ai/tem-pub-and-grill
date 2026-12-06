@@ -1,0 +1,21 @@
+# Weekly production health and indexing-safety check for TEM Pub & Grill.
+# Inactive until the repository variable SITE_URL (e.g. https://www.example.co.za)
+# is set under Settings → Secrets and variables → Actions → Variables.
+# Scheduled workflows only run from the default branch.
+name: TEM SEO monitor
+on:
+  schedule:
+    - cron: "17 4 * * 1" # Mondays 06:17 SAST
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  monitor:
+    if: ${{ vars.SITE_URL != '' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check production
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+        run: bash scripts/seo/monitor-production.sh

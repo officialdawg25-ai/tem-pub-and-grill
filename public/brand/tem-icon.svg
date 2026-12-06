@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+<rect width="64" height="64" rx="12" fill="#171615"/>
+<text x="29" y="46" text-anchor="middle" font-family="Arial, 'Liberation Sans', FreeSans, Helvetica, sans-serif" font-weight="700" font-size="40" letter-spacing="-3" fill="#f4efe7">T</text>
+<circle cx="47" cy="43" r="4.2" fill="#b77c47"/>
+</svg>
