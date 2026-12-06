@@ -37,6 +37,23 @@ Deno.serve(async(req:Request)=>{
   if(resetError)return reply(502,{error:"The password email could not be sent. Check Supabase Auth email delivery settings."},responseHeaders);
   return reply(200,{ok:true,message:"Password setup/reset email sent."},responseHeaders);
  }
+ // Owner support for lost or replaced phones: list or remove a team member's authenticators.
+ // The owner manages their own devices from their Security page (it needs their own code).
+ if(body.action==="list_factors"||body.action==="remove_factor"){
+  const userId=typeof body.user_id==="string"?body.user_id:"";
+  if(!userId||userId===authData.user.id)return reply(400,{error:"Manage your own authenticators from your Security page."},responseHeaders);
+  const {data:membership}=await admin.from("staff_members").select("role").eq("user_id",userId).maybeSingle();
+  if(!membership||membership.role==="owner")return reply(404,{error:"That team member could not be found."},responseHeaders);
+  const {data:list,error:listError}=await admin.auth.admin.mfa.listFactors({userId});
+  if(listError)return reply(502,{error:"Authenticators could not be loaded."},responseHeaders);
+  const factors=(list?.factors||[]).map((f:any)=>({id:f.id,friendly_name:f.friendly_name||null,status:f.status,factor_type:f.factor_type,created_at:f.created_at}));
+  if(body.action==="list_factors")return reply(200,{ok:true,factors},responseHeaders);
+  const factorId=typeof body.factor_id==="string"?body.factor_id:"";
+  if(!factors.some((f:any)=>f.id===factorId))return reply(404,{error:"That authenticator was not found."},responseHeaders);
+  const {error:deleteError}=await admin.auth.admin.mfa.deleteFactor({userId,id:factorId});
+  if(deleteError)return reply(502,{error:"The authenticator could not be removed."},responseHeaders);
+  return reply(200,{ok:true,message:"Authenticator removed. They will set up a new one at their next sign-in."},responseHeaders);
+ }
  if(body.action!=="invite")return reply(400,{error:"Unsupported action."},responseHeaders);
  const email=typeof body.email==="string"?body.email.trim().toLowerCase():"";
  const name=typeof body.display_name==="string"?body.display_name.trim().slice(0,100):"";

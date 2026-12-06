@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ArrowRight, ArrowUpRight, Menu, Minus, Plus, Sparkles, X } from "lucide-react";
@@ -286,7 +286,7 @@ function FlickerHeading({ text }: { text: string }) {
     return () => trigger.kill();
   }, [words]);
   // Letters are grouped per word so a line can only break between words.
-  return <h2 ref={ref} className="tem-flicker" aria-label={text}>{words.map((word, w) => <span key={w} className="tem-flicker-word" aria-hidden="true">{Array.from(word).map((c, i) => <span key={i} className="tem-flicker-char">{c}</span>)}{w < words.length - 1 ? " " : ""}</span>)}</h2>;
+  return <h2 ref={ref} className="tem-flicker" aria-label={text}>{words.map((word, w) => <Fragment key={w}><span className="tem-flicker-word" aria-hidden="true">{Array.from(word).map((c, i) => <span key={i} className="tem-flicker-char">{c}</span>)}</span>{w < words.length - 1 ? " " : ""}</Fragment>)}</h2>;
 }
 
 function ScrollSequence({ basePath, frameCount = 46, label, scrub = 0.35, endFraction = 1, progressive = false }: ScrollSequenceProps) {
