@@ -6,3 +6,4 @@ dist
 *.tsbuildinfodist-production
 .wrangler
 public/assets/scroll-sequences/
+package-lock.json
