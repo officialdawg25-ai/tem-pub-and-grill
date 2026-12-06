@@ -416,12 +416,19 @@ function ScrollSequence({ basePath, frameCount = 46, label, scrub = 0.35, endFra
           activate();
           if (reducedMotion) updateFrame(lastIndex);
         },
-        onLeaveBack: () => {
-          deactivateBeforeStart();
-          updateFrame(0);
-        }
+        onLeaveBack: () => updateFrame(0)
       },
       onUpdate: () => updateFrame(progress.frame)
+    });
+    // Show the opening frame as soon as the scene scrolls into view (instead of an empty
+    // box); playback itself only starts once the stage is pinned at the top of the screen.
+    const visibility = ScrollTrigger.create({
+      trigger,
+      start: "top bottom",
+      end: "bottom top",
+      onEnter: activate,
+      onEnterBack: activate,
+      onLeaveBack: deactivateBeforeStart
     });
 
     return () => {
@@ -429,6 +436,7 @@ function ScrollSequence({ basePath, frameCount = 46, label, scrub = 0.35, endFra
       active = false;
       cancelDeferredPreload();
       resizeObserver.disconnect();
+      visibility.kill();
       tween.scrollTrigger?.kill();
       tween.kill();
       cancelAnimationFrame(raf);
@@ -980,9 +988,13 @@ function PublicSite() {
 
       <section className={"grill-menu-section"+(siteContent["grill.background_media"]?.media_url?" tem-has-background":"")} style={{display:sectionVisible("grill-menu")?"":"none"}} id="grill-menu" aria-labelledby="grill-menu-title">
         <SectionBackgroundMedia url={siteContent["grill.background_media"]?.media_url} alt={siteContent["grill.background_media"]?.media_alt}/>
-        <div className="grill-menu-heading">
-          <div><span className="section-kicker">{copy("grill.eyebrow","01 / TEM KITCHEN & GRILL")}</span><h2 id="grill-menu-title">{copy("grill.heading","The fire is on. Find your plate.")}</h2></div>
-          <p>{copy("grill.description","From pork and beef to flame-grilled chicken, wings, pap and golden fries. Explore the kitchen menu and build your order.")}</p>
+        <div className={"grill-heading-stage"+((siteContent["hero.background_video"]?.media_url||siteContent["hero.background_image"]?.media_url)?" has-media":"")}>
+          {/* The hero's owner-uploaded opening video now plays behind the kitchen heading. */}
+          <HeroBackgroundMedia videoUrl={siteContent["hero.background_video"]?.media_url} imageUrl={siteContent["hero.background_image"]?.media_url}/>
+          <div className="grill-menu-heading">
+            <div><span className="section-kicker">{copy("grill.eyebrow","01 / TEM KITCHEN & GRILL")}</span><h2 id="grill-menu-title">{copy("grill.heading","The fire is on. Find your plate.")}</h2></div>
+            <p>{copy("grill.description","From pork and beef to flame-grilled chicken, wings, pap and golden fries. Explore the kitchen menu and build your order.")}</p>
+          </div>
         </div>
         <div className="grill-menu-toolbar">
           <div className="grill-category-tabs" role="group" aria-label="Filter grill menu">
@@ -1009,7 +1021,7 @@ function PublicSite() {
             <p>{copy("bakery.transition_description","The grill gives way to the warmth of the bakery. A little flour in the air, and something fresh is on its way.")}</p>
           </div>
           <div className="flour-clap-scene" aria-hidden="true">
-            <ScrollSequence basePath="/assets/scroll-sequences/bakery" label="Baker clapping flour from their hands" scrub={0.35} />
+            <ScrollSequence basePath="/assets/scroll-sequences/bakery" label="Baker clapping flour from their hands" scrub={0.5} endFraction={0.85} progressive />
           </div>
         </div>
       </section>

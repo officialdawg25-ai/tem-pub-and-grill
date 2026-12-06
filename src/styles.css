@@ -2332,3 +2332,21 @@ main.site-shell>.site-footer.tem-complete-footer .tem-footer-bottom{
   #pub-transition .pub-transition-stage{position:relative!important;height:auto!important;min-height:100svh!important}
   #pub-transition .pub-transition-reveal,#pub-transition .pub-transition-features{opacity:1!important;visibility:visible!important;transform:none!important}
 }
+
+/* ===== Kitchen heading: hero opening video as a full-bleed background band ===== */
+.grill-heading-stage.has-media{
+  position:relative;isolation:isolate;overflow:hidden;
+  width:100vw;margin:calc(-1 * clamp(76px,10vw,140px)) 0 clamp(36px,5vw,56px) calc(50% - 50vw);
+  padding:clamp(96px,14vw,200px) 7% clamp(56px,8vw,110px);
+  min-height:min(72svh,720px);display:flex;align-items:flex-end
+}
+.grill-heading-stage.has-media .hero-uploaded-media{z-index:-2}
+.grill-heading-stage.has-media:after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(180deg,rgba(12,10,9,.55) 0%,rgba(12,10,9,.45) 45%,rgba(23,21,19,.96) 100%)}
+.grill-heading-stage.has-media .grill-menu-heading{width:100%;margin-bottom:0}
+.grill-heading-stage.has-media .grill-menu-heading>p{color:#e2d6c9}
+@media(max-width:560px){
+  .grill-heading-stage.has-media{margin-top:-72px;min-height:62svh;padding:110px 5% 48px}
+}
+.grill-menu-section{overflow-x:clip}
+#grill-menu.grill-menu-section:has(>.grill-heading-stage.has-media){padding-top:0!important}
+#grill-menu .grill-heading-stage.has-media{margin-top:0!important}
