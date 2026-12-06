@@ -36,6 +36,14 @@ if (/\.(pages|workers)\.dev$/i.test(window.location.hostname)) {
 
 initAnalytics();
 
+// Media cache (public/sw.js): images, scroll frames and videos are kept on the
+// visitor's device so repeat visits do not download them again.
+if ("serviceWorker" in navigator && import.meta.env.PROD) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch((error) => console.warn("TEM media cache unavailable:", error));
+  }, { once: true });
+}
+
 const root=document.getElementById("root");
 if (!root) throw new Error("TEM root element #root was not found.");
 ReactDOM.createRoot(root).render(<React.StrictMode><AppErrorBoundary><App/></AppErrorBoundary></React.StrictMode>);

@@ -107,11 +107,36 @@ function isVideoMediaUrl(value:string|null|undefined):boolean {
   try { return /\.(mp4|webm|mov|m4v)$/i.test(new URL(value,window.location.origin).pathname); }
   catch { return /\.(mp4|webm|mov|m4v)(?:[?#].*)?$/i.test(value); }
 }
+// Background videos are the heaviest media on the page. They only start downloading
+// when the section is about to scroll into view, pause off-screen, and are skipped
+// entirely when the visitor has asked their browser to save data.
+function prefersReducedData() {
+  const connection = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+  return Boolean(connection?.saveData || /(^|-)2g$/.test(connection?.effectiveType || ""));
+}
+function AmbientVideo({ src, poster, videoRef, onError }: { src: string; poster?: string; videoRef?: React.MutableRefObject<HTMLVideoElement | null>; onError?: (e: React.SyntheticEvent<HTMLVideoElement>) => void }) {
+  const localRef = useRef<HTMLVideoElement | null>(null);
+  const [near, setNear] = useState(false);
+  const skip = useMemo(() => prefersReducedData(), []);
+  useEffect(() => {
+    const video = localRef.current;
+    if (!video || skip) return;
+    if (!("IntersectionObserver" in window)) { setNear(true); return; }
+    const loader = new IntersectionObserver((entries) => { if (entries.some((e) => e.isIntersecting)) { setNear(true); loader.disconnect(); } }, { rootMargin: "900px 0px" });
+    const player = new IntersectionObserver((entries) => {
+      entries.forEach((e) => { if (e.isIntersecting) void video.play().catch(() => undefined); else video.pause(); });
+    });
+    loader.observe(video); player.observe(video);
+    return () => { loader.disconnect(); player.disconnect(); };
+  }, [skip]);
+  return <video ref={(el) => { localRef.current = el; if (videoRef) videoRef.current = el; }} src={near && !skip ? src : undefined} poster={poster} autoPlay muted loop playsInline preload={near ? "auto" : "none"} onError={onError}/>;
+}
+
 function SectionBackgroundMedia({url,alt}:{url:string|null|undefined;alt?:string|null}) {
   if (!url) return null;
   const isVideo = isVideoMediaUrl(url);
   return <div className="tem-section-background-media" aria-hidden="true">
-    {isVideo ? <video src={url} autoPlay muted loop playsInline preload="auto" onError={e=>{e.currentTarget.style.display="none";}} /> : <img src={url} alt={alt||""} loading="eager" fetchPriority="high" />}
+    {isVideo ? <AmbientVideo src={url} onError={e=>{e.currentTarget.style.display="none";}} /> : <img src={url} alt={alt||""} loading="lazy" decoding="async" />}
   </div>;
 }
 function HeroBackgroundMedia({videoUrl,imageUrl}:{videoUrl?:string|null;imageUrl?:string|null}) {
@@ -144,8 +169,8 @@ function HeroBackgroundMedia({videoUrl,imageUrl}:{videoUrl?:string|null;imageUrl
   if (!source) return null;
   return <div className="hero-uploaded-media" aria-hidden="true">
     {isVideo
-      ? <video ref={videoRef} src={source} autoPlay muted loop playsInline preload="auto" poster={videoUrl?imageUrl||undefined:undefined} onError={e=>{e.currentTarget.style.display="none";}} />
-      : <img src={source} alt="" loading="eager" fetchPriority="high" />}
+      ? <AmbientVideo videoRef={videoRef} src={source} poster={videoUrl&&imageUrl&&!isVideoMediaUrl(imageUrl)?imageUrl:undefined} onError={e=>{e.currentTarget.style.display="none";}} />
+      : <img src={source} alt="" loading="lazy" decoding="async" />}
   </div>;
 }
 
@@ -1063,7 +1088,7 @@ function PublicSite() {
       </header>
 
       <div className="hero-scroll-track" style={{display:sectionVisible("hero")?"":"none"}}><section className="hero" aria-label="TEM Pub and Grill featured combination">
-<div className="hero-image" style={siteContent["hero.background_image"]?.media_url&&!isVideoMediaUrl(siteContent["hero.background_image"].media_url)?{backgroundImage:`url("${siteContent["hero.background_image"].media_url}")`}:undefined}/><div className="hero-opening-film" data-hero-opening-film aria-hidden="true"><video muted loop autoPlay playsInline preload="auto" poster="/assets/tem-chips-poster.jpg"><source src="/assets/tem-chips-mobile.mp4" type="video/mp4" media="(max-width: 800px)"/><source src="/assets/tem-chips.mp4" type="video/mp4"/></video></div><div className="hero-scene hero-scene-cola"/><div className="hero-scene hero-scene-bread"/><video className="hero-chips-film" src="/assets/tem-chips.mp4" muted playsInline preload="auto" aria-hidden="true"/><div className="hero-shade"/>
+<div className="hero-image" style={siteContent["hero.background_image"]?.media_url&&!isVideoMediaUrl(siteContent["hero.background_image"].media_url)?{backgroundImage:`url("${siteContent["hero.background_image"].media_url}")`}:undefined}/><div className="hero-opening-film" data-hero-opening-film aria-hidden="true"><video muted loop autoPlay playsInline preload="auto" poster="/assets/tem-chips-poster.jpg"><source src="/assets/tem-chips-mobile.mp4" type="video/mp4" media="(max-width: 800px)"/><source src="/assets/tem-chips.mp4" type="video/mp4"/></video></div><div className="hero-scene hero-scene-cola"/><div className="hero-scene hero-scene-bread"/><video className="hero-chips-film" src={typeof window!=="undefined"&&window.matchMedia("(max-width: 800px)").matches?"/assets/tem-chips-mobile.mp4":"/assets/tem-chips.mp4"} muted playsInline preload="auto" aria-hidden="true"/><div className="hero-shade"/>
 <div className="hero-opening" data-hero-opening><div className="hero-wordmark" aria-hidden="true"><span className="hero-wordmark-letters"><i>T</i><i>E</i><i>M</i><b>.</b></span><small>PUB &amp; GRILL</small></div><span className="hero-opening-kicker">{copy("hero.eyebrow","THE KITCHEN IS ON · TEM PUB & GRILL")}</span><h1><span className="tem-visually-hidden">TEM Pub &amp; Grill, Mapale Village: </span>{copy("hero.title","Made over fire.")}</h1><span className="hero-opening-line">{copy("hero.subline","STRAIGHT FROM THE GRILL. SERVED WITH CHARACTER.")}</span><span className="hero-scroll-cue">SCROLL TO DISCOVER <i>↓</i></span></div>
 <div className="hero-story-copy"><p data-story-line="one">{copy("hero.story_pork","Pork & beef. / Fire-kissed favourites.").split(" / ")[0]}<br/><em>{copy("hero.story_pork","Pork & beef. / Fire-kissed favourites.").split(" / ")[1]}</em></p><p data-story-line="two">{copy("hero.story_chicken","Chicken from the grill. / Cooked for the craving.").split(" / ")[0]}<br/><em>{copy("hero.story_chicken","Chicken from the grill. / Cooked for the craving.").split(" / ")[1]}</em></p><p data-story-line="three">{copy("hero.story_wings","Wings, beef slim steak & wors. / Make it a proper TEM plate.").split(" / ")[0]}<br/><em>{copy("hero.story_wings","Wings, beef slim steak & wors. / Make it a proper TEM plate.").split(" / ")[1]}</em></p></div>
 <div className="hero-products" aria-label="TEM grilled food"><img className="hero-product hero-product-cola" src={media("hero.image_pork","https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=1400&q=90")} alt="Charcoal-grilled beef and pork"/><img className="hero-product hero-product-bread" src={media("hero.image_chicken","https://images.unsplash.com/photo-1598103442097-8b74394b95c6?auto=format&fit=crop&w=1200&q=90")} alt="Golden flame-grilled chicken"/><div className="hero-product hero-product-trio" data-hero-trio><img data-trio="wings" src={media("hero.image_wings","https://images.unsplash.com/photo-1567620832903-9fc6debc209f?auto=format&fit=crop&w=1100&q=82")} alt="Grilled chicken wings" loading="lazy" decoding="async"/><img data-trio="steak" src={media("hero.image_steak","https://images.unsplash.com/photo-1558030006-450675393462?auto=format&fit=crop&w=1100&q=82")} alt="Sliced beef slim steak" loading="lazy" decoding="async"/><img data-trio="wors" src={media("hero.image_wors","https://images.unsplash.com/photo-1585325701165-351af916e581?auto=format&fit=crop&w=1100&q=82")} alt="Grilled wors" loading="lazy" decoding="async"/></div></div>

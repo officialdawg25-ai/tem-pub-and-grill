@@ -60,7 +60,12 @@ https://:worker.:account.workers.dev/*
 
 # Unhashed media (scroll frames, hero assets, brand files): cache, but allow updates.
 /assets/*
-  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000
+
+# Media service worker: always revalidate so cache-strategy updates roll out.
+/sw.js
+  Cache-Control: no-cache
+  Service-Worker-Allowed: /
 /brand/*
   Cache-Control: public, max-age=604800, stale-while-revalidate=2592000
 /favicon.ico
