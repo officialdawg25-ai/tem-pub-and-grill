@@ -1005,14 +1005,12 @@ function PublicSite() {
       <section className="bakery-transition" style={{display:sectionVisible("bakery-transition")?"":"none"}} aria-label="A cinematic transition from the grill into the bakery">
         <div className="bakery-transition-stage" style={siteContent["bakery.transition_heading"]?.media_url?{backgroundImage:"url("+siteContent["bakery.transition_heading"].media_url+")"}:undefined}>
           <div className="bakery-transition-copy">
-            <span>02 / A CHANGE OF CRAFT</span>
             <h2>{copy("bakery.transition_heading","From the fire. Into the flour.")}</h2>
             <p>{copy("bakery.transition_description","The grill gives way to the warmth of the bakery. A little flour in the air, and something fresh is on its way.")}</p>
           </div>
           <div className="flour-clap-scene" aria-hidden="true">
             <ScrollSequence basePath="/assets/scroll-sequences/bakery" label="Baker clapping flour from their hands" scrub={0.35} />
           </div>
-          <div className="bakery-transition-footer"><span>TEM PUB &amp; GRILL</span><span>THE BAKERY — FRESHLY MADE</span><span>KEEP SCROLLING ↓</span></div>
         </div>
       </section>
 
