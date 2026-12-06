@@ -2,9 +2,11 @@ import { useState, type FormEvent } from "react";
 import { ArrowRight, LockKeyhole } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import { track } from "../lib/analytics";
+import { optionExtra, saveOrder, type OptionSelection, type ProductOptionGroup } from "../lib/orders";
 
-type Line = { product: { id: string; name?: string; price?: number; category?: string }; quantity: number };
-export default function CheckoutForm({cart,collectionEnabled,deliveryEnabled,onBack}:{cart:Line[];collectionEnabled:boolean;deliveryEnabled:boolean;onBack:()=>void}) {
+type Line = { product: { id: string; name?: string; price?: number; category?: string; options?: ProductOptionGroup[] }; quantity: number; options?: OptionSelection; note?: string };
+const unitPrice=(line:Line)=>(line.product.price||0)+optionExtra(line.product.options,line.options);
+export default function CheckoutForm({cart,collectionEnabled,deliveryEnabled,onBack,onOrderSaved}:{cart:Line[];collectionEnabled:boolean;deliveryEnabled:boolean;onBack:()=>void;onOrderSaved?:()=>void}) {
   const [name,setName]=useState("");
   const [phone,setPhone]=useState("");
   const [email,setEmail]=useState("");
@@ -19,18 +21,24 @@ export default function CheckoutForm({cart,collectionEnabled,deliveryEnabled,onB
     if(!email.trim()){setError("Enter an email address for your PayFast payment receipt.");return;}
     if(!collectionEnabled&&!deliveryEnabled){setError("TEM has not enabled a fulfilment method yet.");return;}
     setBusy(true);setError("");
-    const items=cart.map(line=>({item_id:line.product.id,item_name:line.product.name||line.product.id,item_category:line.product.category,price:line.product.price,quantity:line.quantity}));
-    const value=Number(cart.reduce((sum,line)=>sum+(line.product.price||0)*line.quantity,0).toFixed(2));
+    const items=cart.map(line=>({item_id:line.product.id,item_name:line.product.name||line.product.id,item_category:line.product.category,price:unitPrice(line),quantity:line.quantity}));
+    const value=Number(cart.reduce((sum,line)=>sum+unitPrice(line)*line.quantity,0).toFixed(2));
     track("begin_checkout",{currency:"ZAR",value,items});
     const {data,error:invokeError}=await supabase.functions.invoke("payfast-checkout",{body:{
       name,phone,email,fulfilment_method:fulfilment,address,note,return_origin:window.location.origin,
-      items:cart.map(line=>({product_id:line.product.id,quantity:line.quantity}))
+      items:cart.map(line=>({product_id:line.product.id,quantity:line.quantity,options:line.options||{},note:line.note||""}))
     }});
     if(invokeError||data?.error||!data?.payment?.action||!data?.payment?.fields) {
       setError(data?.error||invokeError?.message||"We could not start your payment. Please try again.");
       setBusy(false);return;
     }
     // The server has created the order; payment is confirmed later via PayFast ITN.
+    // Keep the order reference and one-time collection code on this device, before
+    // leaving for PayFast, so the customer can show it at the counter later.
+    if(data.order?.order_id&&data.order?.order_number){
+      saveOrder({ref:String(data.order.order_id),order_number:String(data.order.order_number),code:typeof data.order.collection_code==="string"?data.order.collection_code:null,total:Number(data.order.total)||value,fulfilment:fulfilment,created:Date.now()});
+      onOrderSaved?.();
+    }
     track("order_submission",{order_number:data.order?.order_number,fulfilment_method:fulfilment,currency:"ZAR",value});
     const form=document.createElement("form");
     form.method="POST";
@@ -52,7 +60,7 @@ export default function CheckoutForm({cart,collectionEnabled,deliveryEnabled,onB
     {fulfilment==="delivery" && <label>Delivery address<textarea value={address} onChange={e=>setAddress(e.target.value)} required minLength={8} maxLength={500} rows={2}/></label>}
     <label>Anything we should know? <span className="optional-label">OPTIONAL</span><textarea value={note} onChange={e=>setNote(e.target.value)} maxLength={1000} rows={2}/></label>
     {error && <p className="checkout-error" role="alert">{error}</p>}
-    <p className="checkout-disclaimer">You will be redirected to PayFast's secure payment page. TEM only marks an order as paid after its server verifies PayFast's transaction notification.</p>
+    <p className="checkout-disclaimer">After payment you will get a private 6-digit collection code. Show it to the cashier when you collect; it keeps your order from being handed to anyone else. You will be redirected to PayFast's secure payment page. TEM only marks an order as paid after its server verifies PayFast's transaction notification.</p>
     <button className="button button-dark full-button" disabled={busy}>{busy?"Connecting to PayFast…":"Continue to PayFast"} <LockKeyhole size={14}/><ArrowRight size={16}/></button>
   </form>;
 }

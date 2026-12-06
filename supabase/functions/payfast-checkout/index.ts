@@ -31,9 +31,11 @@ const url=Deno.env.get("SUPABASE_URL"),key=Deno.env.get("SUPABASE_SERVICE_ROLE_K
 if(!url||!key||!merchantId||!merchantKey)return reply(503,{error:"PayFast is selected but merchant credentials have not been configured by TEM."});
 let body:Record<string,unknown>;try{body=await req.json()}catch{return reply(400,{error:"Invalid checkout request"});}
 if(typeof body.name!=="string"||body.name.trim().length<2||typeof body.phone!=="string"||body.phone.replace(/[^0-9+]/g,"").length<7||typeof body.email!=="string"||!/^\S+@\S+\.\S+$/.test(body.email)||!Array.isArray(body.items)||body.items.length<1||body.items.length>20)return reply(400,{error:"Check your name, phone, email and basket."});
+// Only forward the fields the database prices and validates itself.
+const cleanItems=(body.items as unknown[]).map((raw)=>{const item=(raw&&typeof raw==="object"?raw:{}) as Record<string,unknown>;const options=item.options&&typeof item.options==="object"&&!Array.isArray(item.options)?item.options:{};return {product_id:item.product_id,quantity:item.quantity,options,note:typeof item.note==="string"?item.note.trim().slice(0,200):""};});
 const client=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}});
-const {data:order,error}=await client.rpc("create_tem_order",{p_customer_name:body.name.trim(),p_customer_phone:body.phone.trim(),p_customer_email:body.email.trim(),p_items:body.items,p_fulfilment_method:body.fulfilment_method,p_delivery_address:typeof body.address==="string"?body.address.trim().slice(0,500):null,p_customer_note:typeof body.note==="string"?body.note.trim().slice(0,1000):null});
-if(error||!order?.order_id)return reply(400,{error:error?.message?.includes("not enabled")||error?.message?.includes("not currently")?error.message:"We could not create your order. Please verify your basket and try again."});
+const {data:order,error}=await client.rpc("create_tem_order",{p_customer_name:body.name.trim(),p_customer_phone:body.phone.trim(),p_customer_email:body.email.trim(),p_items:cleanItems,p_fulfilment_method:body.fulfilment_method,p_delivery_address:typeof body.address==="string"?body.address.trim().slice(0,500):null,p_customer_note:typeof body.note==="string"?body.note.trim().slice(0,1000):null});
+if(error||!order?.order_id)return reply(400,{error:error?.message&&/not enabled|not currently|no longer available|Please choose|Only one|preferences/i.test(error.message)?error.message:"We could not create your order. Please verify your basket and try again."});
 const returnOrigin=typeof body.return_origin==="string"?body.return_origin:"";
 let safeOrigin="";
 try {
@@ -51,5 +53,5 @@ const origin=safeOrigin+"/";
 const fields:Record<string,string>={merchant_id:merchantId,merchant_key:merchantKey,return_url:origin+"?payment=return&ref="+paymentId,cancel_url:origin+"?payment=cancel&ref="+paymentId,notify_url:url+"/functions/v1/payfast-itn",name_first:first.slice(0,100),name_last:last.slice(0,100),email_address:String(body.email).trim(),m_payment_id:paymentId,amount,item_name:("TEM order "+order.order_number).slice(0,100),item_description:"TEM Pub & Grill online order"};
 fields.signature=await signature(fields,passphrase);
 const host=mode==="live"?"www.payfast.co.za":"sandbox.payfast.co.za";
-return reply(200,{payment:{action:"https://"+host+"/eng/process",fields},order:{order_number:order.order_number,order_id:order.order_id}});
+return reply(200,{payment:{action:"https://"+host+"/eng/process",fields},order:{order_number:order.order_number,order_id:order.order_id,total:order.total,collection_code:order.collection_code??null}});
 });

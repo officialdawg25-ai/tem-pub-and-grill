@@ -5,6 +5,9 @@ import { ArrowRight, ArrowUpRight, Menu, Minus, Plus, Sparkles, X } from "lucide
 import { hasSupabaseConfig, supabase } from "./lib/supabase";
 import { demoProducts, type Product } from "./data/demo";
 import CheckoutForm from "./components/CheckoutForm";
+import ProductOptionsDialog from "./components/ProductOptionsDialog";
+import OrderTracker from "./components/OrderTracker";
+import { loadSavedOrders, optionExtra, optionSummary, parseOptionGroups, type OptionSelection, type SavedOrder } from "./lib/orders";
 import DemoCheckoutForm from "./components/DemoCheckoutForm";
 import AnalyticsConsent, { CookiePreferencesLink } from "./components/AnalyticsConsent";
 import { track, trackPurchaseOnce } from "./lib/analytics";
@@ -38,7 +41,9 @@ function afterPageLoad(callback: () => void, ceilingMs = 4000) {
   return () => { done = true; window.removeEventListener("load", onLoad); clearTimeout(ceiling); };
 }
 
-type CartLine = { product: Product; quantity: number };
+type CartLine = { key: string; product: Product; quantity: number; options?: OptionSelection; note?: string };
+const cartKey = (productId: string, options?: OptionSelection, note?: string) => productId + (options && Object.keys(options).length ? "|" + JSON.stringify(options) : "") + (note ? "|" + note : "");
+const lineUnitPrice = (line: CartLine) => line.product.price + optionExtra(line.product.options, line.options);
 
 function PlasticCarrierBagIcon({ size = 18 }: { size?: number }) {
   return (
@@ -539,10 +544,13 @@ function PublicSite() {
     try {
       const saved = window.localStorage.getItem("tem-cart-v1");
       const parsed = saved ? JSON.parse(saved) : [];
-      return Array.isArray(parsed) ? parsed.filter((line: any) => line?.product?.id && Number.isInteger(line.quantity) && line.quantity > 0) : [];
+      return Array.isArray(parsed) ? parsed.filter((line: any) => line?.product?.id && Number.isInteger(line.quantity) && line.quantity > 0).map((line: any) => ({ ...line, key: typeof line.key === "string" ? line.key : cartKey(line.product.id, line.options, line.note) })) : [];
     } catch { return []; }
   });
   const [cartOpen, setCartOpen] = useState(false);
+  const [optionsProduct, setOptionsProduct] = useState<Product | null>(null);
+  const [savedOrders, setSavedOrders] = useState<SavedOrder[]>(() => loadSavedOrders());
+  const [trackerOpen, setTrackerOpen] = useState(() => new URLSearchParams(window.location.search).get("payment") === "return" && loadSavedOrders().length > 0);
   const [demoCheckoutOpen, setDemoCheckoutOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [menuLoading, setMenuLoading] = useState(!initialPublicSiteCache);
@@ -980,7 +988,7 @@ function PublicSite() {
         return;
       }
       const [menuResult, settingsResult, contentResult, sectionResult, eventsResult, promotionsResult, galleryResult] = await Promise.all([
-        supabase.from("products").select("id,name,description,price,portion_label,menu_group,image_url,is_demo,categories(slug)").eq("is_published", true).eq("is_available", true).order("sort_order"),
+        supabase.from("products").select("*,categories(slug)").eq("is_published", true).eq("is_available", true).order("sort_order"),
         supabase.from("business_settings").select("business_name,tagline,phone,whatsapp_number,email,address,opening_hours,orders_enabled,collection_enabled,delivery_enabled").eq("id", 1).maybeSingle(),
         supabase.from("site_content").select("content_key,content,media_url,media_alt").eq("is_published", true),
         supabase.from("site_sections").select("section_key,is_enabled"),
@@ -992,7 +1000,7 @@ function PublicSite() {
       const mappedProducts = !menuResult.error && menuResult.data ? menuResult.data.map((row: any) => ({
         id: row.id, name: row.name, description: row.description || "",
         price: Number(row.price), portion_label: row.portion_label || "", category: ["bakery","kitchen","braai","tavern"].includes(row.categories?.slug) ? row.categories.slug : "kitchen",
-        image: row.image_url || "", is_demo: Boolean(row.is_demo),
+        image: row.image_url || "", is_demo: Boolean(row.is_demo), options: parseOptionGroups(row.options),
         menuGroup: row.menu_group || (/pork/i.test(row.name) ? "pork" : /beef|steak/i.test(row.name) ? "beef" : /chicken/i.test(row.name) ? "chicken" : /wing/i.test(row.name) ? "wings" : /pap|fries|chips/i.test(row.name) ? "sides" : undefined),
       })) as Product[] : null;
       const nextSettings = !settingsResult.error ? settingsResult.data : undefined;
@@ -1049,21 +1057,26 @@ function PublicSite() {
   const grillProducts = useMemo(() => products.filter(product => !product.is_demo && (product.category === "kitchen" || product.category === "braai")), [products]);
   const visibleGrillProducts = grillProducts.filter(product => activeGrillCategory === "all" || (activeGrillCategory === "pork-beef" ? product.menuGroup === "pork" || product.menuGroup === "beef" : product.menuGroup === activeGrillCategory));
   const itemCount = cart.reduce((sum, line) => sum + line.quantity, 0);
-  const subtotal = cart.reduce((sum, line) => sum + line.product.price * line.quantity, 0);
+  const subtotal = cart.reduce((sum, line) => sum + lineUnitPrice(line) * line.quantity, 0);
   const isPreviewBasket = cart.some(line => line.product.is_demo) || !settings?.orders_enabled || (!settings?.collection_enabled && !settings?.delivery_enabled);
 
-  function add(product: Product, quantity = 1) {
+  function add(product: Product, quantity = 1, options?: OptionSelection, note?: string) {
+    // Items with preferences (e.g. sauce / no sauce) ask first.
+    if (product.options?.length && !options) { setOptionsProduct(product); return; }
+    const unit = product.price + optionExtra(product.options, options);
     if (!product.is_demo && product.price > 0) {
-      track("add_to_cart", { currency: "ZAR", value: Number((product.price * quantity).toFixed(2)), items: [{ item_id: product.id, item_name: product.name, item_category: product.category, price: product.price, quantity }] });
+      track("add_to_cart", { currency: "ZAR", value: Number((unit * quantity).toFixed(2)), items: [{ item_id: product.id, item_name: product.name, item_category: product.category, price: unit, quantity }] });
     }
+    const key = cartKey(product.id, options, note);
     setCart(current => {
-      const found = current.find(line => line.product.id === product.id);
-      return found ? current.map(line => line.product.id === product.id ? { ...line, quantity: line.quantity + quantity } : line) : [...current, { product, quantity }];
+      const found = current.find(line => line.key === key);
+      return found ? current.map(line => line.key === key ? { ...line, quantity: Math.min(30, line.quantity + quantity) } : line) : [...current, { key, product, quantity, options, note: note || undefined }];
     });
+    setOptionsProduct(null);
     setCartOpen(true);
   }
-  function changeQuantity(id: string, delta: number) {
-    setCart(current => current.map(line => line.product.id === id ? { ...line, quantity: line.quantity + delta } : line).filter(line => line.quantity > 0));
+  function changeQuantity(key: string, delta: number) {
+    setCart(current => current.map(line => line.key === key ? { ...line, quantity: Math.min(30, line.quantity + delta) } : line).filter(line => line.quantity > 0));
   }
 
   if (window.location.pathname.startsWith("/admin") || window.location.pathname.startsWith("/staff") || window.location.pathname.startsWith("/manage")) return <OwnerStaffPortal />;
@@ -1071,6 +1084,9 @@ function PublicSite() {
   return (
     <main className="site-shell">
       {paymentNotice && <div className="payment-return-notice" role="status">{paymentNotice}</div>}
+      {optionsProduct && <ProductOptionsDialog product={optionsProduct} money={money} onClose={() => setOptionsProduct(null)} onAdd={(product, quantity, options, note) => add(product, quantity, options, note)}/>}
+      {trackerOpen && savedOrders.length > 0 && <OrderTracker orders={savedOrders} onClose={() => { setTrackerOpen(false); setSavedOrders(loadSavedOrders()); }}/>}
+      {savedOrders.length > 0 && !trackerOpen && !cartOpen && <button type="button" className="tem-track-chip" onClick={() => setTrackerOpen(true)}>Your order &amp; collection code</button>}
       <header className="site-header">
         <a className="wordmark" href="#" aria-label="TEM home">TEM<span className="wordmark-period">.</span><small>PUB & GRILL</small></a>
         <nav className={mobileOpen ? "main-nav is-open" : "main-nav"}>
@@ -1351,7 +1367,7 @@ function PublicSite() {
 
       {itemCount > 0 && !cartOpen && <button className="mobile-cart-summary" onClick={() => setCartOpen(true)} aria-label={"Open basket with " + itemCount + " items"}><span><PlasticCarrierBagIcon size={17}/><b>{itemCount} {itemCount === 1 ? "item" : "items"}</b></span><strong>{money(subtotal)}</strong><ArrowRight size={17}/></button>}
       {cartOpen && <div className="drawer-backdrop" onMouseDown={e => {if(e.target===e.currentTarget)setCartOpen(false);}}><aside className="cart-drawer"><div className="drawer-head"><div><span className="section-kicker">YOUR SELECTION</span><h2>The basket <em>({itemCount})</em></h2></div><button className="icon-button" onClick={() => setCartOpen(false)} aria-label="Close basket"><X/></button></div>
-        {cart.length===0 ? <div className="empty-cart"><PlasticCarrierBagIcon size={30}/><h3>Nothing on the table yet.</h3><p>Explore the menu and add something that catches your eye.</p><button className="button button-dark" onClick={() => setCartOpen(false)}>Explore menu <ArrowRight size={16}/></button></div> : <><div className="cart-lines">{cart.map(line=><div className="cart-line" key={line.product.id}><img src={line.product.image} alt=""/><div className="cart-line-info"><b>{line.product.name}</b><span>{line.product.is_demo || line.product.price<=0 ? "PRICE TBC" : money(line.product.price)}</span><div className="quantity-control"><button onClick={() => changeQuantity(line.product.id,-1)} aria-label="Decrease quantity"><Minus size={13}/></button><span>{line.quantity}</span><button onClick={() => changeQuantity(line.product.id,1)} aria-label="Increase quantity"><Plus size={13}/></button></div></div><strong>{line.product.is_demo || line.product.price<=0 ? "TBC" : money(line.product.price*line.quantity)}</strong></div>)}</div><div className="cart-total"><span>{isPreviewBasket ? "Preview subtotal" : "Subtotal"}</span><b>{cart.some(line=>line.product.is_demo || line.product.price<=0) ? "To be confirmed" : money(subtotal)}</b></div>{isPreviewBasket ? <><div className="cart-demo-warning"><Sparkles size={16}/><span>This is a demonstration basket. No order will be sent and no payment will be taken. TEM's menu, fulfilment and ordering settings are awaiting owner confirmation.</span></div>{!demoCheckoutOpen ? <button className="button button-dark full-button" onClick={() => setDemoCheckoutOpen(true)}>Preview checkout <ArrowRight size={16}/></button> : <DemoCheckoutForm collectionEnabled={Boolean(settings?.collection_enabled)} deliveryEnabled={Boolean(settings?.delivery_enabled)} onBack={() => setDemoCheckoutOpen(false)} />}</> : <CheckoutForm cart={cart} collectionEnabled={Boolean(settings?.collection_enabled)} deliveryEnabled={Boolean(settings?.delivery_enabled)} onBack={() => setCartOpen(false)} />}</>}
+        {cart.length===0 ? <div className="empty-cart"><PlasticCarrierBagIcon size={30}/><h3>Nothing on the table yet.</h3><p>Explore the menu and add something that catches your eye.</p><button className="button button-dark" onClick={() => setCartOpen(false)}>Explore menu <ArrowRight size={16}/></button></div> : <><div className="cart-lines">{cart.map(line=><div className="cart-line" key={line.key}><img src={line.product.image} alt=""/><div className="cart-line-info"><b>{line.product.name}</b>{(optionSummary(line.product.options,line.options)||line.note) && <small className="cart-line-options">{[optionSummary(line.product.options,line.options),line.note?"“"+line.note+"”":""].filter(Boolean).join(" · ")}</small>}<span>{line.product.is_demo || line.product.price<=0 ? "PRICE TBC" : money(lineUnitPrice(line))}</span><div className="quantity-control"><button onClick={() => changeQuantity(line.key,-1)} aria-label="Decrease quantity"><Minus size={13}/></button><span>{line.quantity}</span><button onClick={() => changeQuantity(line.key,1)} aria-label="Increase quantity"><Plus size={13}/></button></div></div><strong>{line.product.is_demo || line.product.price<=0 ? "TBC" : money(lineUnitPrice(line)*line.quantity)}</strong></div>)}</div><div className="cart-total"><span>{isPreviewBasket ? "Preview subtotal" : "Subtotal"}</span><b>{cart.some(line=>line.product.is_demo || line.product.price<=0) ? "To be confirmed" : money(subtotal)}</b></div>{isPreviewBasket ? <><div className="cart-demo-warning"><Sparkles size={16}/><span>This is a demonstration basket. No order will be sent and no payment will be taken. TEM's menu, fulfilment and ordering settings are awaiting owner confirmation.</span></div>{!demoCheckoutOpen ? <button className="button button-dark full-button" onClick={() => setDemoCheckoutOpen(true)}>Preview checkout <ArrowRight size={16}/></button> : <DemoCheckoutForm collectionEnabled={Boolean(settings?.collection_enabled)} deliveryEnabled={Boolean(settings?.delivery_enabled)} onBack={() => setDemoCheckoutOpen(false)} />}</> : <CheckoutForm cart={cart} onOrderSaved={() => setSavedOrders(loadSavedOrders())} collectionEnabled={Boolean(settings?.collection_enabled)} deliveryEnabled={Boolean(settings?.delivery_enabled)} onBack={() => setCartOpen(false)} />}</>}
       </aside></div>}
       <AnalyticsConsent/>
     </main>
