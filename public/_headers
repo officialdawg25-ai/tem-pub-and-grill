@@ -15,6 +15,8 @@ https://:project.pages.dev/*
   X-Robots-Tag: noindex, nofollow
 https://:version.:project.pages.dev/*
   X-Robots-Tag: noindex, nofollow
+https://:worker.:account.workers.dev/*
+  X-Robots-Tag: noindex, nofollow
 
 # HTML entry point: always revalidate (ETag) so content updates appear
 # immediately, without "no-store" (which disables the back/forward cache).

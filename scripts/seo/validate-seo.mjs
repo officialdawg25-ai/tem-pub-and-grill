@@ -89,6 +89,7 @@ for (const route of ["/admin", "/staff", "/manage", "/set-password", "/auth/*"])
   if (!/X-Robots-Tag:\s*noindex/i.test(block)) fail(`_headers: ${route} must send X-Robots-Tag: noindex`);
 }
 if (!/https:\/\/:project\.pages\.dev\/\*\s*\n\s*X-Robots-Tag:\s*noindex/i.test(headers)) fail("_headers: *.pages.dev must be noindex");
+if (!/https:\/\/:worker\.:account\.workers\.dev\/\*\s*\n\s*X-Robots-Tag:\s*noindex/i.test(headers)) fail("_headers: *.workers.dev must be noindex");
 for (const header of ["Content-Security-Policy", "X-Content-Type-Options", "Referrer-Policy", "Permissions-Policy"]) {
   if (!headers.includes(header + ":")) fail(`_headers: missing ${header}`);
 }

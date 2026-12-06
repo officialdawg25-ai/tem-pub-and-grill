@@ -26,6 +26,14 @@ class AppErrorBoundary extends Component<{children:ReactNode},{error:Error|null}
   }
 }
 
+// Belt and braces: platform hostnames (*.pages.dev, *.workers.dev) must never
+// be indexed, whatever headers the platform sends.
+if (/\.(pages|workers)\.dev$/i.test(window.location.hostname)) {
+  let robots = document.querySelector<HTMLMetaElement>('meta[name="robots"]');
+  if (!robots) { robots = document.createElement("meta"); robots.name = "robots"; document.head.appendChild(robots); }
+  robots.content = "noindex, nofollow";
+}
+
 initAnalytics();
 
 const root=document.getElementById("root");

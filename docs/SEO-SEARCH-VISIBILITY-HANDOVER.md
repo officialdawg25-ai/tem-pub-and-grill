@@ -95,6 +95,8 @@ Everything in section 2 is deployable now, but **Google cannot crawl, verify or 
 2. Decide the canonical form. Recommended: the apex (`https://<domain>/`), with `www` redirecting to it.
 
 ### 4.2 Make one Cloudflare project the production site
+> **Update, 6 December 2026:** at the owner's request this work was merged into `main`. `wrangler.jsonc` now gives the Workers Builds project `tem-pub-and-grill` a valid static-assets configuration (build `npm run build`, assets `dist/`, real 404s, `_headers`/`_redirects` honoured), and `.env.production` provides the public Supabase URL and publishable key as build defaults. The `*.workers.dev` and `*.pages.dev` hosts are always `noindex`. Attaching the business domain to the **Worker** (Worker → Settings → Domains & Routes → Add custom domain) is now the simplest path to production; the Pages steps below remain valid if you prefer Pages.
+
 1. **Merge the work into `main`.** `main` currently contains no website. Merge `feature/bakery-cinematic-department` and then this branch (Noctra Hours can open the pull request on request).
 2. In Cloudflare → Workers & Pages → `tem-pub-and-grill-preview` → Settings → Builds: set the **production branch to `main`**. Either delete or fix the failing *Workers Builds* project `tem-pub-and-grill`, so two projects do not deploy the same site.
 3. Custom domains → add `<domain>` and `www.<domain>` (Cloudflare creates the DNS records when the zone is on Cloudflare).
