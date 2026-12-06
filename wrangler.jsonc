@@ -1,0 +1,16 @@
+// Cloudflare Workers (static assets) configuration for the production Worker
+// "tem-pub-and-grill" (Workers Builds). The name must match the Worker.
+// Cloudflare Pages ignores this file because it has no pages_build_output_dir.
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "tem-pub-and-grill",
+  "compatibility_date": "2026-11-01",
+  // `wrangler deploy` runs the full production build (scroll frames, typecheck, Vite, SEO files).
+  "build": { "command": "npm run build" },
+  "assets": {
+    "directory": "./dist",
+    // Unknown URLs return dist/404.html with HTTP 404 (no soft 404s).
+    "not_found_handling": "404-page",
+    "html_handling": "auto-trailing-slash"
+  }
+}

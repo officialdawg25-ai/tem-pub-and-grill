@@ -1,0 +1,72 @@
+# TEM Pub & Grill: Cloudflare Pages response headers.
+# Docs: https://developers.cloudflare.com/pages/configuration/headers/
+
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: DENY
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), usb=(), browsing-topics=()
+  Strict-Transport-Security: max-age=31536000
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://www.googletagmanager.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https:; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; frame-src https://maps.google.com https://www.google.com; worker-src 'self' blob:; form-action 'self' https://www.payfast.co.za https://sandbox.payfast.co.za; frame-ancestors 'none'; base-uri 'self'; object-src 'none'; upgrade-insecure-requests
+
+# Every *.pages.dev hostname (production alias, branch aliases and per-commit
+# previews) must never compete with the canonical business domain in search.
+https://:project.pages.dev/*
+  X-Robots-Tag: noindex, nofollow
+https://:version.:project.pages.dev/*
+  X-Robots-Tag: noindex, nofollow
+https://:worker.:account.workers.dev/*
+  X-Robots-Tag: noindex, nofollow
+
+# HTML entry point: always revalidate (ETag) so content updates appear
+# immediately, without "no-store" (which disables the back/forward cache).
+/
+  Cache-Control: no-cache
+/index.html
+  Cache-Control: no-cache
+
+# Private owner/staff portals and auth callbacks: never indexed, never cached.
+/admin
+  X-Robots-Tag: noindex, nofollow
+  Cache-Control: no-store
+/admin/*
+  X-Robots-Tag: noindex, nofollow
+  Cache-Control: no-store
+/staff
+  X-Robots-Tag: noindex, nofollow
+  Cache-Control: no-store
+/staff/*
+  X-Robots-Tag: noindex, nofollow
+  Cache-Control: no-store
+/manage
+  X-Robots-Tag: noindex, nofollow
+  Cache-Control: no-store
+/manage/*
+  X-Robots-Tag: noindex, nofollow
+  Cache-Control: no-store
+/set-password
+  X-Robots-Tag: noindex, nofollow
+  Cache-Control: no-store
+/auth/*
+  X-Robots-Tag: noindex, nofollow
+  Cache-Control: no-store
+
+/404.html
+  X-Robots-Tag: noindex
+
+# Content-hashed Vite bundles: safe to cache forever.
+/static/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Unhashed media (scroll frames, hero assets, brand files): cache, but allow updates.
+/assets/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+/brand/*
+  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000
+/favicon.ico
+  Cache-Control: public, max-age=604800
+
+/robots.txt
+  Cache-Control: public, max-age=3600
+/sitemap.xml
+  Cache-Control: public, max-age=3600

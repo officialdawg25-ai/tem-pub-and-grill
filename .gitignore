@@ -1,0 +1,9 @@
+node_modules
+dist
+.env
+.env.local
+.DS_Store
+*.tsbuildinfodist-production
+.wrangler
+public/assets/scroll-sequences/
+package-lock.json

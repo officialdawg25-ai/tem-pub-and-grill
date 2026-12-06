@@ -1,0 +1,1 @@
+create policy "Service role manages PayFast payment records" on public.order_payments for all to service_role using (true) with check (true);
