@@ -616,6 +616,8 @@ function PublicSite() {
     let heroMotion: gsap.MatchMedia | undefined;
     const context = gsap.context(() => {
       const opening = hero.querySelector<HTMLElement>("[data-hero-opening]");
+      const openingFilm = hero.querySelector<HTMLElement>("[data-hero-opening-film]");
+      const openingVideo = openingFilm?.querySelector("video");
       const cola = hero.querySelector<HTMLElement>(".hero-product-cola");
       const bread = hero.querySelector<HTMLElement>(".hero-product-bread");
       const chipsFilm = hero.querySelector<HTMLVideoElement>(".hero-chips-film");
@@ -623,7 +625,7 @@ function PublicSite() {
       const bgCola = hero.querySelector<HTMLElement>(".hero-scene-cola");
       const bgBread = hero.querySelector<HTMLElement>(".hero-scene-bread");
       const lines = gsap.utils.toArray<HTMLElement>("[data-story-line]");
-      if (!opening || !cola || !bread || !chipsFilm || !price || !bgCola || !bgBread || lines.length < 3) return;
+      if (!opening || !openingFilm || !cola || !bread || !chipsFilm || !price || !bgCola || !bgBread || lines.length < 3) return;
 
       const products = hero.querySelector<HTMLElement>(".hero-products");
       const copyBox = hero.querySelector<HTMLElement>(".hero-story-copy");
@@ -659,6 +661,18 @@ function PublicSite() {
         return { storyTop, endTop, height, panelTop: endTop + height + gap };
       };
 
+      // The opening chips film only needs to run while it is on screen.
+      if (openingVideo) {
+        const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        const playFilm = () => { if (!reduce) void openingVideo.play().catch(() => { /* autoplay is best-effort */ }); };
+        if (reduce) { openingVideo.removeAttribute("autoplay"); openingVideo.pause(); }
+        ScrollTrigger.create({
+          trigger: track, start: "top top", end: "bottom bottom",
+          onUpdate: (self) => { if (self.progress > .12) openingVideo.pause(); else playFilm(); },
+          onLeaveBack: playFilm
+        });
+      }
+
       const motion = heroMotion = gsap.matchMedia();
       motion.add({ wide: wideLandscape, narrow: `not all and ${wideLandscape}` }, (media) => {
         const wide = Boolean(media.conditions?.wide);
@@ -685,19 +699,20 @@ function PublicSite() {
           story.fromTo(products, { top: () => layout().storyTop, height: () => layout().height }, { top: () => layout().storyTop, height: () => layout().height, duration: .01 }, 0)
             .fromTo(price, { top: () => layout().panelTop }, { top: () => layout().panelTop, duration: .01 }, 0);
         }
-        story.to(opening, { autoAlpha: 0, y: -24, duration: .35 }, .08)
-          .to(bgCola, { autoAlpha: 1, duration: .55 }, .28)
-          .to(cola, wide ? { autoAlpha: 1, x: 0, y: 0, scale: 1, rotate: -1.2, duration: .72 } : { autoAlpha: 1, x: 0, y: 0, scale: 1.12, rotate: -5, duration: .72 }, .30)
-          .to(lines[0], { autoAlpha: 1, y: 0, duration: .3 }, .34)
-          .to(lines[0], { autoAlpha: 0, y: -10, duration: .2 }, .88)
-          .to(bgBread, { autoAlpha: 1, duration: .5 }, .92)
-          .to(bread, wide ? { autoAlpha: 1, x: 0, y: 0, scale: 1, rotate: 1.2, duration: .78, ease: "back.out(1.2)" } : { autoAlpha: 1, x: 0, y: 0, scale: 1, rotate: 2, duration: .78, ease: "back.out(1.2)" }, 1.02)
-          .to(lines[1], { autoAlpha: 1, y: 0, duration: .3 }, .96)
-          .to(lines[1], { autoAlpha: 0, y: -10, duration: .2 }, 1.5)
-          .to(chipsFilm, { autoAlpha: 1, duration: .65 }, 1.54)
-          .to(chipsFilm, { currentTime: 7.8, duration: .72, ease: "none" }, 1.54)
-          .to(lines[2], { autoAlpha: 1, y: 0, duration: .3 }, 1.56)
-          .to(lines[2], { autoAlpha: 0, y: -8, duration: .2 }, 2.12)
+        story.to(opening, { autoAlpha: 0, y: -24, duration: .35 }, .3)
+          .to(openingFilm, { autoAlpha: 0, duration: .4, ease: "none" }, .34)
+          .to(bgCola, { autoAlpha: 1, duration: .55 }, 0.58)
+          .to(cola, wide ? { autoAlpha: 1, x: 0, y: 0, scale: 1, rotate: -1.2, duration: .72 } : { autoAlpha: 1, x: 0, y: 0, scale: 1.12, rotate: -5, duration: .72 }, 0.6)
+          .to(lines[0], { autoAlpha: 1, y: 0, duration: .3 }, 0.64)
+          .to(lines[0], { autoAlpha: 0, y: -10, duration: .2 }, 1.18)
+          .to(bgBread, { autoAlpha: 1, duration: .5 }, 1.22)
+          .to(bread, wide ? { autoAlpha: 1, x: 0, y: 0, scale: 1, rotate: 1.2, duration: .78, ease: "back.out(1.2)" } : { autoAlpha: 1, x: 0, y: 0, scale: 1, rotate: 2, duration: .78, ease: "back.out(1.2)" }, 1.32)
+          .to(lines[1], { autoAlpha: 1, y: 0, duration: .3 }, 1.26)
+          .to(lines[1], { autoAlpha: 0, y: -10, duration: .2 }, 1.8)
+          .to(chipsFilm, { autoAlpha: 1, duration: .65 }, 1.84)
+          .to(chipsFilm, { currentTime: 7.8, duration: .72, ease: "none" }, 1.84)
+          .to(lines[2], { autoAlpha: 1, y: 0, duration: .3 }, 1.86)
+          .to(lines[2], { autoAlpha: 0, y: -8, duration: .2 }, 2.42)
           // Wait for the final wording to finish fading before moving the artwork.
           .to(products, wide ? {
             top: () => layout().endTop,
@@ -707,9 +722,9 @@ function PublicSite() {
             top: () => window.innerWidth <= 800 ? "24%" : "38%",
             duration: .72,
             ease: "power2.inOut"
-          }, 2.32)
+          }, 2.62)
           // Only reveal the panel after the upward movement has finished.
-          .to(price, { autoAlpha: 1, y: 0, duration: .55 }, 3.04);
+          .to(price, { autoAlpha: 1, y: 0, duration: .55 }, 3.34);
       });
     }, hero);
     return () => { heroMotion?.revert(); context.revert(); };
@@ -978,8 +993,8 @@ function PublicSite() {
       </header>
 
       <div className="hero-scroll-track" style={{display:sectionVisible("hero")?"":"none"}}><section className="hero" aria-label="TEM Pub and Grill featured combination">
-<div className="hero-image" style={siteContent["hero.background_image"]?.media_url&&!isVideoMediaUrl(siteContent["hero.background_image"].media_url)?{backgroundImage:`url("${siteContent["hero.background_image"].media_url}")`}:undefined}/><HeroBackgroundMedia videoUrl={siteContent["hero.background_video"]?.media_url} imageUrl={siteContent["hero.background_image"]?.media_url}/><div className="hero-scene hero-scene-cola"/><div className="hero-scene hero-scene-bread"/><video className="hero-chips-film" src="/assets/tem-chips.mp4" muted playsInline preload="auto" aria-hidden="true"/><div className="hero-shade"/>
-<div className="hero-opening" data-hero-opening><span className="hero-opening-kicker">{copy("hero.eyebrow","THE KITCHEN IS ON · TEM PUB & GRILL")}</span><h1><span className="tem-visually-hidden">TEM Pub &amp; Grill, Mapale Village: </span>{copy("hero.title","Made over fire.")}</h1><span className="hero-opening-line">{copy("hero.subline","STRAIGHT FROM THE GRILL. SERVED WITH CHARACTER.")}</span><span className="hero-scroll-cue">SCROLL TO DISCOVER <i>↓</i></span></div>
+<div className="hero-image" style={siteContent["hero.background_image"]?.media_url&&!isVideoMediaUrl(siteContent["hero.background_image"].media_url)?{backgroundImage:`url("${siteContent["hero.background_image"].media_url}")`}:undefined}/><div className="hero-opening-film" data-hero-opening-film aria-hidden="true"><video muted loop autoPlay playsInline preload="auto" poster="/assets/tem-chips-poster.jpg"><source src="/assets/tem-chips-mobile.mp4" type="video/mp4" media="(max-width: 800px)"/><source src="/assets/tem-chips.mp4" type="video/mp4"/></video></div><div className="hero-scene hero-scene-cola"/><div className="hero-scene hero-scene-bread"/><video className="hero-chips-film" src="/assets/tem-chips.mp4" muted playsInline preload="auto" aria-hidden="true"/><div className="hero-shade"/>
+<div className="hero-opening" data-hero-opening><div className="hero-wordmark" aria-hidden="true"><span className="hero-wordmark-letters"><i>T</i><i>E</i><i>M</i><b>.</b></span><small>PUB &amp; GRILL</small></div><span className="hero-opening-kicker">{copy("hero.eyebrow","THE KITCHEN IS ON · TEM PUB & GRILL")}</span><h1><span className="tem-visually-hidden">TEM Pub &amp; Grill, Mapale Village: </span>{copy("hero.title","Made over fire.")}</h1><span className="hero-opening-line">{copy("hero.subline","STRAIGHT FROM THE GRILL. SERVED WITH CHARACTER.")}</span><span className="hero-scroll-cue">SCROLL TO DISCOVER <i>↓</i></span></div>
 <div className="hero-story-copy"><p data-story-line="one">{copy("hero.story_pork","Pork & beef. / Fire-kissed favourites.").split(" / ")[0]}<br/><em>{copy("hero.story_pork","Pork & beef. / Fire-kissed favourites.").split(" / ")[1]}</em></p><p data-story-line="two">{copy("hero.story_chicken","Chicken from the grill. / Cooked for the craving.").split(" / ")[0]}<br/><em>{copy("hero.story_chicken","Chicken from the grill. / Cooked for the craving.").split(" / ")[1]}</em></p><p data-story-line="three">{copy("hero.story_wings","Wings, pap & golden fries. / Make it a proper TEM plate.").split(" / ")[0]}<br/><em>{copy("hero.story_wings","Wings, pap & golden fries. / Make it a proper TEM plate.").split(" / ")[1]}</em></p></div>
 <div className="hero-products" aria-label="TEM grilled food"><img className="hero-product hero-product-cola" src={media("hero.image_pork","https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=1400&q=90")} alt="Charcoal-grilled beef and pork"/><img className="hero-product hero-product-bread" src={media("hero.image_chicken","https://images.unsplash.com/photo-1598103442097-8b74394b95c6?auto=format&fit=crop&w=1200&q=90")} alt="Golden flame-grilled chicken"/></div>
 <div className="hero-price-reveal" data-hero-price><span className="hero-price-kicker">{copy("hero.menu_heading","TEM · KITCHEN & GRILL")}</span><h2 className="hero-price-heading">Find your flavour.</h2><p className="hero-price-intro">Explore the kitchen. Choose your favourite. Place your order.</p><div className="hero-price-items"><div className="hero-price-category"><b>Pork &amp; beef</b><small>FIRE-GRILLED FAVOURITES</small><a href="#grill-menu" onClick={()=>setActiveGrillCategory("pork-beef")}>ORDER NOW <ArrowUpRight size={12}/></a></div><div className="hero-price-category"><b>Chicken &amp; wings</b><small>MADE FOR THE CRAVING</small><a href="#grill-menu" onClick={()=>setActiveGrillCategory("chicken")}>ORDER NOW <ArrowUpRight size={12}/></a></div><div className="hero-price-category"><b>Sides &amp; extras</b><small>COMPLETE YOUR PLATE</small><a href="#grill-menu" onClick={()=>setActiveGrillCategory("sides")}>EXPLORE SIDES <ArrowUpRight size={12}/></a></div></div><div className="hero-price-footer"><span>GOOD FOOD. GOOD COMPANY.</span><a className="hero-menu-link" href="#grill-menu" onClick={()=>setActiveGrillCategory("all")}>VIEW FULL MENU <ArrowRight size={13}/></a></div></div>
