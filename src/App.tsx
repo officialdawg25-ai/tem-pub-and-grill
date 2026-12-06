@@ -201,6 +201,64 @@ function sequenceLoadOrder(frameCount: number): number[] {
   return order;
 }
 
+// A heading that lights up like a failing bulb as it scrolls into view: every letter
+// starts dark, some glitch on early and drop out again, and the last few stutter.
+function hashNoise(a: number, b: number) {
+  const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453;
+  return x - Math.floor(x);
+}
+function FlickerHeading({ text }: { text: string }) {
+  const ref = useRef<HTMLHeadingElement>(null);
+  const words = useMemo(() => text.split(" "), [text]);
+  useEffect(() => {
+    const heading = ref.current;
+    if (!heading) return;
+    const spans = Array.from(heading.querySelectorAll<HTMLElement>(".tem-flicker-char"));
+    const letters = spans.map((span, i) => ({
+      span,
+      blank: !span.textContent?.trim(),
+      ignite: .18 + hashNoise(i, 1) * .62,
+      stray: hashNoise(i, 2) < .28,
+      weak: hashNoise(i, 3) < .14,
+      state: ""
+    }));
+    letters.forEach((l) => l.span.classList.toggle("is-weak", l.weak && !l.blank));
+    const paint = (p: number) => {
+      const tick = Math.floor(p * 90);
+      letters.forEach((l, i) => {
+        if (l.blank) return;
+        let state = "";
+        if (p >= .97 || p >= l.ignite + (l.weak ? .12 : 0)) state = "is-on";
+        else if (p >= l.ignite) state = l.weak && hashNoise(tick, i + 40) < .45 ? "" : "is-on";
+        else if (p >= l.ignite - .22) {
+          const n = hashNoise(tick, i);
+          state = n > .62 ? "is-on" : n > .5 ? "is-dim" : "";
+        } else if (l.stray && p > .04) {
+          const n = hashNoise(Math.floor(p * 24), i + 90);
+          state = n > .72 ? "is-on" : n > .6 ? "is-dim" : "";
+        }
+        if (state !== l.state) {
+          l.span.classList.remove("is-on", "is-dim");
+          if (state) l.span.classList.add(state);
+          l.state = state;
+        }
+      });
+      heading.classList.toggle("is-lit", p >= .97);
+    };
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { paint(1); return; }
+    gsap.registerPlugin(ScrollTrigger);
+    paint(0);
+    const trigger = ScrollTrigger.create({
+      trigger: heading, start: "top 92%", end: "top 38%",
+      onUpdate: (self) => paint(self.progress),
+      onRefresh: (self) => paint(self.progress)
+    });
+    return () => trigger.kill();
+  }, [words]);
+  // Letters are grouped per word so a line can only break between words.
+  return <h2 ref={ref} className="tem-flicker" aria-label={text}>{words.map((word, w) => <span key={w} className="tem-flicker-word" aria-hidden="true">{Array.from(word).map((c, i) => <span key={i} className="tem-flicker-char">{c}</span>)}{w < words.length - 1 ? " " : ""}</span>)}</h2>;
+}
+
 function ScrollSequence({ basePath, frameCount = 46, label, scrub = 0.35, endFraction = 1, progressive = false }: ScrollSequenceProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const hostRef = useRef<HTMLDivElement | null>(null);
@@ -625,11 +683,13 @@ function PublicSite() {
       const bgCola = hero.querySelector<HTMLElement>(".hero-scene-cola");
       const bgBread = hero.querySelector<HTMLElement>(".hero-scene-bread");
       const lines = gsap.utils.toArray<HTMLElement>("[data-story-line]");
+      const trio = hero.querySelector<HTMLElement>("[data-hero-trio]");
+      const trioShots = trio ? gsap.utils.toArray<HTMLElement>("img", trio) : [];
       if (!opening || !openingFilm || !cola || !bread || !chipsFilm || !price || !bgCola || !bgBread || lines.length < 3) return;
 
       const products = hero.querySelector<HTMLElement>(".hero-products");
       const copyBox = hero.querySelector<HTMLElement>(".hero-story-copy");
-      if (!products || !copyBox) return;
+      if (!products || !copyBox || !trio || trioShots.length < 3) return;
       // Do not seek a video before metadata is available; some mobile browsers throw
       // InvalidStateError here and can interrupt the entire app's startup effects.
       const resetHeroVideo = () => {
@@ -654,8 +714,8 @@ function PublicSite() {
         // Clear the "01 / TEM · KEEP SCROLLING" bar along the bottom of the stage.
         const bottomPad = Math.max(48, stage * .07);
         const panelHeight = price.offsetHeight;
-        const imageWidth = (products.offsetWidth - 30) / 2;
-        const height = Math.max(120, Math.min(imageWidth * .72, stage - storyTop - bottomPad, stage - minTop - gap - panelHeight - bottomPad));
+        // Overlapping collage: the frame is wider than tall, like the mobile stack.
+        const height = Math.max(140, Math.min(products.offsetWidth * .56, stage - storyTop - bottomPad, stage - minTop - gap - panelHeight - bottomPad));
         const group = height + gap + panelHeight;
         const endTop = minTop + Math.max(0, (stage - minTop - bottomPad - group) / 2);
         return { storyTop, endTop, height, panelTop: endTop + height + gap };
@@ -676,13 +736,17 @@ function PublicSite() {
       const motion = heroMotion = gsap.matchMedia();
       motion.add({ wide: wideLandscape, narrow: `not all and ${wideLandscape}` }, (media) => {
         const wide = Boolean(media.conditions?.wide);
-        gsap.set([cola, bread, chipsFilm, price, bgCola, bgBread, ...lines], { autoAlpha: 0 });
+        gsap.set([cola, bread, trio, chipsFilm, price, bgCola, bgBread, ...lines], { autoAlpha: 0 });
+        gsap.set(trioShots, { autoAlpha: 0, scale: 1.06 });
+        gsap.set(trioShots[0], { autoAlpha: 1, scale: 1 });
         if (wide) {
           gsap.set(cola, { x: 70, y: 0, scale: .94, rotate: 3 });
           gsap.set(bread, { x: -70, y: 0, scale: .94, rotate: -3 });
+          gsap.set(trio, { x: 90, y: 30, scale: .9, rotate: 4 });
         } else {
           gsap.set(cola, { x: 80, y: 0, scale: .82, rotate: 8 });
           gsap.set(bread, { x: 360, y: 0, scale: .78, rotate: 14 });
+          gsap.set(trio, { x: 160, y: 40, scale: .84, rotate: 8 });
         }
         gsap.set(lines, { y: 12 });
 
@@ -712,7 +776,13 @@ function PublicSite() {
           .to(chipsFilm, { autoAlpha: 1, duration: .65 }, 1.84)
           .to(chipsFilm, { currentTime: 7.8, duration: .72, ease: "none" }, 1.84)
           .to(lines[2], { autoAlpha: 1, y: 0, duration: .3 }, 1.86)
-          .to(lines[2], { autoAlpha: 0, y: -8, duration: .2 }, 2.42)
+          // Third plate: wings, then beef slim steak, then wors, one after another.
+          .to(trio, { autoAlpha: 1, x: 0, y: 0, scale: 1, rotate: wide ? -1.6 : -3, duration: .6, ease: "back.out(1.2)" }, 1.9)
+          .to(trioShots[1], { autoAlpha: 1, scale: 1, duration: .32, ease: "power2.out" }, 2.36)
+          .to(trioShots[0], { autoAlpha: 0, duration: .2, ease: "none" }, 2.5)
+          .to(trioShots[2], { autoAlpha: 1, scale: 1, duration: .32, ease: "power2.out" }, 2.82)
+          .to(trioShots[1], { autoAlpha: 0, duration: .2, ease: "none" }, 2.96)
+          .to(lines[2], { autoAlpha: 0, y: -8, duration: .2 }, 3.22)
           // Wait for the final wording to finish fading before moving the artwork.
           .to(products, wide ? {
             top: () => layout().endTop,
@@ -722,9 +792,9 @@ function PublicSite() {
             top: () => window.innerWidth <= 800 ? "24%" : "38%",
             duration: .72,
             ease: "power2.inOut"
-          }, 2.62)
+          }, 3.42)
           // Only reveal the panel after the upward movement has finished.
-          .to(price, { autoAlpha: 1, y: 0, duration: .55 }, 3.34);
+          .to(price, { autoAlpha: 1, y: 0, duration: .55 }, 4.14);
       });
     }, hero);
     return () => { heroMotion?.revert(); context.revert(); };
@@ -995,8 +1065,8 @@ function PublicSite() {
       <div className="hero-scroll-track" style={{display:sectionVisible("hero")?"":"none"}}><section className="hero" aria-label="TEM Pub and Grill featured combination">
 <div className="hero-image" style={siteContent["hero.background_image"]?.media_url&&!isVideoMediaUrl(siteContent["hero.background_image"].media_url)?{backgroundImage:`url("${siteContent["hero.background_image"].media_url}")`}:undefined}/><div className="hero-opening-film" data-hero-opening-film aria-hidden="true"><video muted loop autoPlay playsInline preload="auto" poster="/assets/tem-chips-poster.jpg"><source src="/assets/tem-chips-mobile.mp4" type="video/mp4" media="(max-width: 800px)"/><source src="/assets/tem-chips.mp4" type="video/mp4"/></video></div><div className="hero-scene hero-scene-cola"/><div className="hero-scene hero-scene-bread"/><video className="hero-chips-film" src="/assets/tem-chips.mp4" muted playsInline preload="auto" aria-hidden="true"/><div className="hero-shade"/>
 <div className="hero-opening" data-hero-opening><div className="hero-wordmark" aria-hidden="true"><span className="hero-wordmark-letters"><i>T</i><i>E</i><i>M</i><b>.</b></span><small>PUB &amp; GRILL</small></div><span className="hero-opening-kicker">{copy("hero.eyebrow","THE KITCHEN IS ON · TEM PUB & GRILL")}</span><h1><span className="tem-visually-hidden">TEM Pub &amp; Grill, Mapale Village: </span>{copy("hero.title","Made over fire.")}</h1><span className="hero-opening-line">{copy("hero.subline","STRAIGHT FROM THE GRILL. SERVED WITH CHARACTER.")}</span><span className="hero-scroll-cue">SCROLL TO DISCOVER <i>↓</i></span></div>
-<div className="hero-story-copy"><p data-story-line="one">{copy("hero.story_pork","Pork & beef. / Fire-kissed favourites.").split(" / ")[0]}<br/><em>{copy("hero.story_pork","Pork & beef. / Fire-kissed favourites.").split(" / ")[1]}</em></p><p data-story-line="two">{copy("hero.story_chicken","Chicken from the grill. / Cooked for the craving.").split(" / ")[0]}<br/><em>{copy("hero.story_chicken","Chicken from the grill. / Cooked for the craving.").split(" / ")[1]}</em></p><p data-story-line="three">{copy("hero.story_wings","Wings, pap & golden fries. / Make it a proper TEM plate.").split(" / ")[0]}<br/><em>{copy("hero.story_wings","Wings, pap & golden fries. / Make it a proper TEM plate.").split(" / ")[1]}</em></p></div>
-<div className="hero-products" aria-label="TEM grilled food"><img className="hero-product hero-product-cola" src={media("hero.image_pork","https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=1400&q=90")} alt="Charcoal-grilled beef and pork"/><img className="hero-product hero-product-bread" src={media("hero.image_chicken","https://images.unsplash.com/photo-1598103442097-8b74394b95c6?auto=format&fit=crop&w=1200&q=90")} alt="Golden flame-grilled chicken"/></div>
+<div className="hero-story-copy"><p data-story-line="one">{copy("hero.story_pork","Pork & beef. / Fire-kissed favourites.").split(" / ")[0]}<br/><em>{copy("hero.story_pork","Pork & beef. / Fire-kissed favourites.").split(" / ")[1]}</em></p><p data-story-line="two">{copy("hero.story_chicken","Chicken from the grill. / Cooked for the craving.").split(" / ")[0]}<br/><em>{copy("hero.story_chicken","Chicken from the grill. / Cooked for the craving.").split(" / ")[1]}</em></p><p data-story-line="three">{copy("hero.story_wings","Wings, beef slim steak & wors. / Make it a proper TEM plate.").split(" / ")[0]}<br/><em>{copy("hero.story_wings","Wings, beef slim steak & wors. / Make it a proper TEM plate.").split(" / ")[1]}</em></p></div>
+<div className="hero-products" aria-label="TEM grilled food"><img className="hero-product hero-product-cola" src={media("hero.image_pork","https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=1400&q=90")} alt="Charcoal-grilled beef and pork"/><img className="hero-product hero-product-bread" src={media("hero.image_chicken","https://images.unsplash.com/photo-1598103442097-8b74394b95c6?auto=format&fit=crop&w=1200&q=90")} alt="Golden flame-grilled chicken"/><div className="hero-product hero-product-trio" data-hero-trio><img data-trio="wings" src={media("hero.image_wings","https://images.unsplash.com/photo-1567620832903-9fc6debc209f?auto=format&fit=crop&w=1100&q=82")} alt="Grilled chicken wings" loading="lazy" decoding="async"/><img data-trio="steak" src={media("hero.image_steak","https://images.unsplash.com/photo-1558030006-450675393462?auto=format&fit=crop&w=1100&q=82")} alt="Sliced beef slim steak" loading="lazy" decoding="async"/><img data-trio="wors" src={media("hero.image_wors","https://images.unsplash.com/photo-1585325701165-351af916e581?auto=format&fit=crop&w=1100&q=82")} alt="Grilled wors" loading="lazy" decoding="async"/></div></div>
 <div className="hero-price-reveal" data-hero-price><span className="hero-price-kicker">{copy("hero.menu_heading","TEM · KITCHEN & GRILL")}</span><h2 className="hero-price-heading">Find your flavour.</h2><p className="hero-price-intro">Explore the kitchen. Choose your favourite. Place your order.</p><div className="hero-price-items"><div className="hero-price-category"><b>Pork &amp; beef</b><small>FIRE-GRILLED FAVOURITES</small><a href="#grill-menu" onClick={()=>setActiveGrillCategory("pork-beef")}>ORDER NOW <ArrowUpRight size={12}/></a></div><div className="hero-price-category"><b>Chicken &amp; wings</b><small>MADE FOR THE CRAVING</small><a href="#grill-menu" onClick={()=>setActiveGrillCategory("chicken")}>ORDER NOW <ArrowUpRight size={12}/></a></div><div className="hero-price-category"><b>Sides &amp; extras</b><small>COMPLETE YOUR PLATE</small><a href="#grill-menu" onClick={()=>setActiveGrillCategory("sides")}>EXPLORE SIDES <ArrowUpRight size={12}/></a></div></div><div className="hero-price-footer"><span>GOOD FOOD. GOOD COMPANY.</span><a className="hero-menu-link" href="#grill-menu" onClick={()=>setActiveGrillCategory("all")}>VIEW FULL MENU <ArrowRight size={13}/></a></div></div>
 <div className="hero-side-note">A LOCAL FAVOURITE IN THE MAKING <span>—</span> TEM PUB &amp; GRILL</div><div className="hero-bottom"><span>01 / TEM</span><span>GOOD FOOD · GOOD COMPANY</span><span>KEEP SCROLLING ↓</span></div>
 </section></div>
@@ -1007,7 +1077,7 @@ function PublicSite() {
           {/* The hero's owner-uploaded opening video now plays behind the kitchen heading. */}
           <HeroBackgroundMedia videoUrl={siteContent["hero.background_video"]?.media_url} imageUrl={siteContent["hero.background_image"]?.media_url}/>
           <div className="grill-menu-heading">
-            <div><span className="section-kicker">{copy("grill.eyebrow","01 / TEM KITCHEN & GRILL")}</span><h2 id="grill-menu-title">{copy("grill.heading","The fire is on. Find your plate.")}</h2></div>
+            <div><h2 id="grill-menu-title">{copy("grill.heading","The fire is on. Find your plate.")}</h2></div>
             <p>{copy("grill.description","From pork and beef to flame-grilled chicken, wings, pap and golden fries. Explore the kitchen menu and build your order.")}</p>
           </div>
         </div>
@@ -1175,7 +1245,7 @@ function PublicSite() {
       <section className={"find-tem-section find-tem-premium"+(siteContent["location.background_media"]?.media_url?" tem-has-background":"")} style={{display:sectionVisible("find-tem")?"":"none"}} id="find-tem">
         <SectionBackgroundMedia url={siteContent["location.background_media"]?.media_url} alt={siteContent["location.background_media"]?.media_alt}/>
         <div className="find-tem-copy find-tem-premium-copy">
-          <h2>{copy("location.heading","We will leave a light on.")}</h2>
+          <FlickerHeading text={copy("location.heading","We will leave a light on.")}/>
           <p>{copy("location.description","Good food, familiar faces and a place to unwind. Find your way to TEM.")}</p>
           <div className="find-tem-details find-tem-premium-details">
             <div className="find-tem-detail-column"><span>OUR AREA</span><strong>{settings?.address ? displaySetting(settings.address, "Mapale Village, Mopani") : "Mapale Village, Mopani"}</strong></div>
@@ -1227,6 +1297,7 @@ function PublicSite() {
         <div className="tem-footer-bottom">
           <span>© {new Date().getFullYear()} TEM PUB &amp; GRILL. ALL RIGHTS RESERVED.</span>
           <span>MADE FOR GOOD TIMES · LIMPOPO, SOUTH AFRICA</span>
+          <span className="tem-footer-credit">Golden fries video: <a href="https://www.vecteezy.com/free-videos/french-fries" target="_blank" rel="noreferrer">French Fries Stock Videos by Vecteezy</a></span>
           <CookiePreferencesLink/>
           <a href="/admin" rel="nofollow">OWNER ACCESS <ArrowUpRight size={12}/></a>
         </div>
