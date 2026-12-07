@@ -81,9 +81,48 @@ export function readAuthSetup(): AuthSetupMarker | null {
 }
 export function clearAuthSetup(): void { try { sessionStorage.removeItem(AUTH_SETUP_KEY); } catch {} }
 
+// The owner/manager portal and the staff portal keep separate saved sessions, so an
+// owner and a staff member (or one person in two roles) can stay signed in to both
+// at once in the same browser without one sign-in replacing or signing out the other.
+export type PortalSession = "admin" | "staff";
+function detectPortalSession(): PortalSession {
+  if (typeof window === "undefined") return "admin";
+  const path = window.location.pathname;
+  const query = new URLSearchParams(window.location.search);
+  const hash = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+  if (path.startsWith("/staff") || query.get("portal") === "staff" || hash.get("portal") === "staff") return "staff";
+  if (!query.get("portal") && readAuthSetup()?.portal === "staff") return "staff";
+  return "admin";
+}
+export const portalSession: PortalSession = detectPortalSession();
+const projectRef = url ? (() => { try { return new URL(url).hostname.split(".")[0]; } catch { return "tem"; } })() : "tem";
+const legacyStorageKey = "sb-" + projectRef + "-auth-token";
+export function storageKeyFor(portal: PortalSession): string { return "tem-" + portal + "-auth-" + projectRef; }
+const storageKey = storageKeyFor(portalSession);
+// One-time move of a session saved before the split, so the owner is not signed out by this update.
+try {
+  if (typeof window !== "undefined" && portalSession === "admin" && !localStorage.getItem(storageKey)) {
+    const legacy = localStorage.getItem(legacyStorageKey);
+    if (legacy) localStorage.setItem(storageKey, legacy);
+  }
+  if (typeof window !== "undefined") localStorage.removeItem(legacyStorageKey);
+} catch {}
+
+// Hands the current session to the staff portal (used when a staff account arrives
+// at the owner portal, e.g. from an invite) and clears it from this portal only.
+export async function moveSessionToStaffPortal(): Promise<void> {
+  if (!supabase || portalSession === "staff") return;
+  const { data } = await supabase.auth.getSession();
+  try {
+    if (data.session) localStorage.setItem(storageKeyFor("staff"), JSON.stringify(data.session));
+    localStorage.removeItem(storageKeyFor("admin"));
+  } catch {}
+}
+
 export const supabase = hasSupabaseConfig
   ? createClient(url!, key!, {
       auth: {
+        storageKey,
         persistSession: true,
         autoRefreshToken: true,
         detectSessionInUrl: true

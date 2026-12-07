@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { ArrowLeft, ArrowRight, ClipboardList, Images, ImagePlus, KeyRound, LayoutDashboard, LogOut, Megaphone, PackageCheck, Plus, RefreshCw, Save, Settings, ShieldCheck, ToggleRight, Trash2, Upload, UtensilsCrossed, Users, X, Globe } from "lucide-react";
-import { supabase, readAuthSetup, clearAuthSetup } from "../lib/supabase";
+import { supabase, readAuthSetup, clearAuthSetup, moveSessionToStaffPortal } from "../lib/supabase";
 import { AvailabilityPanel, CollectionDesk, OrderBoard, type BoardOrder } from "./portal/OrderBoard";
 import { SecurityDevices, TeamDevices } from "./portal/SecurityDevices";
 import { OptionsEditor, cleanOptions } from "./portal/OptionsEditor";
@@ -127,12 +127,12 @@ export default function ManagementPortal(){
    const {data:member,error:memberError}=await supabase.from("staff_members").select("role,is_active,display_name").eq("user_id",current.id).maybeSingle();
    if(memberError)throw new Error("TEM access could not be checked: "+memberError.message);
    if(!member?.is_active){
-    await supabase.auth.signOut();setUser(null);setRole(null);setFactorId("");setQr("");setSecret("");setMfaStage("none");
+    await supabase.auth.signOut({scope:"local"});setUser(null);setRole(null);setFactorId("");setQr("");setSecret("");setMfaStage("none");
     setMessage("This account does not have active TEM access. Ask the owner for an invitation.");return;
    }
    if(portal==="admin"&&!["owner","manager"].includes(member.role)){
-    if(member.role==="staff"){setMessage("Opening the TEM Staff Portal…");window.location.replace("/staff");return;}
-    await supabase.auth.signOut();setUser(null);setRole(null);setFactorId("");setQr("");setSecret("");setMfaStage("none");
+    if(member.role==="staff"){setMessage("Opening the TEM Staff Portal…");await moveSessionToStaffPortal();window.location.replace("/staff");return;}
+    await supabase.auth.signOut({scope:"local"});setUser(null);setRole(null);setFactorId("");setQr("");setSecret("");setMfaStage("none");
     setMessage("This account is not authorised for the Owner Admin Portal. Use the Staff Portal.");return;
    }
    setUser(current);setRole(member.role);setDisplayName(member.display_name||current.email||"TEM team member");
@@ -314,7 +314,7 @@ export default function ManagementPortal(){
    setMessage("Authenticator verification failed: "+(error?.message||"Unexpected error")+". Check that your phone's date and time are set automatically, then use the newest six-digit code and try again.");
   }finally{setLoading(false);}
  }
- async function signOut(){await supabase?.auth.signOut();setUser(null);setRole(null);setMfaStage("none");window.location.href="/";}
+ async function signOut(){await supabase?.auth.signOut({scope:"local"});setUser(null);setRole(null);setMfaStage("none");window.location.href="/";}
  async function upload(file:File){if(!supabase)return "";if(!["image/jpeg","image/png","image/webp","image/avif","image/gif","video/mp4","video/webm"].includes(file.type)){setNotice("Unsupported file type.");return "";}if(file.size>20*1024*1024){setNotice("Files must be 20 MB or smaller.");return "";}setUploading(true);let uploadFile=file;
   if(file.type.startsWith("image/")&&file.type!=="image/gif"){
    try{
