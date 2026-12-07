@@ -1108,7 +1108,19 @@ function PublicSite() {
   useEffect(() => {
     if (deepLinkHandled.current || menuLoading) return;
     const slug = new URLSearchParams(window.location.search).get("product");
-    if (!slug) { deepLinkHandled.current = true; return; }
+    if (!slug) {
+      deepLinkHandled.current = true;
+      // Campaign links such as /?utm_source=…#grill-menu: pinned scroll scenes change the page height
+      // after the browser's own anchor jump, so scroll to the section once the layout has settled.
+      const id = window.location.hash.slice(1);
+      if (/^[a-z][a-z0-9-]{1,40}$/.test(id)) {
+        window.setTimeout(() => {
+          ScrollTrigger.refresh();
+          document.getElementById(id)?.scrollIntoView({ behavior: "auto", block: "start" });
+        }, 700);
+      }
+      return;
+    }
     const match = products.find(product => product.slug === slug && !product.is_demo);
     if (!match) return;
     deepLinkHandled.current = true;
