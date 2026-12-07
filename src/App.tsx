@@ -503,7 +503,22 @@ function ScrollSequence({ basePath, frameCount = 46, label, scrub = 0.35, endFra
     };
 
     host.classList.remove("is-active");
-    const cancelDeferredPreload = afterPageLoad(() => { if (!disposed) void preloadAllFrames(); });
+    // Frames are the heaviest download after the hero. Start fetching only once the
+    // scene is a few screens away, so a phone on a slow connection spends its first
+    // seconds on what is actually on screen. Progressive mode draws the closest
+    // frame that has arrived, so a fast scroller still sees the scene.
+    const preloadScene = host.closest<HTMLElement>(".bakery-transition, #pub-transition") ?? host;
+    let nearObserver: IntersectionObserver | null = null;
+    const cancelDeferredPreload = afterPageLoad(() => {
+      if (disposed) return;
+      if (!("IntersectionObserver" in window)) { void preloadAllFrames(); return; }
+      nearObserver = new IntersectionObserver((entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return;
+        nearObserver?.disconnect(); nearObserver = null;
+        if (!disposed) void preloadAllFrames();
+      }, { rootMargin: "300% 0px" });
+      nearObserver.observe(preloadScene);
+    });
 
     const resizeObserver = new ResizeObserver(resize);
     resizeObserver.observe(host);
@@ -551,6 +566,7 @@ function ScrollSequence({ basePath, frameCount = 46, label, scrub = 0.35, endFra
       disposed = true;
       active = false;
       cancelDeferredPreload();
+      nearObserver?.disconnect();
       resizeObserver.disconnect();
       visibility.kill();
       tween.scrollTrigger?.kill();
@@ -795,12 +811,19 @@ function PublicSite() {
       }
 
       const motion = heroMotion = gsap.matchMedia();
-      motion.add({ wide: wideLandscape, narrow: `not all and ${wideLandscape}` }, (media) => {
+      motion.add({ wide: wideLandscape, narrow: `not all and ${wideLandscape}`, calm: "(prefers-reduced-motion: reduce)" }, (media) => {
         const wide = Boolean(media.conditions?.wide);
+        // Reduced motion: the plates start in their final pose, so scrolling only
+        // crossfades them (no sliding, spinning or overshoot).
+        const calm = Boolean(media.conditions?.calm);
         gsap.set([cola, bread, trio, chipsFilm, price, bgCola, bgBread, ...lines], { autoAlpha: 0 });
-        gsap.set(trioShots, { autoAlpha: 0, scale: 1.06 });
+        gsap.set(trioShots, { autoAlpha: 0, scale: calm ? 1 : 1.06 });
         gsap.set(trioShots[0], { autoAlpha: 1, scale: 1 });
-        if (wide) {
+        if (calm) {
+          gsap.set(cola, wide ? { x: 0, y: 0, scale: 1, rotate: -1.2 } : { x: 0, y: 0, scale: 1.12, rotate: -5 });
+          gsap.set(bread, { x: 0, y: 0, scale: 1, rotate: wide ? 1.2 : 2 });
+          gsap.set(trio, { x: 0, y: 0, scale: 1, rotate: wide ? -1.6 : -3 });
+        } else if (wide) {
           gsap.set(cola, { x: 70, y: 0, scale: .94, rotate: 3 });
           gsap.set(bread, { x: -70, y: 0, scale: .94, rotate: -3 });
           gsap.set(trio, { x: 90, y: 30, scale: .9, rotate: 4 });
@@ -809,7 +832,7 @@ function PublicSite() {
           gsap.set(bread, { x: 360, y: 0, scale: .78, rotate: 14 });
           gsap.set(trio, { x: 160, y: 40, scale: .84, rotate: 8 });
         }
-        gsap.set(lines, { y: 12 });
+        gsap.set(lines, { y: calm ? 0 : 12 });
 
         const story = gsap.timeline({
           defaults: { ease: "power3.out" },
@@ -824,16 +847,16 @@ function PublicSite() {
           story.fromTo(products, { top: () => layout().storyTop, height: () => layout().height }, { top: () => layout().storyTop, height: () => layout().height, duration: .01 }, 0)
             .fromTo(price, { top: () => layout().panelTop }, { top: () => layout().panelTop, duration: .01 }, 0);
         }
-        story.to(opening, { autoAlpha: 0, y: -24, duration: .35 }, .3)
+        story.to(opening, { autoAlpha: 0, y: calm ? 0 : -24, duration: .35 }, .3)
           .to(openingFilm, { autoAlpha: 0, duration: .4, ease: "none" }, .34)
           .to(bgCola, { autoAlpha: 1, duration: .55 }, 0.58)
           .to(cola, wide ? { autoAlpha: 1, x: 0, y: 0, scale: 1, rotate: -1.2, duration: .72 } : { autoAlpha: 1, x: 0, y: 0, scale: 1.12, rotate: -5, duration: .72 }, 0.6)
           .to(lines[0], { autoAlpha: 1, y: 0, duration: .3 }, 0.64)
-          .to(lines[0], { autoAlpha: 0, y: -10, duration: .2 }, 1.18)
+          .to(lines[0], { autoAlpha: 0, y: calm ? 0 : -10, duration: .2 }, 1.18)
           .to(bgBread, { autoAlpha: 1, duration: .5 }, 1.22)
           .to(bread, wide ? { autoAlpha: 1, x: 0, y: 0, scale: 1, rotate: 1.2, duration: .78, ease: "back.out(1.2)" } : { autoAlpha: 1, x: 0, y: 0, scale: 1, rotate: 2, duration: .78, ease: "back.out(1.2)" }, 1.32)
           .to(lines[1], { autoAlpha: 1, y: 0, duration: .3 }, 1.26)
-          .to(lines[1], { autoAlpha: 0, y: -10, duration: .2 }, 1.8)
+          .to(lines[1], { autoAlpha: 0, y: calm ? 0 : -10, duration: .2 }, 1.8)
           .to(chipsFilm, { autoAlpha: 1, duration: .65 }, 1.84)
           .to(chipsFilm, { currentTime: 7.8, duration: .72, ease: "none" }, 1.84)
           .to(lines[2], { autoAlpha: 1, y: 0, duration: .3 }, 1.86)
@@ -843,7 +866,7 @@ function PublicSite() {
           .to(trioShots[0], { autoAlpha: 0, duration: .2, ease: "none" }, 2.5)
           .to(trioShots[2], { autoAlpha: 1, scale: 1, duration: .32, ease: "power2.out" }, 2.82)
           .to(trioShots[1], { autoAlpha: 0, duration: .2, ease: "none" }, 2.96)
-          .to(lines[2], { autoAlpha: 0, y: -8, duration: .2 }, 3.22)
+          .to(lines[2], { autoAlpha: 0, y: calm ? 0 : -8, duration: .2 }, 3.22)
           // Wait for the final wording to finish fading before moving the artwork.
           .to(products, wide ? {
             top: () => layout().endTop,
@@ -1284,7 +1307,7 @@ function PublicSite() {
                 <button type="button" className="bakery-card-image tem-product-open" onClick={()=>openProduct(product)} aria-label={"View "+product.name}>
                   <img src={product.image} alt={product.name} loading="lazy"/>
                 </button>
-                <div className="bakery-card-meta"><span>FRESH FROM TEM</span><span>{product.id.includes("scones") ? "5 PER PACK" : product.id.includes("yellow-bread") ? "PER LOAF" : product.id.includes("white-bread") || product.id.includes("brown-bread") ? "EACH" : "BAKERY FAVOURITE"}</span></div>
+                <div className="bakery-card-meta"><span>FRESH FROM TEM</span>{(() => { const unit = product.id.includes("scones") ? "5 PER PACK" : product.id.includes("yellow-bread") ? "PER LOAF" : product.id.includes("white-bread") || product.id.includes("brown-bread") ? "EACH" : ""; return <span className={unit ? undefined : "is-generic"}>{unit || "BAKERY FAVOURITE"}</span>; })()}</div>
                 <div className="bakery-card-title"><h3>{product.name}</h3><strong>{product.price > 0 ? money(product.price) : "TBC"}</strong></div>
                 <p>{product.description}</p>
                 <button type="button" className="bakery-card-add" disabled={product.price <= 0} onClick={() => add(product)}>
