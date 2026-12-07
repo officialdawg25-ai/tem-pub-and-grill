@@ -49,6 +49,38 @@ const resilientFetch: typeof fetch = async (input, init) => {
   }
 };
 
+// Supabase strips invite/recovery tokens from the address bar as soon as the client
+// starts, which can be before the portal code has loaded. Remember that this visit
+// came from an emailed link so the person is always asked to set a password, even
+// when Supabase falls back to the Site URL and drops the /set-password redirect.
+const AUTH_SETUP_KEY = "tem-auth-setup";
+const SETUP_TYPES = ["invite", "recovery", "signup"];
+export type AuthSetupMarker = { type: string; portal: "admin" | "staff" | null; at: number };
+function captureAuthSetup(): void {
+  if (typeof window === "undefined") return;
+  try {
+    const query = new URLSearchParams(window.location.search);
+    const hash = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+    const type = query.get("type") || hash.get("type") || "";
+    if (!SETUP_TYPES.includes(type)) return;
+    const hasToken = ["access_token", "token_hash", "code"].some(key => query.has(key) || hash.has(key));
+    if (!hasToken) return;
+    const portalHint = query.get("portal") || hash.get("portal");
+    const portal = portalHint === "staff" ? "staff" : portalHint === "admin" ? "admin" : null;
+    sessionStorage.setItem(AUTH_SETUP_KEY, JSON.stringify({ type, portal, at: Date.now() }));
+  } catch {}
+}
+captureAuthSetup();
+export function readAuthSetup(): AuthSetupMarker | null {
+  try {
+    const raw = sessionStorage.getItem(AUTH_SETUP_KEY);
+    const marker = raw ? (JSON.parse(raw) as AuthSetupMarker) : null;
+    if (!marker || Date.now() - marker.at > 30 * 60 * 1000) { sessionStorage.removeItem(AUTH_SETUP_KEY); return null; }
+    return marker;
+  } catch { return null; }
+}
+export function clearAuthSetup(): void { try { sessionStorage.removeItem(AUTH_SETUP_KEY); } catch {} }
+
 export const supabase = hasSupabaseConfig
   ? createClient(url!, key!, {
       auth: {

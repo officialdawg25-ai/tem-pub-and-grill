@@ -2,7 +2,7 @@ import { Fragment, lazy, Suspense, useEffect, useMemo, useRef, useState } from "
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ArrowRight, ArrowUpRight, Menu, Minus, Plus, Sparkles, X } from "lucide-react";
-import { hasSupabaseConfig, supabase } from "./lib/supabase";
+import { hasSupabaseConfig, supabase, readAuthSetup } from "./lib/supabase";
 import { demoProducts, type Product } from "./data/demo";
 import CheckoutForm from "./components/CheckoutForm";
 import ProductOptionsDialog from "./components/ProductOptionsDialog";
@@ -1413,7 +1413,7 @@ export default function App() {
   const hasAuthPayload = [search, hash].some(params =>
     ["code", "token_hash", "access_token", "refresh_token", "error", "error_code"].some(key => params.has(key))
   );
-  const authCallback = path === "/auth/callback" || hasAuthPayload || authTypes.includes(authType);
+  const authCallback = path === "/auth/callback" || hasAuthPayload || authTypes.includes(authType) || Boolean(readAuthSetup());
 
   useEffect(() => {
     if (path !== "/" || !supabase || authCallback) return;
@@ -1422,7 +1422,9 @@ export default function App() {
       if (!active || !session || !["SIGNED_IN", "PASSWORD_RECOVERY"].includes(event)) return;
       // Supabase can fall back to the Site URL when an email template ignores RedirectTo.
       // A successful auth callback at the homepage must still enter password onboarding.
-      window.history.replaceState({}, "", "/set-password?portal=admin");
+      if (event === "SIGNED_IN" && !readAuthSetup()) return;
+      const setupPortal = readAuthSetup()?.portal;
+      window.history.replaceState({}, "", setupPortal ? "/set-password?portal=" + setupPortal : "/set-password");
       setAuthLanding(true);
     });
     return () => { active = false; listener.subscription.unsubscribe(); };

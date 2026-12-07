@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { ArrowLeft, ArrowRight, ClipboardList, Images, ImagePlus, KeyRound, LayoutDashboard, LogOut, Megaphone, PackageCheck, Plus, RefreshCw, Save, Settings, ShieldCheck, ToggleRight, Trash2, Upload, UtensilsCrossed, Users, X, Globe } from "lucide-react";
-import { supabase } from "../lib/supabase";
+import { supabase, readAuthSetup, clearAuthSetup } from "../lib/supabase";
 import { AvailabilityPanel, CollectionDesk, OrderBoard, type BoardOrder } from "./portal/OrderBoard";
 import { SecurityDevices, TeamDevices } from "./portal/SecurityDevices";
 import { OptionsEditor, cleanOptions } from "./portal/OptionsEditor";
@@ -101,9 +101,10 @@ export default function ManagementPortal(){
  const authType=query.get("type")||hashParams.get("type")||"";
  const authTypes=["invite","recovery","signup","email"];
  const hasAuthPayload=[query,hashParams].some(params=>["code","token_hash","access_token","refresh_token","error","error_code"].some(key=>params.has(key)));
- const portal:"admin"|"staff"=path.startsWith("/staff")||query.get("portal")==="staff"||hashParams.get("portal")==="staff"?"staff":"admin";
+ const setupMarker=readAuthSetup();
+ const portal:"admin"|"staff"=path.startsWith("/staff")||query.get("portal")==="staff"||hashParams.get("portal")==="staff"||(!query.get("portal")&&setupMarker?.portal==="staff")?"staff":"admin";
  const passwordAction=authTypes.includes(authType);
- const isPasswordSetupPath=path.startsWith("/set-password")||path==="/auth/callback"||hasAuthPayload||passwordAction;
+ const isPasswordSetupPath=path.startsWith("/set-password")||path==="/auth/callback"||hasAuthPayload||passwordAction||Boolean(setupMarker);
  const authRedirectOrigin=window.location.hostname.endsWith(".tem-pub-and-grill-preview.pages.dev")?"https://feature-bakery-cinematic-dep.tem-pub-and-grill-preview.pages.dev":window.location.origin;
  const [email,setEmail]=useState("");const [password,setPassword]=useState("");const [message,setMessage]=useState("Sign in with your TEM account.");
  const [passwordSetupMode,setPasswordSetupMode]=useState(isPasswordSetupPath);const [newPassword,setNewPassword]=useState("");const [confirmNewPassword,setConfirmNewPassword]=useState("");const [forgotPasswordMode,setForgotPasswordMode]=useState(false);const [bootstrapAvailable,setBootstrapAvailable]=useState(false);const [bootstrapConfigured,setBootstrapConfigured]=useState(false);const [bootstrapMode,setBootstrapMode]=useState(false);const [bootstrapEmail,setBootstrapEmail]=useState("");const [bootstrapName,setBootstrapName]=useState("");const [bootstrapToken,setBootstrapToken]=useState("");
@@ -130,6 +131,7 @@ export default function ManagementPortal(){
     setMessage("This account does not have active TEM access. Ask the owner for an invitation.");return;
    }
    if(portal==="admin"&&!["owner","manager"].includes(member.role)){
+    if(member.role==="staff"){setMessage("Opening the TEM Staff Portal…");window.location.replace("/staff");return;}
     await supabase.auth.signOut();setUser(null);setRole(null);setFactorId("");setQr("");setSecret("");setMfaStage("none");
     setMessage("This account is not authorised for the Owner Admin Portal. Use the Staff Portal.");return;
    }
@@ -248,7 +250,7 @@ export default function ManagementPortal(){
  },[user,portal,mfaStage,refresh]);
 
  async function signIn(e:FormEvent){e.preventDefault();if(!supabase)return;setLoading(true);setMessage("Checking your TEM access…");const {data,error}=await supabase.auth.signInWithPassword({email,password});if(error||!data.user)setMessage("Sign-in failed. Check your details or ask the owner to verify your account.");else await verifyUser(data.user);setLoading(false);}
- async function submitNewPassword(e:FormEvent){e.preventDefault();if(!supabase||!user)return;if(newPassword.length<10){setMessage("Use at least 10 characters for your password.");return;}if(newPassword!==confirmNewPassword){setMessage("The passwords do not match.");return;}setLoading(true);const {data,error}=await supabase.auth.updateUser({password:newPassword});setLoading(false);if(error){setMessage(error.message);return;}setPassword("");setNewPassword("");setConfirmNewPassword("");setPasswordSetupMode(false);window.history.replaceState({}, "",portal==="staff"?"/staff":"/admin");setMessage("Password saved. Complete your secure TEM sign-in.");await verifyUser(data.user||user);}
+ async function submitNewPassword(e:FormEvent){e.preventDefault();if(!supabase||!user)return;if(newPassword.length<10){setMessage("Use at least 10 characters for your password.");return;}if(newPassword!==confirmNewPassword){setMessage("The passwords do not match.");return;}setLoading(true);const {data,error}=await supabase.auth.updateUser({password:newPassword});setLoading(false);if(error){setMessage(error.message);return;}clearAuthSetup();setPassword("");setNewPassword("");setConfirmNewPassword("");setPasswordSetupMode(false);window.history.replaceState({}, "",portal==="staff"?"/staff":"/admin");setMessage("Password saved. Complete your secure TEM sign-in.");await verifyUser(data.user||user);}
  async function requestPasswordReset(e:FormEvent){e.preventDefault();if(!supabase||!email.trim()){setMessage("Enter your account email address first.");return;}setLoading(true);const {error}=await supabase.auth.resetPasswordForEmail(email.trim(),{redirectTo:authRedirectOrigin+"/set-password?portal="+portal});setLoading(false);if(error){setMessage(error.status===429?"TEM has reached the current email sending limit. Wait for the limit to reset, or ask the project administrator to configure a dedicated SMTP email provider. No password link was sent.":error.message||"The password email could not be sent. Please try again later.");return;}setMessage("If an account exists for that address, a secure password link has been sent. Open it on this device to choose your password.");setForgotPasswordMode(false);}
  async function sendStaffPasswordReset(userId:string){if(!supabase)return;setBusy(true);const {data,error}=await supabase.functions.invoke("tem-staff-admin",{body:{action:"send_password_reset",user_id:userId}});setBusy(false);if(error||data?.error){setNotice(data?.error||error?.message||"Could not send password setup email.");return;}setNotice("A secure password setup/reset email has been sent to the staff member.");}
  async function startMfa(){
