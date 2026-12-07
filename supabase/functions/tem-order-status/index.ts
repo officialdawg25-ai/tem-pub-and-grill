@@ -1,7 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
-const origin=Deno.env.get("TEM_ALLOWED_ORIGIN")??"*";
-function cors(req:Request){const origin=req.headers.get("Origin")||"";const allowed=origin==="https://tem-pub-and-grill.pages.dev"||origin==="https://tem-pub-and-grill-preview.pages.dev"||origin.endsWith(".tem-pub-and-grill-preview.pages.dev")||origin===Deno.env.get("TEM_ALLOWED_ORIGIN");return {"Access-Control-Allow-Origin":allowed?origin:"https://tem-pub-and-grill.pages.dev","Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS","Content-Type":"application/json"};}
+import { isAllowedOrigin } from "../_shared/origins.ts";
+function cors(req:Request){const origin=req.headers.get("Origin")||"";const allowed=isAllowedOrigin(origin);return {"Access-Control-Allow-Origin":allowed?origin:"https://tem-pub-and-grill.pages.dev","Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS","Vary":"Origin","Content-Type":"application/json"};}
 const reply=(status:number,body:Record<string,unknown>,headers:Record<string,string>)=>new Response(JSON.stringify(body),{status,headers});
 const allowed:Record<string,string[]>={submitted:["received","confirmed","cancelled"],received:["confirmed","preparing","cancelled"],confirmed:["preparing","cancelled"],preparing:["ready","cancelled"],ready:["completed"],completed:[],cancelled:[]};
 const escapeHtml=(s:string)=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]||c));

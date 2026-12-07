@@ -30,7 +30,7 @@ It only adds things:
 ## 2. Deploy the updated Edge Functions
 
 ```
-supabase functions deploy payfast-checkout payfast-itn payfast-status tem-order-status tem-staff-admin
+supabase functions deploy payfast-checkout payfast-itn payfast-status tem-order-status tem-staff-admin tem-owner-bootstrap
 ```
 
 - `payfast-itn`: **bug fix**. The signature check compared an un-awaited Promise, so every PayFast notification was rejected and orders could never be marked paid automatically.
