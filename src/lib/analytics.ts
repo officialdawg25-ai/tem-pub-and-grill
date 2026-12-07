@@ -7,6 +7,8 @@
 //   only for a PayFast payment the server has confirmed as paid, and only once
 //   per order number.
 
+import { readAttribution } from "./social";
+
 type GtagArgs = [string, ...unknown[]];
 declare global {
   interface Window { dataLayer?: unknown[]; gtag?: (...args: GtagArgs) => void }
@@ -98,6 +100,16 @@ export function initAnalytics() {
     const name = classifyLink(anchor as HTMLAnchorElement);
     if (!name) return;
     const section = anchor.closest("section,footer,header")?.id || anchor.closest("section,footer,header")?.className.split(" ")[0] || "page";
-    track(name, { link_location: section, link_text: (anchor.textContent || anchor.getAttribute("aria-label") || "").trim().slice(0, 80) });
+    const params: Record<string, unknown> = { link_location: section, link_text: (anchor.textContent || anchor.getAttribute("aria-label") || "").trim().slice(0, 80) };
+    // WhatsApp entry points say where the chat started (floating, product, basket, event, contact, bulk)
+    // and which products it was about. Opening WhatsApp is an enquiry, never a purchase.
+    if (name === "whatsapp_click") {
+      const el = anchor as HTMLAnchorElement;
+      params.wa_context = el.dataset.waContext || "other";
+      if (el.dataset.waItem) params.wa_items = el.dataset.waItem.slice(0, 90);
+      const attribution = readAttribution();
+      if (attribution) { params.campaign_source = attribution.source; params.campaign_name = attribution.campaign; }
+    }
+    track(name, params);
   }, { capture: true });
 }

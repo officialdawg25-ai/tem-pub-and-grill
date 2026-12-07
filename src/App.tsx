@@ -12,6 +12,8 @@ import DemoCheckoutForm from "./components/DemoCheckoutForm";
 import AnalyticsConsent, { CookiePreferencesLink } from "./components/AnalyticsConsent";
 import { track, trackPurchaseOnce } from "./lib/analytics";
 import { applyRuntimeStructuredData, buildRuntimeStructuredData } from "./lib/structuredData";
+import ProductDetailDialog, { WhatsAppGlyph } from "./components/ProductDetailDialog";
+import { cartMessage, productEnquiryMessage, productUrl, whatsappHref } from "./lib/social";
 
 // The owner/staff portal is only needed on private routes: keep it out of the
 // public visitor's JavaScript bundle.
@@ -210,8 +212,7 @@ function configuredSocialUrl(value: string | undefined, platform: "whatsapp" | "
   const raw = String(value || "").trim();
   if (!raw) return "";
   if (platform === "whatsapp" && /^[+\d\s().-]+$/.test(raw)) {
-    const digits = raw.replace(/\D/g, "");
-    return digits.length >= 8 ? "https://wa.me/" + digits : "";
+    return whatsappHref(raw, "");
   }
   try { const url = new URL(raw); return url.protocol === "https:" ? url.toString() : ""; }
   catch { return ""; }
@@ -1025,7 +1026,7 @@ function PublicSite() {
       ]);
       if (!active) return;
       const mappedProducts = !menuResult.error && menuResult.data ? menuResult.data.map((row: any) => ({
-        id: row.id, name: row.name, description: row.description || "",
+        id: row.id, slug: row.slug || undefined, name: row.name, description: row.description || "",
         price: Number(row.price), portion_label: row.portion_label || "", category: ["bakery","kitchen","braai","tavern"].includes(row.categories?.slug) ? row.categories.slug : "kitchen",
         image: row.image_url || "", is_demo: Boolean(row.is_demo), options: parseOptionGroups(row.options),
         menuGroup: row.menu_group || (/pork/i.test(row.name) ? "pork" : /beef|steak/i.test(row.name) ? "beef" : /chicken/i.test(row.name) ? "chicken" : /wing/i.test(row.name) ? "wings" : /pap|fries|chips/i.test(row.name) ? "sides" : undefined),
@@ -1086,6 +1087,41 @@ function PublicSite() {
   const itemCount = cart.reduce((sum, line) => sum + line.quantity, 0);
   const subtotal = cart.reduce((sum, line) => sum + lineUnitPrice(line) * line.quantity, 0);
   const isPreviewBasket = cart.some(line => line.product.is_demo) || !settings?.orders_enabled || (!settings?.collection_enabled && !settings?.delivery_enabled);
+
+  // Product deep links (/?product=<slug>) open the product straight from a social post.
+  const [detailProduct, setDetailProduct] = useState<Product | null>(null);
+  const deepLinkHandled = useRef(false);
+  function openProduct(product: Product) {
+    setDetailProduct(product);
+    if (product.slug) {
+      const url = new URL(window.location.href);
+      url.searchParams.set("product", product.slug);
+      window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+    }
+    if (!product.is_demo && product.price > 0) track("view_item", { currency: "ZAR", value: product.price, items: [{ item_id: product.id, item_name: product.name, item_category: product.category, price: product.price }] });
+  }
+  function closeProduct() {
+    setDetailProduct(null);
+    const url = new URL(window.location.href);
+    if (url.searchParams.has("product")) { url.searchParams.delete("product"); window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash); }
+  }
+  useEffect(() => {
+    if (deepLinkHandled.current || menuLoading) return;
+    const slug = new URLSearchParams(window.location.search).get("product");
+    if (!slug) { deepLinkHandled.current = true; return; }
+    const match = products.find(product => product.slug === slug && !product.is_demo);
+    if (!match) return;
+    deepLinkHandled.current = true;
+    const section = match.category === "bakery" ? document.getElementById("bakery-collection") || document.getElementById("bakery-story") : document.getElementById("grill-menu");
+    section?.scrollIntoView({ behavior: "auto", block: "start" });
+    openProduct(match);
+  }, [products, menuLoading]);
+  const whatsappNumberSet = Boolean(settings?.whatsapp_number && whatsappHref(settings.whatsapp_number, ""));
+  const basketWhatsApp = whatsappNumberSet && cart.length > 0 ? whatsappHref(settings!.whatsapp_number, cartMessage({
+    lines: cart.map(line => ({ name: line.product.name, quantity: line.quantity, unit: lineUnitPrice(line), priced: !line.product.is_demo && line.product.price > 0, details: [optionSummary(line.product.options, line.options), line.note ? "note: " + line.note : ""].filter(Boolean).join("; ") })),
+    subtotal, allPriced: cart.every(line => !line.product.is_demo && line.product.price > 0),
+    collection: Boolean(settings?.collection_enabled), delivery: Boolean(settings?.delivery_enabled), money,
+  })) : "";
 
   function add(product: Product, quantity = 1, options?: OptionSelection, note?: string) {
     // Items with preferences (e.g. sauce / no sauce) ask first.
@@ -1158,7 +1194,7 @@ function PublicSite() {
         {menuLoading ? <div className="grill-menu-loading" role="status">Preparing the kitchen menu…</div> : (
           <div className="grill-product-grid">
             {visibleGrillProducts.map((product,index) => <article className="grill-product-card" key={product.id}>
-              <div className="grill-product-image"><img src={product.image} alt={product.name} loading="lazy"/><span>0{index+1}</span></div>
+              <button type="button" className="grill-product-image tem-product-open" onClick={()=>openProduct(product)} aria-label={"View "+product.name}><img src={product.image} alt={product.name} loading="lazy"/><span>0{index+1}</span></button>
               <div className="grill-product-info"><div className="grill-product-meta"><span>{product.portion_label||product.menuGroup?.toUpperCase()||"KITCHEN"}</span><span> TEM KITCHEN</span></div><h3>{product.name}</h3><strong className="grill-product-price">{product.is_demo || product.price<=0 ? "PRICE TBC" : money(product.price)}</strong><p>{product.description}</p><button type="button" className="grill-add-button" disabled={!product.is_demo && product.price<=0} onClick={()=>add(product)}>{product.price<=0 && !product.is_demo ? "Awaiting confirmed price" : "Order now"}</button></div>
             </article>)}
           </div>
@@ -1194,7 +1230,7 @@ function PublicSite() {
             const bulkMessage = "Hi TEM Bakery, I'd like to request a quote for "+bulkQuantity+" "+bulkProductLabel+". Please confirm availability, lead time and pricing.";
             const bulkReady = Boolean(settings?.whatsapp_number || settings?.email);
             const bulkHref = settings?.whatsapp_number
-              ? "https://wa.me/"+String(settings.whatsapp_number).replace(/\D/g,"")+"?text="+encodeURIComponent(bulkMessage)
+              ? whatsappHref(settings.whatsapp_number, bulkMessage)
               : settings?.email ? "mailto:"+settings.email+"?subject="+encodeURIComponent("TEM Bakery bulk order quote")+"&body="+encodeURIComponent(bulkMessage) : "";
             return (
             <article className="bakery-scene" data-bakery-scene key={product.id}>
@@ -1221,7 +1257,7 @@ function PublicSite() {
                   </div>
                   <div className="bakery-bulk-inline-actions">
                     {bulkReady
-                      ? <a href={bulkHref} target={settings?.whatsapp_number ? "_blank" : undefined} rel={settings?.whatsapp_number ? "noreferrer" : undefined}>REQUEST A BULK QUOTE <ArrowUpRight size={13}/></a>
+                      ? <a href={bulkHref} data-wa-context="bulk" target={settings?.whatsapp_number ? "_blank" : undefined} rel={settings?.whatsapp_number ? "noreferrer" : undefined}>REQUEST A BULK QUOTE <ArrowUpRight size={13}/></a>
                       : <button type="button" className="bakery-bulk-disabled" disabled aria-disabled="true" title="The owner must add a WhatsApp number or email in the admin portal before enquiries can be sent">REQUEST A BULK QUOTE</button>}
                   </div>
                 </aside>
@@ -1245,9 +1281,9 @@ function PublicSite() {
           <div className="bakery-product-grid">
             {bakeryProducts.map((product) => (
               <article className="bakery-product-card" key={product.id}>
-                <div className="bakery-card-image">
+                <button type="button" className="bakery-card-image tem-product-open" onClick={()=>openProduct(product)} aria-label={"View "+product.name}>
                   <img src={product.image} alt={product.name} loading="lazy"/>
-                </div>
+                </button>
                 <div className="bakery-card-meta"><span>FRESH FROM TEM</span><span>{product.id.includes("scones") ? "5 PER PACK" : product.id.includes("yellow-bread") ? "PER LOAF" : product.id.includes("white-bread") || product.id.includes("brown-bread") ? "EACH" : "BAKERY FAVOURITE"}</span></div>
                 <div className="bakery-card-title"><h3>{product.name}</h3><strong>{product.price > 0 ? money(product.price) : "TBC"}</strong></div>
                 <p>{product.description}</p>
@@ -1300,7 +1336,7 @@ function PublicSite() {
               <h3>{copy("pub.events_title","Got an occasion in mind?")}</h3>
               <p>{copy("pub.events_description","Make it a TEM occasion. Tell us what you are planning and our team can help you explore the possibilities.")}</p>
               <div className="event-enquiry-links">
-                {settings?.whatsapp_number ? <a href={"https://wa.me/"+String(settings.whatsapp_number).replace(/\D/g,"")+"?text="+encodeURIComponent("Hi TEM, I'd like to enquire about hosting an event.")} target="_blank" rel="noreferrer">ENQUIRE ON WHATSAPP <ArrowUpRight size={15}/></a> : null}
+                {settings?.whatsapp_number ? <a href={whatsappHref(settings.whatsapp_number, "Hi TEM, I'd like to enquire about hosting an event.")} target="_blank" rel="noreferrer" data-wa-context="event">ENQUIRE ON WHATSAPP <ArrowUpRight size={15}/></a> : null}
                 {settings?.email ? <a href={"mailto:"+settings.email+"?subject="+encodeURIComponent("TEM event enquiry")}>SEND AN EVENT ENQUIRY <ArrowUpRight size={15}/></a> : null}
                 {!settings?.whatsapp_number && !settings?.email ? <span>Event enquiry contact details will appear here once confirmed by TEM.</span> : null}
               </div>
@@ -1358,7 +1394,7 @@ function PublicSite() {
             <h3>GET IN TOUCH</h3>
             {settings?.phone ? <a href={"tel:"+displaySetting(settings.phone,"").replace(/[^+\d]/g,"")}>Call {displaySetting(settings.phone,"Contact TEM")}</a> : null}
             {settings?.email ? <a href={"mailto:"+displaySetting(settings.email,"")}>Email TEM</a> : null}
-            {settings?.whatsapp_number ? <a href={"https://wa.me/"+displaySetting(settings.whatsapp_number,"").replace(/\D/g,"")+"?text="+encodeURIComponent("Hi TEM, I'd like to get in touch.")} target="_blank" rel="noreferrer">Chat on WhatsApp <ArrowUpRight size={12}/></a> : null}
+            {settings?.whatsapp_number ? <a href={whatsappHref(displaySetting(settings.whatsapp_number,""), "Hi TEM, I'd like to get in touch.")} target="_blank" rel="noreferrer" data-wa-context="contact">Chat on WhatsApp <ArrowUpRight size={12}/></a> : null}
             <a href="https://www.google.com/maps/dir/?api=1&destination=Mapale+Village%2C+Mopani%2C+Limpopo%2C+South+Africa" target="_blank" rel="noreferrer">Get directions <ArrowUpRight size={12}/></a>
             <span>{displaySetting(settings?.address,"Mapale Village, Mopani, Limpopo")}</span>
             <span>{displaySetting(settings?.opening_hours,"Opening hours to be confirmed")}</span>
@@ -1396,8 +1432,10 @@ function PublicSite() {
 
       {itemCount > 0 && !cartOpen && <button className="mobile-cart-summary" onClick={() => setCartOpen(true)} aria-label={"Open basket with " + itemCount + " items"}><span><PlasticCarrierBagIcon size={17}/><b>{itemCount} {itemCount === 1 ? "item" : "items"}</b></span><strong>{money(subtotal)}</strong><ArrowRight size={17}/></button>}
       {cartOpen && <div className="drawer-backdrop" onMouseDown={e => {if(e.target===e.currentTarget)setCartOpen(false);}}><aside className="cart-drawer"><div className="drawer-head"><div><span className="section-kicker">YOUR SELECTION</span><h2>The basket <em>({itemCount})</em></h2></div><button className="icon-button" onClick={() => setCartOpen(false)} aria-label="Close basket"><X/></button></div>
-        {cart.length===0 ? <div className="empty-cart"><PlasticCarrierBagIcon size={30}/><h3>Nothing on the table yet.</h3><p>Explore the menu and add something that catches your eye.</p><button className="button button-dark" onClick={() => setCartOpen(false)}>Explore menu <ArrowRight size={16}/></button></div> : <><div className="cart-lines">{cart.map(line=><div className="cart-line" key={line.key}><img src={line.product.image} alt=""/><div className="cart-line-info"><b>{line.product.name}</b>{(optionSummary(line.product.options,line.options)||line.note) && <small className="cart-line-options">{[optionSummary(line.product.options,line.options),line.note?"“"+line.note+"”":""].filter(Boolean).join(" · ")}</small>}<span>{line.product.is_demo || line.product.price<=0 ? "PRICE TBC" : money(lineUnitPrice(line))}</span><div className="quantity-control"><button onClick={() => changeQuantity(line.key,-1)} aria-label="Decrease quantity"><Minus size={13}/></button><span>{line.quantity}</span><button onClick={() => changeQuantity(line.key,1)} aria-label="Increase quantity"><Plus size={13}/></button></div></div><strong>{line.product.is_demo || line.product.price<=0 ? "TBC" : money(lineUnitPrice(line)*line.quantity)}</strong></div>)}</div><div className="cart-total"><span>{isPreviewBasket ? "Preview subtotal" : "Subtotal"}</span><b>{cart.some(line=>line.product.is_demo || line.product.price<=0) ? "To be confirmed" : money(subtotal)}</b></div>{isPreviewBasket ? <><div className="cart-demo-warning"><Sparkles size={16}/><span>This is a demonstration basket. No order will be sent and no payment will be taken. TEM's menu, fulfilment and ordering settings are awaiting owner confirmation.</span></div>{!demoCheckoutOpen ? <button className="button button-dark full-button" onClick={() => setDemoCheckoutOpen(true)}>Preview checkout <ArrowRight size={16}/></button> : <DemoCheckoutForm collectionEnabled={Boolean(settings?.collection_enabled)} deliveryEnabled={Boolean(settings?.delivery_enabled)} onBack={() => setDemoCheckoutOpen(false)} />}</> : <CheckoutForm cart={cart} onOrderSaved={() => setSavedOrders(loadSavedOrders())} collectionEnabled={Boolean(settings?.collection_enabled)} deliveryEnabled={Boolean(settings?.delivery_enabled)} onBack={() => setCartOpen(false)} />}</>}
+        {cart.length===0 ? <div className="empty-cart"><PlasticCarrierBagIcon size={30}/><h3>Nothing on the table yet.</h3><p>Explore the menu and add something that catches your eye.</p><button className="button button-dark" onClick={() => setCartOpen(false)}>Explore menu <ArrowRight size={16}/></button></div> : <><div className="cart-lines">{cart.map(line=><div className="cart-line" key={line.key}><img src={line.product.image} alt=""/><div className="cart-line-info"><b>{line.product.name}</b>{(optionSummary(line.product.options,line.options)||line.note) && <small className="cart-line-options">{[optionSummary(line.product.options,line.options),line.note?"“"+line.note+"”":""].filter(Boolean).join(" · ")}</small>}<span>{line.product.is_demo || line.product.price<=0 ? "PRICE TBC" : money(lineUnitPrice(line))}</span><div className="quantity-control"><button onClick={() => changeQuantity(line.key,-1)} aria-label="Decrease quantity"><Minus size={13}/></button><span>{line.quantity}</span><button onClick={() => changeQuantity(line.key,1)} aria-label="Increase quantity"><Plus size={13}/></button></div></div><strong>{line.product.is_demo || line.product.price<=0 ? "TBC" : money(lineUnitPrice(line)*line.quantity)}</strong></div>)}</div><div className="cart-total"><span>{isPreviewBasket ? "Preview subtotal" : "Subtotal"}</span><b>{cart.some(line=>line.product.is_demo || line.product.price<=0) ? "To be confirmed" : money(subtotal)}</b></div>{basketWhatsApp && <div className="cart-whatsapp"><a className="tem-wa-button" href={basketWhatsApp} target="_blank" rel="noopener noreferrer" data-wa-context="basket" data-wa-item={cart.map(line=>line.product.name).join(", ").slice(0,90)}><WhatsAppGlyph/> Send this basket on WhatsApp</a><small>Opens WhatsApp with your basket. Your basket stays here, and nothing is ordered or paid until TEM confirms.</small></div>}{isPreviewBasket ? <><div className="cart-demo-warning"><Sparkles size={16}/><span>This is a demonstration basket. No order will be sent and no payment will be taken. TEM's menu, fulfilment and ordering settings are awaiting owner confirmation.</span></div>{!demoCheckoutOpen ? <button className="button button-dark full-button" onClick={() => setDemoCheckoutOpen(true)}>Preview checkout <ArrowRight size={16}/></button> : <DemoCheckoutForm collectionEnabled={Boolean(settings?.collection_enabled)} deliveryEnabled={Boolean(settings?.delivery_enabled)} onBack={() => setDemoCheckoutOpen(false)} />}</> : <CheckoutForm cart={cart} onOrderSaved={() => setSavedOrders(loadSavedOrders())} collectionEnabled={Boolean(settings?.collection_enabled)} deliveryEnabled={Boolean(settings?.delivery_enabled)} onBack={() => setCartOpen(false)} />}</>}
       </aside></div>}
+      {whatsappNumberSet && !cartOpen && !detailProduct && !optionsProduct && <a className={"tem-wa-float"+(itemCount>0?" is-raised":"")} href={whatsappHref(settings!.whatsapp_number, "Hello TEM Pub & Grill. I'd like some help with an order.")} target="_blank" rel="noopener noreferrer" aria-label="Chat with TEM on WhatsApp" data-wa-context="floating"><WhatsAppGlyph size={27}/></a>}
+      {detailProduct && <ProductDetailDialog key={detailProduct.id} product={detailProduct} money={money} onClose={closeProduct} onAdd={(product, quantity) => { closeProduct(); add(product, quantity); }} shareUrl={productUrl(detailProduct.slug)} whatsappFor={whatsappNumberSet ? quantity => whatsappHref(settings!.whatsapp_number, productEnquiryMessage({ name: detailProduct.name, slug: detailProduct.slug, quantity, price: detailProduct.is_demo ? undefined : detailProduct.price, money })) : undefined}/>}
       <AnalyticsConsent/>
     </main>
   );

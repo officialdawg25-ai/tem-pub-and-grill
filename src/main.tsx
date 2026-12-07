@@ -3,6 +3,7 @@ import ReactDOM from "react-dom/client";
 import App from "./App";
 import "./styles.css";
 import { initAnalytics } from "./lib/analytics";
+import { captureAttribution } from "./lib/social";
 
 class AppErrorBoundary extends Component<{children:ReactNode},{error:Error|null}> {
   state={error:null as Error|null};
@@ -34,6 +35,7 @@ if (/\.(pages|workers)\.dev$/i.test(window.location.hostname)) {
   robots.content = "noindex, nofollow";
 }
 
+captureAttribution();
 initAnalytics();
 
 // A tab opened before a new deploy can fail to load a code-split file. Vite reports
