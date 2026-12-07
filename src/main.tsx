@@ -36,6 +36,18 @@ if (/\.(pages|workers)\.dev$/i.test(window.location.hostname)) {
 
 initAnalytics();
 
+// A tab opened before a new deploy can fail to load a code-split file. Vite reports
+// that here; reload once so the visitor gets the current build instead of an error.
+window.addEventListener("vite:preloadError", (event) => {
+  try {
+    const last = Number(sessionStorage.getItem("tem-chunk-reload") || 0);
+    if (Date.now() - last < 30000) return;
+    sessionStorage.setItem("tem-chunk-reload", String(Date.now()));
+  } catch { /* storage blocked: still reload */ }
+  event.preventDefault();
+  window.location.reload();
+});
+
 // Media cache (public/sw.js): images, scroll frames and videos are kept on the
 // visitor's device so repeat visits do not download them again.
 if ("serviceWorker" in navigator && import.meta.env.PROD) {

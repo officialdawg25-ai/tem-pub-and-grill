@@ -9,13 +9,22 @@
  *
  * Bump VERSION when files under /assets change in place, to drop old copies.
  */
-const VERSION = "v1";
+const VERSION = "v2";
 const CACHE = "tem-media-" + VERSION;
 const MAX_ENTRIES = 450;
 const MAX_VIDEO_BYTES = 40 * 1024 * 1024;
 const MEDIA_EXT = /\.(?:webp|avif|png|jpe?g|gif|svg|ico|mp4|webm)$/i;
 const VIDEO_EXT = /\.(?:mp4|webm)$/i;
 const pendingFull = new Map();
+const UA = (self.navigator && self.navigator.userAgent) || "";
+const IS_WEBKIT = /AppleWebKit/i.test(UA) && !/Chrome|Chromium|CriOS|Edg|Android/i.test(UA) || /iPhone|iPad|iPod/i.test(UA);
+// Videos we hold a complete copy of. Only these are answered from the cache; any
+// other video request goes straight to the browser's own network stack, which
+// handles byte ranges best (notably iPhone/iPad Safari).
+const fullVideos = new Set();
+const ready = caches.open(CACHE).then((cache) => cache.keys()).then((keys) => {
+  keys.forEach((req) => { if (VIDEO_EXT.test(new URL(req.url).pathname)) fullVideos.add(req.url); });
+}).catch(() => undefined);
 
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (event) => {
@@ -89,6 +98,7 @@ function keepFullCopy(key) {
       if (full.status !== 200) return;
       const cache = await caches.open(CACHE);
       await put(cache, key, full);
+      fullVideos.add(key);
     } catch (_) {
       /* Best effort only: the page already has the network copy. */
     } finally {
@@ -104,7 +114,7 @@ async function handleVideo(event, key) {
   const cached = await cache.match(key);
   const range = event.request.headers.get("Range");
   if (cached) return range ? rangeResponse(cached, range) : cached;
-  event.waitUntil(keepFullCopy(key) || Promise.resolve());
+  fullVideos.delete(key);
   return fetch(event.request);
 }
 
@@ -135,7 +145,17 @@ self.addEventListener("fetch", (event) => {
   if (!kind) return;
   const key = url.origin + url.pathname + url.search;
   const isVideo = VIDEO_EXT.test(url.pathname) || request.destination === "video" || request.headers.has("Range");
-  event.respondWith(
-    (isVideo ? handleVideo(event, key) : handleImage(event, key, kind)).catch(() => fetch(request))
-  );
+  if (isVideo) {
+    // WebKit (iPhone/iPad and Safari) plays video most reliably without a service
+    // worker in the middle, so leave its video requests entirely to the browser.
+    if (IS_WEBKIT) return;
+    if (!fullVideos.has(key)) {
+      // Not cached yet: let the browser fetch it natively, and keep a full copy for next time.
+      event.waitUntil(ready.then(() => keepFullCopy(key)));
+      return;
+    }
+    event.respondWith(handleVideo(event, key).catch(() => fetch(request)));
+    return;
+  }
+  event.respondWith(handleImage(event, key, kind).catch(() => fetch(request)));
 });

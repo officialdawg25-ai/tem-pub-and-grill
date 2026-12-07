@@ -15,7 +15,22 @@ import { applyRuntimeStructuredData, buildRuntimeStructuredData } from "./lib/st
 
 // The owner/staff portal is only needed on private routes: keep it out of the
 // public visitor's JavaScript bundle.
-const ManagementPortal = lazy(() => import("./components/ManagementPortal"));
+// After a new deploy, a page opened earlier can ask for a portal file name that no
+// longer exists ("Failed to fetch dynamically imported module"). Retry once, then
+// reload the page a single time so the browser picks up the current build.
+const RELOAD_FLAG = "tem-chunk-reload";
+function importWithRecovery<T>(load: () => Promise<T>): Promise<T> {
+  return load()
+    .catch(() => new Promise<T>((resolve, reject) => setTimeout(() => load().then(resolve, reject), 600)))
+    .then((module) => { try { sessionStorage.removeItem(RELOAD_FLAG); } catch { /* storage blocked */ } return module; })
+    .catch((error) => {
+      let reloaded = false;
+      try { reloaded = Date.now() - Number(sessionStorage.getItem(RELOAD_FLAG) || 0) < 30000; sessionStorage.setItem(RELOAD_FLAG, String(Date.now())); } catch { /* storage blocked */ }
+      if (!reloaded) { window.location.reload(); return new Promise<T>(() => {}); }
+      throw error;
+    });
+}
+const ManagementPortal = lazy(() => importWithRecovery(() => import("./components/ManagementPortal")));
 function OwnerStaffPortal() {
   useEffect(() => {
     // Private application routes must never be indexed (also enforced with an
@@ -134,6 +149,18 @@ function AmbientVideo({ src, poster, videoRef, onError }: { src: string; poster?
     loader.observe(video); player.observe(video);
     return () => { loader.disconnect(); player.disconnect(); };
   }, [skip]);
+  // The source is attached late (when the video nears the screen). Some mobile
+  // browsers ignore `autoplay` for a source added after load, so start it explicitly.
+  useEffect(() => {
+    const video = localRef.current;
+    if (!video || !near || skip) return;
+    video.muted = true; video.defaultMuted = true;
+    const start = () => { const r = video.getBoundingClientRect(); if (r.bottom > 0 && r.top < window.innerHeight) void video.play().catch(() => undefined); };
+    start();
+    video.addEventListener("loadeddata", start);
+    video.addEventListener("canplay", start);
+    return () => { video.removeEventListener("loadeddata", start); video.removeEventListener("canplay", start); };
+  }, [near, skip, src]);
   return <video ref={(el) => { localRef.current = el; if (videoRef) videoRef.current = el; }} src={near && !skip ? src : undefined} poster={poster} autoPlay muted loop playsInline preload={near ? "auto" : "none"} onError={onError}/>;
 }
 
@@ -1141,7 +1168,9 @@ function PublicSite() {
       </section>
 
       <section className="bakery-transition" style={{display:sectionVisible("bakery-transition")?"":"none"}} aria-label="A cinematic transition from the grill into the bakery">
-        <div className="bakery-transition-stage" style={siteContent["bakery.transition_heading"]?.media_url?{backgroundImage:"url("+siteContent["bakery.transition_heading"].media_url+")"}:undefined}>
+        <div className="bakery-transition-stage" style={siteContent["bakery.transition_heading"]?.media_url&&!isVideoMediaUrl(siteContent["bakery.transition_heading"].media_url)?{backgroundImage:"url("+siteContent["bakery.transition_heading"].media_url+")"}:undefined}>
+          {/* An owner-uploaded video for this section plays behind the flour sequence. */}
+          {isVideoMediaUrl(siteContent["bakery.transition_heading"]?.media_url||"") && <SectionBackgroundMedia url={siteContent["bakery.transition_heading"]?.media_url}/>}
           <div className="bakery-transition-copy">
             <h2>{copy("bakery.transition_heading","From the fire. Into the flour.")}</h2>
             <p>{copy("bakery.transition_description","The grill gives way to the warmth of the bakery. A little flour in the air, and something fresh is on its way.")}</p>
